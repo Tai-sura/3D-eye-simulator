@@ -1,0 +1,14 @@
+# Secrets & local environment
+.env
+.venv-3d/
+
+# Raw/intermediate 3D assets and automated check artifacts
+assets/raw/
+shots*/
+_check/
+
+debug.log
+.tripo/
+*.blend1
+assets/build/
+assets/textures/

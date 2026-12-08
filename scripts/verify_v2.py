@@ -1,0 +1,366 @@
+import pathlib
+from playwright.sync_api import sync_playwright
+
+V2_HTTP = "http://127.0.0.1:8080/eye-v2.html"
+V2_FILE = (pathlib.Path(__file__).resolve().parent.parent / "eye-v2.html").as_uri()
+
+def assert_true(cond, msg):
+    if not cond:
+        raise AssertionError(msg)
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=2)
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(f"pageerror: {err}"))
+    page.on("console", lambda msg: errors.append(f"console.{msg.type}: {msg.text}") if msg.type == "error" else None)
+
+    page.goto(V2_HTTP, wait_until="networkidle")
+    page.wait_for_function("window.__ready === true", timeout=20000)
+
+    # 1. Default Full Mode, zero duplicate IDs, 16 GLB parts, #s3ThinBadge, #accCapNote, zero sidePanel overflow
+    assert_true(page.evaluate("window.__v2.mode") == "full", "Expected default mode to be full")
+    assert_true(not page.locator("#stage2d").is_hidden(), "Docked #stage2d should be visible in Full Mode")
+    assert_true(page.locator("#concaveStage").is_hidden(), "Dedicated #concaveStage should be hidden in Full Mode")
+    assert_true(page.locator("#s3ThinBadge").is_visible() and "n=1" in page.locator("#s3ThinBadge").inner_text(),
+                f"Expected #s3ThinBadge visible with n=1 model note: {page.locator('#s3ThinBadge').inner_text()}")
+    assert_true(page.locator("#accCapNote").is_visible() and "15 D" in page.locator("#accCapNote").inner_text(),
+                f"Expected #accCapNote schematic ceiling note visible: {page.locator('#accCapNote').inner_text()}")
+    assert_true(page.locator("#mF").inner_text() == "18.0 / 24.0 mm", f"Expected dual f / f′ readout, got: {page.locator('#mF').inner_text()}")
+    sp_fit = page.evaluate("""() => {
+      const sp = document.getElementById('sidePanel');
+      return { sh: sp.scrollHeight, ch: sp.clientHeight };
+    }""")
+    assert_true(sp_fit["sh"] <= sp_fit["ch"] + 2, f"Desktop #sidePanel overflow in Full mode: {sp_fit}")
+    dup_ids = page.evaluate("""() => {
+      const c = {};
+      document.querySelectorAll('[id]').forEach(e => { c[e.id] = (c[e.id] || 0) + 1; });
+      return Object.entries(c).filter(([, n]) => n > 1);
+    }""")
+    assert_true(len(dup_ids) == 0, f"Duplicate IDs: {dup_ids}")
+    glb_cnt = page.evaluate("window.__v2.glbLoaded ? window.__v2.glbParts.length : -1")
+    assert_true(glb_cnt == 16, f"Expected 16 GLB parts, got {glb_cnt}")
+    cv_dims = page.evaluate("() => ({ w2d: document.getElementById('lens2dCanvas').width, h2d: document.getElementById('lens2dCanvas').height, vu1: document.getElementById('vuGraphCanvas'), vu2: document.getElementById('concaveVuCanvas'), ext: document.getElementById('extWrap'), bioExt: document.getElementById('bioExtWrap'), cyl: document.getElementById('cylRow'), veil: document.getElementById('veil'), eyeBtns: document.querySelectorAll('#physEyeSeg button').length, hasBioColor: !!document.getElementById('bioColorWrap'), hasFC: 'FC' in window.__v2 || 'setFC' in window.__v2 })")
+    assert_true(cv_dims["w2d"] >= 1800 and cv_dims["h2d"] >= 240 and cv_dims["vu1"] is None and cv_dims["vu2"] is None, f"Expected high-DPI fluid 2D canvas without vu graphs: {cv_dims}")
+    assert_true(cv_dims["ext"] is None and cv_dims["bioExt"] is None and cv_dims["cyl"] is None and cv_dims["veil"] is None and cv_dims["eyeBtns"] == 3 and cv_dims["hasBioColor"] and not cv_dims["hasFC"],
+                f"Expected astigmatism/presbyopia/cataract/extensions removed while keeping #bioColorWrap: {cv_dims}")
+
+    # 1z. Draggable 3D/2D split handle (#s2SplitBar) resizes #stage2d, grows 2D canvas HiDPI height, and resets on dblclick
+    s2_box0 = page.locator("#stage2d").bounding_box()
+    bar_box = page.locator("#s2SplitBar").bounding_box()
+    assert_true(bar_box is not None and bar_box["height"] >= 10, f"Expected visible #s2SplitBar handle: {bar_box}")
+    page.mouse.move(bar_box["x"] + bar_box["width"] * 0.5, bar_box["y"] + bar_box["height"] * 0.5)
+    page.mouse.down()
+    page.mouse.move(bar_box["x"] + bar_box["width"] * 0.5, bar_box["y"] + bar_box["height"] * 0.5 - 120, steps=6)
+    page.mouse.up()
+    page.wait_for_timeout(80)
+    s2_box1 = page.locator("#stage2d").bounding_box()
+    h2d_tall = page.evaluate("document.getElementById('lens2dCanvas').height")
+    assert_true(s2_box1["height"] >= s2_box0["height"] + 90 and h2d_tall >= cv_dims["h2d"] + 160,
+                f"Expected #s2SplitBar drag up to enlarge #stage2d & HiDPI canvas: {s2_box0}->{s2_box1}, h2d {cv_dims['h2d']}->{h2d_tall}")
+    page.locator("#s2SplitBar").dblclick()
+    page.wait_for_timeout(80)
+    s2_box2 = page.locator("#stage2d").bounding_box()
+    assert_true(abs(s2_box2["height"] - s2_box0["height"]) <= 4,
+                f"Expected #s2SplitBar dblclick to reset split height: {s2_box0['height']} vs {s2_box2['height']}")
+
+    # 1y. 3D Labels button (#btnLabels) toggles anatomical labels visibly in Full Mode (default side view)
+    page.locator("#btnLabels").click()
+    lab_info = page.evaluate("""() => {
+      const pip = document.getElementById('lensPip')?.getBoundingClientRect();
+      const chips = Array.from(document.querySelectorAll('#labLayer .labChip')).filter(c => !c.hidden).map(c => c.getBoundingClientRect());
+      const pipOverlap = pip ? chips.some(r => r.left < pip.right && r.right > pip.left && r.top < pip.bottom && r.bottom > pip.top) : false;
+      return { on: window.__v2.labelsOn, hidden: document.getElementById('labLayer').hidden, cnt: (window.__v2Labels || []).length, ids: (window.__v2Labels || []).map(x => x.id), pipOverlap };
+    }""")
+    assert_true(lab_info["on"] and not lab_info["hidden"] and lab_info["cnt"] >= 9 and "lens" in lab_info["ids"] and "retina" in lab_info["ids"] and not lab_info["pipOverlap"],
+                f"Expected #btnLabels to show >=9 anatomical 3D labels in Full Mode side view without overlapping #lensPip: {lab_info}")
+    page.locator("#labLayer .labChip").first.click()
+    assert_true(page.locator("#labCard").is_visible(), "Expected clicking a 3D label chip to open #labCard")
+    page.locator("#btnLabels").click()
+    assert_true((not page.evaluate("window.__v2.labelsOn")) and page.locator("#labLayer").is_hidden(),
+                "Expected second #btnLabels click to hide 3D labels")
+
+    # 1a. Initial near defocus consistency: u=250 mm, A=0 -> #physNote reflects defocus & compressed u label matches 250 mm
+    near_def_g = page.evaluate("window.__v2.s2Geom")
+    phys_note_def = page.locator("#physNote").inner_text()
+    assert_true(near_def_g["isScaledU"] and "250" in near_def_g["objLabel"] and "示意" in near_def_g["objLabel"] and near_def_g["imgLabel"] == "f<v₂D<2f",
+                f"Expected compressed u=250 schematic labels: {near_def_g}")
+    assert_true(("離焦" in phys_note_def or "未充分調節" in phys_note_def) and "平行光" not in phys_note_def,
+                f"Expected #physNote to reflect near defocus at A=0, got: {phys_note_def}")
+
+    # 1b. Lens Visibility Upgrades (1, 2, 3, 4, 6B) & accommodated #physNote consistency at A=4.0D
+    assert_true(page.locator("#lensPip").is_visible() and page.locator("#btnLensPip").evaluate("el => el.classList.contains('on')"),
+                "Expected #lensPip corner magnifier visible by default at 1440px")
+    lens_dbg0 = page.evaluate("window.__v2.getLensDebug()")
+    page.evaluate("window.__v2.setA(4.0)")
+    lens_dbg4 = page.evaluate("window.__v2.getLensDebug()")
+    pip_read4 = page.evaluate("() => ({ a: document.getElementById('pipABadge').innerText, t: document.getElementById('pipThickTxt').innerText })")
+    phys_note_acc = page.locator("#physNote").inner_text()
+    assert_true(abs(lens_dbg0["glbScaleZ"] - 1.0) < 0.01 and lens_dbg4["glbScaleZ"] >= 1.25 and lens_dbg4["glbOpacity"] > lens_dbg0["glbOpacity"] and lens_dbg4["guideVis"],
+                f"Expected non-linear 3D lens bulge + higher opacity + visible contour at 4D: {lens_dbg0} -> {lens_dbg4}")
+    assert_true("4.0" in pip_read4["a"] and "3.81" in pip_read4["t"], f"Expected Lens PiP metrics at 4.0D: {pip_read4}")
+    assert_true("已調節" in phys_note_acc and "清晰" in phys_note_acc, f"Expected #physNote to reflect sharp accommodated focus at 4D, got: {phys_note_acc}")
+    page.locator("#lensPipClose").click()
+    assert_true(page.locator("#lensPip").is_hidden(), "Expected #lensPipClose to hide PiP")
+    page.locator("#btnLensPip").click()
+    assert_true(page.locator("#lensPip").is_visible(), "Expected #btnLensPip to reopen PiP")
+    page.evaluate("window.__v2.setA(0)")
+
+    # 1c. Dual-model u = 2f separation (v₂D=35.9 vs v眼=47.9), regime button highlight, .thinBadge fit, & vertical clipping notice
+    page.evaluate("window.__v2.setUValue(36)")
+    live_2f = page.locator("#s3LiveLine").inner_text()
+    exam_2f = page.locator("#s3ExamLine").inner_text()
+    mv_2f = page.locator("#mV").inner_text()
+    mnat_2f = page.locator("#mNat").inner_text()
+    reg_2f_on = page.locator('#uRegimes button[data-reg="2f"]').evaluate("el => el.classList.contains('on')")
+    badge_fit = page.evaluate("() => { const b = document.getElementById('s3ThinBadge'); return { sw: b.scrollWidth, cw: b.clientWidth, txt: b.innerText }; }")
+    assert_true(reg_2f_on, "Expected #uRegimes button[data-reg='2f'] highlighted at u=36")
+    assert_true("v₂D=35.9" in live_2f and "口訣示意" in live_2f and "v眼=47.9" in live_2f and "離焦" in live_2f and mv_2f == "47.9 mm",
+                f"Expected distinct 2D rule & 3D defocused v at u=36: live={live_2f}, mV={mv_2f}")
+    assert_true("未對焦" in mnat_2f, f"Expected #mNat to qualify defocused eye at u=36: {mnat_2f}")
+    assert_true("離焦" in exam_2f and "僅示意" in exam_2f, f"Expected #s3ExamLine schematic/defocus clarification at u=2f: {exam_2f}")
+    assert_true(badge_fit["sw"] <= badge_fit["cw"] + 1 and "n′=1.336" in badge_fit["txt"], f"Expected untruncated #s3ThinBadge: {badge_fit}")
+
+    # 1d. Virtual image (u < f) focus pill, nature, and exam line
+    page.evaluate("window.__v2.setUValue(10.8)")
+    virt_pill = page.locator("#focusStatusPill").inner_text()
+    virt_nat = page.locator("#mNat").inner_text()
+    virt_exam = page.locator("#s3ExamLine").inner_text()
+    reg_ltf_on = page.locator('#uRegimes button[data-reg="lt_f"]').evaluate("el => el.classList.contains('on')")
+    assert_true(reg_ltf_on and "虛像" in virt_pill and "離焦" not in virt_pill, f"Expected virtual focus pill (no defocus mm) at u=10.8: pill={virt_pill}")
+    assert_true("無法成實像於視網膜" in virt_nat and "虛像" in virt_exam and "離焦" not in virt_exam, f"Expected virtual retina notes at u=10.8: nat={virt_nat}, exam={virt_exam}")
+    page.evaluate("window.__v2.setA(4.0); window.__v2.setFL(4.0); window.__v2.setUValue(15.2);")
+    r3_152 = page.evaluate("() => ({ vis: window.__v2.rayGroups.pRay3Vis })")
+    assert_true(not r3_152["vis"], f"Expected out-of-aperture 3D Rule 3 ray hidden (no lightning zigzag) at u=15.2, A=4, FL=+4: {r3_152}")
+    page.evaluate("window.__v2.setA(0); window.__v2.setFL(0); window.__v2.setObjectParams(10.8, 4);")
+    r3_108 = page.evaluate("() => ({ vis: window.__v2.rayGroups.pRay3Vis, pts: window.__v2.rayGroups.getPRay3Pts() })")
+    assert_true(r3_108["vis"] and len(r3_108["pts"]) == 9, f"Expected clean 3-vertex solid Rule 3 ray starting at object tip for u=10.8, ho=4: {r3_108}")
+
+    page.evaluate("window.__v2.setObjectParams(26, 20)")
+    clip_g = page.evaluate("window.__v2.s2Geom")
+    assert_true(clip_g["vClipped"] and "截斷" in clip_g["imgLabel"], f"Expected vertical clip indicator at u=26, ho=20: {clip_g}")
+    page.evaluate("window.__v2.setObjectParams(21.2, 20)")
+    r_212 = page.evaluate("() => ({ p3Vis: window.__v2.rayGroups.pRay3Vis, p1: window.__v2.rayGroups.getPRay1Pts() })")
+    assert_true((not r_212["p3Vis"]) and abs(r_212["p1"][-2] - (-14.0)) < 0.05,
+                f"Expected out-of-aperture real pRay3 hidden and pRay1 aligned to clamped y=-14 at u=21.2, ho=20: {r_212}")
+    page.evaluate("window.__v2.setObjectParams(250, 8)")
+
+    # 2. Clean 3D Ray Separation: green object arrow present => axialBeamVis == False, principalVis/arrowsVis == True
+    rg_init = page.evaluate("window.__v2.rayGroups")
+    assert_true((not rg_init["axialBeamVis"]) and rg_init["principalVis"] and rg_init["arrowsVis"],
+                f"Expected object rays ONLY when green object is present: {rg_init}")
+    page.locator('#rayModeSeg button[data-raymode="beam"]').click()
+    rg_beam = page.evaluate("window.__v2.rayGroups")
+    assert_true(rg_beam["axialBeamVis"] and (not rg_beam["principalVis"]) and (not rg_beam["arrowsVis"]),
+                f"Expected axial beam ONLY when switched to beam mode: {rg_beam}")
+    page.locator('#rayModeSeg button[data-raymode="object"]').click()
+
+    # 3. Slow-motion Auto-Accommodation playback (0.5x / 1x / 1.5x / 2.0x) & replay check
+    page.locator('#accSpeedSeg button[data-speed="0.5"]').click()
+    spd05 = page.evaluate("() => ({ spd: window.__v2.accSpeed, bioOn: document.querySelector('#bioAccSpeedSeg button.on')?.dataset.speed })")
+    assert_true(spd05["spd"] == 0.5 and spd05["bioOn"] == "0.5", f"0.5x speed sync failed: {spd05}")
+    page.locator('#accSpeedSeg button[data-speed="2"]').click()
+    spd_sync = page.evaluate("() => ({ spd: window.__v2.accSpeed, bioOn: document.querySelector('#bioAccSpeedSeg button.on')?.dataset.speed })")
+    assert_true(spd_sync["spd"] == 2.0 and spd_sync["bioOn"] == "2", f"2x speed sync failed: {spd_sync}")
+    page.locator("#btnAutoAcc").click()
+    page.wait_for_function("window.__v2.accAnim.active && window.__v2.state.A > 0.35 && window.__v2.state.A < 3.8", timeout=5000)
+    ac_mid = page.evaluate("() => ({ anim: window.__v2.accAnim, A: window.__v2.state.A, txt: document.getElementById('btnAutoAcc').innerText })")
+    assert_true(ac_mid["anim"]["active"] and 0.35 <= ac_mid["A"] <= 3.8 and "暫停" in ac_mid["txt"],
+                f"Expected slow-motion intermediate accommodation mid-playback: {ac_mid}")
+    page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
+    ac1 = page.evaluate("() => ({ on: window.__v2.autoAcc, A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm, pill: document.getElementById('focusStatusPill').className, txt: document.getElementById('btnAutoAcc').innerText })")
+    assert_true(ac1["on"] and abs(ac1["A"] - 4.0) < 0.05 and abs(ac1["def"]) < 0.05 and "sharp" in ac1["pill"] and "重播" in ac1["txt"],
+                f"Auto-accommodation completion at 250mm failed: {ac1}")
+    page.locator("#btnAutoAcc").click()
+    ac_rep = page.evaluate("window.__v2.accAnim")
+    assert_true(ac_rep["active"] and ac_rep["fromA"] == 0 and abs(ac_rep["toA"] - 4.0) < 0.05, f"Replay check failed: {ac_rep}")
+    page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
+
+    # Direct canvas pointer drag updates u & h0 and keeps autoAcc live-focusing onto retina!
+    before_u = page.evaluate("window.__v2.state.m.u_mm")
+    before_h = page.evaluate("window.__v2.objH")
+    box = page.locator("#lens2dCanvas").bounding_box()
+    g = page.evaluate("window.__v2.s2Geom")
+    sx = box["x"] + g["objX"] * (box["width"] / g["W"])
+    sy = box["y"] + g["objY"] * (box["height"] / g["H"])
+    tx = box["x"] + (g["ox"] - g["fAbs"] * 2.2 * g["pxPerMm"]) * (box["width"] / g["W"])
+    ty = box["y"] + (g["oy"] - 42) * (box["height"] / g["H"])
+    page.mouse.move(sx, sy)
+    page.mouse.down()
+    page.mouse.move(tx, ty, steps=5)
+    page.mouse.up()
+    ac2 = page.evaluate("() => ({ u: window.__v2.state.m.u_mm, h: window.__v2.objH, A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm })")
+    assert_true(abs(ac2["u"] - before_u) > 10 and ac2["h"] > before_h + 2 and ac2["A"] > 10,
+                f"2D drag + auto-accommodation tracking failed: {ac2}")
+
+    # 3b. 2D Canvas Wheel Zoom (scroll up = zoom in, scroll down = zoom out, dblclick = reset) & zoomed drag
+    page.mouse.move(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5)
+    page.mouse.wheel(0, -240)
+    page.wait_for_timeout(40)
+    z_in = page.evaluate("() => ({ z: window.__v2.s2Zoom, px: window.__v2.s2Geom.pxPerMm })")
+    assert_true(z_in["z"] > 1.12 and z_in["px"] > g["pxPerMm"] * 1.12, f"Expected wheel-up zoom in on #lens2dCanvas: {z_in}")
+    # Zoomed drag remains accurate
+    gz = page.evaluate("window.__v2.s2Geom")
+    zsx = box["x"] + gz["objX"] * (box["width"] / gz["W"])
+    zsy = box["y"] + gz["objY"] * (box["height"] / gz["H"])
+    page.mouse.move(zsx, zsy); page.mouse.down()
+    page.mouse.move(box["x"] + (gz["ox"] - gz["fAbs"] * 1.6 * gz["pxPerMm"]) * (box["width"] / gz["W"]), box["y"] + (gz["oy"] - 24) * (box["height"] / gz["H"]), steps=4)
+    page.mouse.up()
+    z_drag_u = page.evaluate("window.__v2.state.m.u_mm")
+    assert_true(abs(z_drag_u - gz["fAbs"] * 1.6) < 0.8, f"Expected accurate u drag (~{gz['fAbs']*1.6:.1f}) while zoomed at {z_in['z']}: {z_drag_u}")
+    page.mouse.wheel(0, 600)
+    page.wait_for_timeout(40)
+    z_out = page.evaluate("window.__v2.s2Zoom")
+    assert_true(z_out < 1.0, f"Expected wheel-down zoom out on #lens2dCanvas: {z_out}")
+    page.locator("#lens2dCanvas").dblclick()
+    assert_true(page.evaluate("window.__v2.s2Zoom") == 1.0, "Expected dblclick reset on #lens2dCanvas")
+
+    # Manual bio slider turns autoAcc off
+    page.evaluate("window.__v2.setA(2.0)")
+    assert_true(not page.evaluate("window.__v2.autoAcc"), "Manual setA should turn off autoAcc")
+
+    # 4. u = inf Optical Consistency & Spectacle Lens Refraction Angle Verification
+    page.evaluate("window.__v2.setA(0)")
+    page.locator('#uRegimes button[data-reg="inf"]').click()
+    inf_g = page.evaluate("window.__v2.s2Geom")
+    mnat_inf = page.locator("#mNat").inner_text()
+    row_inf = page.locator("#s3Tbody tr.on").inner_text()
+    phys_note_inf = page.locator("#physNote").inner_text()
+    assert_true(inf_g["isInf"] and inf_g["isPointImg"] and abs(inf_g["imgY"] - inf_g["oy"]) < 0.01,
+                f"Expected point image on optical axis at u=inf: {inf_g}")
+    assert_true("@ F" in inf_g["imgLabel"] and "v₂D = f" in inf_g["imgLabel"] and "F′" not in inf_g["imgLabel"] and "f′" not in inf_g["imgLabel"],
+                f"Expected air thin-lens F / v2D=f label without F′/f′ at u=inf: {inf_g}")
+    assert_true("倒立" not in mnat_inf and "倒立" not in row_inf, f"Point image should not claim inverted: mNat={mnat_inf}, row={row_inf}")
+    assert_true("平行光" in phys_note_inf and "清晰" in phys_note_inf, f"Expected crisp parallel note at u=inf, A=0: {phys_note_inf}")
+
+    page.locator('#physEyeSeg button[data-eye="myopia"]').click()
+    page.locator('#btnCorrectLens').click()
+    myopia_corr = page.evaluate("""() => {
+      let cones = 0, lensVis = false;
+      window.__app.scene.traverseVisible(o => {
+        if (o.isMesh && o.geometry?.type === 'ConeGeometry') cones++;
+        if (o.type === 'Group' && o.userData?.cvx) lensVis = true;
+      });
+      return { defocus: window.__v2.state.m.defocus_mm, FL: window.__v2.FL, cones, lensVis, axialPts: window.__v2.rayGroups.getAxial0Pts().length };
+    }""")
+    assert_true(abs(myopia_corr["defocus"]) < 0.05 and myopia_corr["FL"] < 0 and myopia_corr["lensVis"] and myopia_corr["cones"] >= 10,
+                f"Myopia 1-click lens check failed: {myopia_corr}")
+
+    page.evaluate("window.__v2.setUValue(45)")
+    page.evaluate("window.__v2.doAutoFix()")
+    myo_near_fl = page.evaluate("window.__v2.FL")
+    assert_true(myo_near_fl < -1.0 and myo_near_fl > -4.0, f"Expected concave myopia Rx ~ -2.29 D even at u=45mm, got {myo_near_fl}")
+    page.evaluate("window.__v2.setUValue(250)")
+    page.evaluate("window.__v2.setFL(-4.0)")
+    pray1_pts = page.evaluate("window.__v2.rayGroups.getPRay1Pts()")
+    assert_true(len(pray1_pts) == 12, f"Expected 4 vertices (12 floats) on spectacle-bent pRay1, got {len(pray1_pts)}: {pray1_pts}")
+    assert_true(abs(pray1_pts[7]) > abs(pray1_pts[4]) + 0.1,
+                f"Concave glasses did not diverge pRay1 outward from zSpec to cornea: ySpec={pray1_pts[4]}, yCornea={pray1_pts[7]}")
+
+    # 5. Dedicated Concave Lens Tab: 3D eye hidden, u=inf & |v|<=|f| consistency, direct drag, Myopia Rx cross-link
+    page.locator('#modeTabs button[data-mode="concave"]').click()
+    page.wait_for_timeout(120)
+    assert_true(page.locator("#c").is_hidden() and page.locator("#stage2d").is_hidden() and not page.locator("#concaveStage").is_hidden(),
+                "Concave mode should hide 3D eye (#c) and #stage2d and show #concaveStage")
+    assert_true(("-" in page.locator("#cmV").inner_text() or "−" in page.locator("#cmV").inner_text()) and
+                ("-" in page.locator("#cmP").inner_text() or "−" in page.locator("#cmP").inner_text()),
+                f"Expected negative v and P in Concave Lab: v={page.locator('#cmV').inner_text()}, P={page.locator('#cmP').inner_text()}")
+    assert_true("|v| ≤ |f|" in page.locator("#ccvDseNote").inner_text(), f"Expected |v| ≤ |f| in Concave DSE note: {page.locator('#ccvDseNote').inner_text()}")
+
+    page.locator('#ccvURegimes button[data-reg="inf"]').click()
+    assert_true(page.evaluate("window.__v2.ccvState.u === Infinity && window.__v2.ccvState.isInf === true && window.__v2.ccvState.geom.hasInfBundle === true && document.getElementById('ccvUSlider').getAttribute('aria-valuetext') === '∞'"),
+                f"Expected ccvState.u === Infinity, aria-valuetext='∞', and hasInfBundle === true at u=inf: {page.evaluate('window.__v2.ccvState')}")
+    ccv_inf_line = page.locator("#ccvLiveLine").inner_text()
+    ccv_inf_nat = page.locator("#cmNat").inner_text()
+    assert_true("|v| = |f|" in ccv_inf_line and "|v| < |f|" not in ccv_inf_line and "正立" not in ccv_inf_nat,
+                f"Expected |v| = |f| and no '正立' at Concave u=inf: live={ccv_inf_line}, nat={ccv_inf_nat}")
+
+    page.locator('#ccvURegimes button[data-reg="2f"]').click()
+    ccv_before = page.evaluate("window.__v2.ccvState")
+    cbox = page.locator("#concaveCanvas").bounding_box()
+    cg = ccv_before["geom"]
+    csx = cbox["x"] + cg["objX"] * (cbox["width"] / cg["W"])
+    csy = cbox["y"] + cg["objY"] * (cbox["height"] / cg["H"])
+    ctx2 = cbox["x"] + (cg["ox"] - cg["fAbs"] * 1.2 * cg["pxPerMm"]) * (cbox["width"] / cg["W"])
+    cty2 = cbox["y"] + (cg["oy"] - 14 * cg["hoScale"]) * (cbox["height"] / cg["H"])
+    page.mouse.move(csx, csy); page.mouse.down(); page.mouse.move(ctx2, cty2, steps=5); page.mouse.up()
+    ccv_after = page.evaluate("window.__v2.ccvState")
+    assert_true(abs(ccv_after["u"] - ccv_before["u"]) > 3 and ccv_after["ho"] > ccv_before["ho"] + 1,
+                f"Concave canvas drag failed: {ccv_before} -> {ccv_after}")
+    page.mouse.move(cbox["x"] + cbox["width"] * 0.5, cbox["y"] + cbox["height"] * 0.5)
+    page.mouse.wheel(0, -240)
+    page.wait_for_timeout(40)
+    assert_true(page.evaluate("window.__v2.ccvZoom") > 1.12, f"Expected wheel-up zoom in on #concaveCanvas: {page.evaluate('window.__v2.ccvZoom')}")
+    page.locator("#concaveCanvas").dblclick()
+    assert_true(page.evaluate("window.__v2.ccvZoom") == 1.0, "Expected dblclick reset on #concaveCanvas")
+    page.locator("#btnJumpMyopiaFix").click()
+    page.wait_for_timeout(100)
+    assert_true(page.evaluate("window.__v2.mode === 'physics' && window.__v2.eye === 'myopia' && window.__v2.FL < 0") and not page.locator("#c").is_hidden(),
+                "Jump from Concave Lab to 3D Myopia Rx failed")
+
+    # 6. Biology, Quiz, Theater, EN/ZH optical parity, Reset, & file:// fallback
+    page.locator('#modeTabs button[data-mode="biology"]').click()
+    page.wait_for_timeout(120)
+    assert_true(page.locator("#stage2d").is_hidden() and not page.locator("#c").is_hidden(), "Bio mode visibility check failed")
+    page.evaluate("window.__v2.setU('near')")
+    page.locator("#btnBioAutoAcc").click()
+    page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
+    assert_true(page.evaluate("window.__v2.autoAcc && Math.abs(window.__v2.state.A - 4.0) < 0.15"), "Bio Auto-Focus playback button failed")
+
+    page.locator('#modeTabs button[data-mode="quiz"]').click()
+    assert_true(page.locator('#labLayer').is_hidden() and page.locator('#btnLabels').is_hidden() and page.locator("#stage2d").is_hidden(), "Quiz hide checks failed")
+    tgt = page.evaluate("window.__v2.quiz.target")
+    page.evaluate("(t) => window.__v2.simulateClick3d(t)", tgt)
+    assert_true(page.evaluate("window.__v2.quiz.qScore") == 1, "Quiz click3d failed to score")
+
+    page.locator('#modeTabs button[data-mode="full"]').click()
+    page.locator('#langSeg button[data-lang="en"]').click()
+    assert_true("Concave" in page.locator('#modeTabs button[data-mode="concave"]').inner_text(), "EN lang switch failed")
+    en_eye_fit = page.evaluate("""() => Array.from(document.querySelectorAll('#physEyeSeg button')).map(b => ({ t: b.innerText, sw: b.scrollWidth, cw: b.clientWidth }))""")
+    assert_true(en_eye_fit[1]["t"] == "Short-sightedness" and en_eye_fit[2]["t"] == "Long-sightedness" and all(x["sw"] <= x["cw"] + 1 for x in en_eye_fit),
+                f"Expected EN Short/Long-sightedness buttons without truncation: {en_eye_fit}")
+    assert_true("n=1" in page.locator("#s3ThinBadge").inner_text() and "n′=1.336" in page.locator("#s3ThinBadge").inner_text(), "EN thin badge missing")
+    page.locator("#btnLabels").click()
+    en_lab_texts = page.evaluate("() => Array.from(document.querySelectorAll('#labLayer .labChip')).filter(c => !c.hidden).map(c => c.innerText.trim())")
+    assert_true("Suspensory ligaments" in en_lab_texts and all("Zonul" not in x for x in en_lab_texts),
+                f"Expected 'Suspensory ligaments' (no Zonules) in EN 3D labels: {en_lab_texts}")
+    page.locator("#btnLabels").click()
+    page.evaluate("window.__v2.setU('far'); window.__v2.setA(0);")
+    assert_true("Inverted" not in page.locator("#mNat").inner_text() and "Point" in page.locator("#mNat").inner_text(),
+                f"EN u=inf nature failed: {page.locator('#mNat').inner_text()}")
+    page.locator('#modeTabs button[data-mode="concave"]').click()
+    page.locator('#ccvURegimes button[data-reg="inf"]').click()
+    assert_true("|v| = |f|" in page.locator("#ccvLiveLine").inner_text() and "Erect" not in page.locator("#cmNat").inner_text(),
+                f"EN Concave u=inf parity failed: {page.locator('#ccvLiveLine').inner_text()} | {page.locator('#cmNat').inner_text()}")
+
+    page.locator('#langSeg button[data-lang="zh"]').click()
+    page.locator('#modeTabs button[data-mode="full"]').click()
+    page.locator('#btnReset').click()
+    assert_true(page.evaluate("window.__v2.eye === 'normal' && window.__v2.state.A === 0 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object'"), "Reset failed")
+
+    # ?u=36 query param & file:// fallback
+    u_page = ctx.new_page()
+    u_page.goto(f"{V2_HTTP}?u=36", wait_until="networkidle")
+    u_page.wait_for_function("window.__ready === true", timeout=15000)
+    assert_true(abs(u_page.evaluate("window.__v2.state.m.u_mm") - 36) < 0.1 and u_page.locator('#uRegimes button[data-reg="2f"]').evaluate("el => el.classList.contains('on')"),
+                "Expected ?u=36 to initialize u_mm=36 and highlight 2f regime button")
+    u_page.close()
+
+    file_page = ctx.new_page()
+    file_errs = []
+    file_page.on("pageerror", lambda err: file_errs.append(f"file pageerror: {err}"))
+    file_page.goto(V2_FILE, wait_until="domcontentloaded")
+    file_page.wait_for_function("window.__ready === true", timeout=15000)
+    f_mode = file_page.evaluate("window.__v2.modelMode")
+    assert_true(f_mode == "simple", f"Expected procedural fallback over file://, got {f_mode}")
+
+    assert_true(len(errors) == 0 and len(file_errs) == 0, f"Console/Page errors: {errors + file_errs}")
+    print("ALL V2 PLAYWRIGHT CHECKS PASSED:", {
+        "glb_parts": glb_cnt, "auto_acc_250mm": ac1, "drag_auto_acc": ac2,
+        "spectacle_pray1_ySpec_yCornea": [pray1_pts[4], pray1_pts[7]],
+        "concave_drag": f"{ccv_before['u']}->{ccv_after['u']}, h:{ccv_before['ho']}->{ccv_after['ho']}",
+        "inf_point_label": inf_g["imgLabel"],
+        "file_fallback_mode": f_mode,
+    })
+    browser.close()
