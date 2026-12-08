@@ -41,6 +41,31 @@ with sync_playwright() as p:
     assert_true(len(dup_ids) == 0, f"Duplicate IDs: {dup_ids}")
     glb_cnt = page.evaluate("window.__v2.glbLoaded ? window.__v2.glbParts.length : -1")
     assert_true(glb_cnt == 16, f"Expected 16 GLB parts, got {glb_cnt}")
+    # A1 Medical disclaimer, A3 Macula/Fovea flush & size, B1 8 sliders aria-label & aria-valuetext, D10 left eye tag
+    assert_true("醫療診斷" in page.locator("#medNoteRx").inner_text() and "非醫療診斷" in page.locator("#titlePill").inner_text(),
+                f"Expected A1 medical disclaimer in Full Mode: {page.locator('#medNoteRx').inner_text()} | {page.locator('#titlePill').inner_text()}")
+    assert_true("左眼" in page.locator("#eyeSideTag").inner_text(), f"Expected D10 left eye label: {page.locator('#eyeSideTag').inner_text()}")
+    fovea_stats = page.evaluate("window.__v2.getFoveaStats()")
+    assert_true(fovea_stats is not None and 4.0 <= fovea_stats["ySpanMm"] <= 5.0 and fovea_stats["flushCutaway"],
+                f"Expected A3 macula 4-5 mm diameter flush on Retina_Cutaway (no +X overhang): {fovea_stats}")
+    sliders_aria = page.evaluate("""() => Array.from(document.querySelectorAll('input[type="range"]')).map(el => ({
+      id: el.id, lbl: el.getAttribute('aria-label') || '', vtxt: el.getAttribute('aria-valuetext') || ''
+    }))""")
+    assert_true(len(sliders_aria) == 8 and all(s["lbl"] and s["vtxt"] for s in sliders_aria),
+                f"Expected B1 all 8 sliders with aria-label and aria-valuetext: {sliders_aria}")
+    # A2/A4/D9 Fovea & bcSpots wording check
+    spots_txt = page.locator('[data-i18n="bcSpots"]').text_content()
+    assert_true("中央凹" in spots_txt and "黃斑其餘" in spots_txt and "黃斑只含" not in spots_txt,
+                f"Expected A2/D9 accurate fovea vs macula cell text: {spots_txt}")
+    fovea_desc = page.evaluate("""() => {
+      document.getElementById('btnLabels').click();
+      const chip = Array.from(document.querySelectorAll('#labLayer .labChip')).find(c => c.innerText.includes('黃斑'));
+      chip.click();
+      const txt = document.getElementById('labCardBody').innerText;
+      document.getElementById('btnLabels').click();
+      return txt;
+    }""")
+    assert_true("視軸" in fovea_desc and "5°" in fovea_desc, f"Expected A4 visual axis & 5° note in fovea card: {fovea_desc}")
     cv_dims = page.evaluate("() => ({ w2d: document.getElementById('lens2dCanvas').width, h2d: document.getElementById('lens2dCanvas').height, vu1: document.getElementById('vuGraphCanvas'), vu2: document.getElementById('concaveVuCanvas'), ext: document.getElementById('extWrap'), bioExt: document.getElementById('bioExtWrap'), cyl: document.getElementById('cylRow'), veil: document.getElementById('veil'), eyeBtns: document.querySelectorAll('#physEyeSeg button').length, hasBioColor: !!document.getElementById('bioColorWrap'), hasFC: 'FC' in window.__v2 || 'setFC' in window.__v2 })")
     assert_true(cv_dims["w2d"] >= 1800 and cv_dims["h2d"] >= 240 and cv_dims["vu1"] is None and cv_dims["vu2"] is None, f"Expected high-DPI fluid 2D canvas without vu graphs: {cv_dims}")
     assert_true(cv_dims["ext"] is None and cv_dims["bioExt"] is None and cv_dims["cyl"] is None and cv_dims["veil"] is None and cv_dims["eyeBtns"] == 3 and cv_dims["hasBioColor"] and not cv_dims["hasFC"],
@@ -232,6 +257,7 @@ with sync_playwright() as p:
     assert_true("@ F" in inf_g["imgLabel"] and "v₂D = f" in inf_g["imgLabel"] and "F′" not in inf_g["imgLabel"] and "f′" not in inf_g["imgLabel"],
                 f"Expected air thin-lens F / v2D=f label without F′/f′ at u=inf: {inf_g}")
     assert_true("倒立" not in mnat_inf and "倒立" not in row_inf, f"Point image should not claim inverted: mNat={mnat_inf}, row={row_inf}")
+    assert_true(page.locator("#mMag").inner_text() == "—", f"Expected D7 mag='—' at u=inf, got: {page.locator('#mMag').inner_text()}")
     assert_true("平行光" in phys_note_inf and "清晰" in phys_note_inf, f"Expected crisp parallel note at u=inf, A=0: {phys_note_inf}")
 
     page.locator('#physEyeSeg button[data-eye="myopia"]').click()
@@ -273,6 +299,7 @@ with sync_playwright() as p:
                 f"Expected ccvState.u === Infinity, aria-valuetext='∞', and hasInfBundle === true at u=inf: {page.evaluate('window.__v2.ccvState')}")
     ccv_inf_line = page.locator("#ccvLiveLine").inner_text()
     ccv_inf_nat = page.locator("#cmNat").inner_text()
+    assert_true(page.locator("#cmMag").inner_text() == "—", f"Expected D7 concave mag='—' at u=inf, got: {page.locator('#cmMag').inner_text()}")
     assert_true("|v| = |f|" in ccv_inf_line and "|v| < |f|" not in ccv_inf_line and "正立" not in ccv_inf_nat,
                 f"Expected |v| = |f| and no '正立' at Concave u=inf: live={ccv_inf_line}, nat={ccv_inf_nat}")
 
@@ -339,12 +366,15 @@ with sync_playwright() as p:
     page.locator('#btnReset').click()
     assert_true(page.evaluate("window.__v2.eye === 'normal' && window.__v2.state.A === 0 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object'"), "Reset failed")
 
-    # ?u=36 query param & file:// fallback
+    # ?u=36 query param & B2 iPad 1180x820 #stage2d scrollH <= clientH check
     u_page = ctx.new_page()
+    u_page.set_viewport_size({"width": 1180, "height": 820})
     u_page.goto(f"{V2_HTTP}?u=36", wait_until="networkidle")
     u_page.wait_for_function("window.__ready === true", timeout=15000)
     assert_true(abs(u_page.evaluate("window.__v2.state.m.u_mm") - 36) < 0.1 and u_page.locator('#uRegimes button[data-reg="2f"]').evaluate("el => el.classList.contains('on')"),
                 "Expected ?u=36 to initialize u_mm=36 and highlight 2f regime button")
+    ipad_s2 = u_page.evaluate("() => { const s2 = document.getElementById('stage2d'); return { sh: s2.scrollHeight, ch: s2.clientHeight }; }")
+    assert_true(ipad_s2["sh"] <= ipad_s2["ch"] + 2, f"Expected B2 #stage2d fits 1180x820 without vertical overflow: {ipad_s2}")
     u_page.close()
 
     file_page = ctx.new_page()
@@ -357,7 +387,8 @@ with sync_playwright() as p:
 
     assert_true(len(errors) == 0 and len(file_errs) == 0, f"Console/Page errors: {errors + file_errs}")
     print("ALL V2 PLAYWRIGHT CHECKS PASSED:", {
-        "glb_parts": glb_cnt, "auto_acc_250mm": ac1, "drag_auto_acc": ac2,
+        "glb_parts": glb_cnt, "fovea_stats": fovea_stats, "sliders_aria_count": len(sliders_aria), "ipad_1180_s2": ipad_s2,
+        "auto_acc_250mm": ac1, "drag_auto_acc": ac2,
         "spectacle_pray1_ySpec_yCornea": [pray1_pts[4], pray1_pts[7]],
         "concave_drag": f"{ccv_before['u']}->{ccv_after['u']}, h:{ccv_before['ho']}->{ccv_after['ho']}",
         "inf_point_label": inf_g["imgLabel"],

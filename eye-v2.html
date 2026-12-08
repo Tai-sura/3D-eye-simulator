@@ -46,14 +46,14 @@
 
   /* ---------- Right Slim Panel ---------- */
   #sidePanel{position:fixed;top:56px;right:14px;bottom:10px;width:var(--panel-w);z-index:5;
-    display:flex;flex-direction:column;gap:5px;overflow-y:auto;scrollbar-gutter:stable;
+    display:flex;flex-direction:column;gap:4px;overflow-y:auto;scrollbar-gutter:stable;
     transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s}
   #sidePanel::-webkit-scrollbar{width:5px}
   #sidePanel::-webkit-scrollbar-thumb{background:#29395a;border-radius:99px}
   body.theater #sidePanel{display:none}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:7px 10px;backdrop-filter:blur(8px)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:6px 10px;backdrop-filter:blur(8px)}
   .cardTitle{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;
-    color:var(--ink3);margin-bottom:5px;letter-spacing:.2px}
+    color:var(--ink3);margin-bottom:4px;letter-spacing:.2px}
   .card[hidden],details.ext[hidden]{display:none}
   .segRow{display:flex;gap:4px;flex-wrap:wrap}
   .segRow button,.pillBtn{flex:1;min-width:0;padding:4px 5px;border-radius:7px;border:1px solid var(--line);
@@ -72,6 +72,7 @@
   .sliderRow input[type=range]{flex:1;min-width:0;accent-color:var(--acc);cursor:pointer;height:16px}
   .sliderRow span.val{min-width:52px;text-align:right;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
   .tiny{font-size:10.5px;color:var(--ink3);line-height:1.38}
+  .medNote{margin-top:3px;font-size:9.5px;color:#93a6c8;opacity:.9;line-height:1.25}
   .metricsGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:2px}
   .mTile{background:rgba(11,17,32,.75);border:1px solid #1e2a45;border-radius:7px;padding:4px 6px}
   .mTile .k{font-size:10px;color:var(--ink3)}
@@ -136,9 +137,9 @@
 
   /* ---------- Docked 2D Interactive Stage (under 3D eye) ---------- */
   #stage2d{position:fixed;left:14px;right:calc(var(--panel-w) + 26px);bottom:52px;
-    height:var(--s2-h,332px);max-height:calc(100vh - 110px);z-index:5;
-    display:flex;flex-direction:column;gap:5px;background:rgba(9,15,29,.90);border:1px solid #2b3f66;
-    border-radius:12px;padding:0 11px 8px;backdrop-filter:blur(10px);overflow-y:auto;
+    height:var(--s2-h,348px);max-height:calc(100vh - 110px);z-index:5;
+    display:flex;flex-direction:column;gap:3px;background:rgba(9,15,29,.90);border:1px solid #2b3f66;
+    border-radius:12px;padding:0 10px 6px;backdrop-filter:blur(10px);overflow-y:auto;
     box-shadow:0 12px 30px rgba(0,0,0,.38)}
   #stage2d[hidden]{display:none}
   #stage2d.resizing{border-top-color:#7eb3ff;box-shadow:0 -2px 18px rgba(102,163,255,.35),0 12px 30px rgba(0,0,0,.38)}
@@ -193,7 +194,7 @@
   .ccvGrid .d2CanvasCard{display:flex;height:clamp(240px,44vh,460px)}
   #concaveCanvas{cursor:grab;touch-action:none}
   #concaveCanvas.dragging{cursor:grabbing}
-  .d2Grid{display:flex;flex:1 1 130px;min-height:118px;align-items:stretch}
+  .d2Grid{display:flex;flex:1 1 112px;min-height:94px;align-items:stretch}
   .d2CanvasCard{position:relative;flex:1;display:flex;min-height:0;background:#091122;border-radius:8px;padding:3px;border:1px solid #263a5f}
   .d2CanvasCard canvas{display:block;width:100%;height:100%;border-radius:5px}
   .thinBadge{position:absolute;top:6px;right:8px;z-index:2;font-size:9px;font-weight:600;
@@ -201,9 +202,9 @@
     color:#9fc4f8;pointer-events:none;max-width:calc(100% - 210px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #lens2dCanvas{cursor:grab;touch-action:none}
   #lens2dCanvas.dragging{cursor:grabbing}
-  .s2MetaRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;font-size:11px;color:var(--ink2)}
+  .s2MetaRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;font-size:10.5px;line-height:1.25;color:var(--ink2)}
   #s3ExamLine b{color:var(--warm)}
-  #s3TblDetails{margin-top:2px;border-top:1px solid #1e2a45;padding-top:4px}
+  #s3TblDetails{margin-top:0;border-top:1px solid #1e2a45;padding-top:2px}
   #s3TableWrap{overflow-x:auto;margin-top:4px}
   #s3Table{width:100%;border-collapse:collapse;font-size:10.5px}
   #s3Table th,#s3Table td{padding:3px 5px;text-align:left;border-top:1px solid #1e2a45;color:var(--ink2)}
@@ -236,6 +237,7 @@
   #lensPipCanvas{display:block;width:100%;height:auto;border-radius:7px;background:#070e1d;border:1px solid #1e3357}
   .pipFoot{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:10px;color:var(--ink3)}
   .pipFoot b{color:#7ff7e4;font-weight:700}
+  .pipNote{font-size:8.5px;color:var(--ink3);margin-top:2px;line-height:1.25}
 
   #labLayer,#optLabLayer{position:fixed;inset:0;pointer-events:none;z-index:3}
   #labLayer[hidden],#optLabLayer[hidden]{display:none}
@@ -297,6 +299,11 @@
     .ccvGrid .d2CanvasCard{height:210px}
     #inspectCard{top:128px;left:10px;width:calc(100vw - 20px);z-index:6}
   }
+  @media (pointer:coarse){
+    #modeTabs button,#langSeg button,.segRow button,.pillBtn,.regBtns button,.miniSeg button,#dock button,.ctaBtn{min-height:44px}
+    .xBtn{min-width:44px;min-height:44px}
+    .sliderRow input[type=range],.s2SliderGrp input[type=range],.s2HeightGrp input[type=range]{min-height:44px;padding:12px 0}
+  }
 </style>
 </head>
 <body>
@@ -332,10 +339,11 @@
     <button type="button" class="ctaBtn" id="btnCorrectLens"></button>
     <div class="sliderRow">
       <span class="lbl" data-i18n="specPowerLbl"></span>
-      <input id="fl" type="range" min="-10" max="10" step="0.25" value="0">
+      <input id="fl" type="range" min="-10" max="10" step="0.25" value="0" aria-label="鏡片度數 Lens Power" aria-valuetext="0.00 D">
       <span class="val" id="flOut">0.00 D</span>
     </div>
-    <div class="tiny" id="physNote" style="margin-top:6px"></div>
+    <div class="tiny" id="physNote" style="margin-top:5px"></div>
+    <div class="tiny medNote" id="medNoteRx" data-i18n="medNoteRx"></div>
   </div>
 
   <!-- Physics Card 2: Live Optical Readout (slider/regimes/rays live in #stage2d under the 3D eye) -->
@@ -372,7 +380,7 @@
     </div>
     <div class="sliderRow">
       <span class="lbl" data-i18n="accPowerLbl"></span>
-      <input id="bioA" type="range" min="0" max="15" step="0.2" value="0">
+      <input id="bioA" type="range" min="0" max="15" step="0.2" value="0" aria-label="調節幅度 Accommodation Amplitude" aria-valuetext="0.0 D">
       <span class="val" id="bioASliderOut">0.0 D</span>
     </div>
     <div class="flowBar" id="bioFlow"></div>
@@ -389,7 +397,7 @@
     </div>
     <div class="sliderRow">
       <span class="lbl" data-i18n="pupilDiamLbl"></span>
-      <input id="pupilSlider" type="range" min="2" max="7" step="0.2" value="4">
+      <input id="pupilSlider" type="range" min="2" max="7" step="0.2" value="4" aria-label="瞳孔直徑 Pupil Diameter" aria-valuetext="4.0 mm">
       <span class="val" id="pupilSliderOut">4.0 mm</span>
     </div>
     <div class="flowBar" id="pupilFlow"></div>
@@ -440,7 +448,7 @@
 
   <!-- Shared 3D Viewpoints Card -->
   <div class="card" data-show="full physics biology">
-    <div class="cardTitle" data-i18n="viewsTitle"></div>
+    <div class="cardTitle"><span data-i18n="viewsTitle"></span><span id="eyeSideTag" data-i18n="eyeSideTag" style="font-size:9.5px;color:var(--ink3);font-weight:500"></span></div>
     <div class="segRow" id="viewSeg">
       <button type="button" data-view="side" data-i18n="vSideOpt"></button>
       <button type="button" data-view="iso" data-i18n="vIso"></button>
@@ -467,6 +475,7 @@
       <button type="button" class="pillBtn on" id="btnQuizNext" data-i18n="qNext"></button>
       <button type="button" class="pillBtn" id="btnQuizRestart" data-i18n="qRestart"></button>
     </div>
+    <div class="tiny medNote" id="medNoteQuiz" data-i18n="medNoteQuiz"></div>
   </div>
 </aside>
 
@@ -490,6 +499,7 @@
   </div>
   <canvas id="lensPipCanvas" width="210" height="132"></canvas>
   <div class="pipFoot"><span id="pipThickTxt">T = 3.60 mm</span><span id="pipStateTxt"></span></div>
+  <div class="pipNote" data-i18n="pipExagNote"></div>
 </aside>
 
 <!-- Docked 2D Interactive Stage directly under 3D eye (Full & Physics modes: Human Eye Convex System) -->
@@ -502,7 +512,7 @@
   <div class="s2CtrlBar">
     <div class="s2SliderGrp">
       <span class="lbl" data-i18n="objDistLbl"></span>
-      <input id="uSlider" type="range" min="0" max="100" step="0.5" value="75">
+      <input id="uSlider" type="range" min="0" max="100" step="0.5" value="75" aria-label="物距 Object Distance" aria-valuetext="250 mm">
       <span class="val" id="uValOut">250 mm</span>
     </div>
     <div class="regBtns" id="uRegimes">
@@ -515,7 +525,7 @@
     </div>
     <div class="s2HeightGrp">
       <span class="lbl" data-i18n="objHeightLbl"></span>
-      <input id="hoSlider" type="range" min="2" max="20" step="0.5" value="8">
+      <input id="hoSlider" type="range" min="2" max="20" step="0.5" value="8" aria-label="物高 Object Height" aria-valuetext="8.0 mm">
       <span class="val" id="hoOut">8.0 mm</span>
     </div>
   </div>
@@ -572,7 +582,7 @@
   <div class="s2CtrlBar">
     <div class="s2SliderGrp">
       <span class="lbl" data-i18n="objDistLbl"></span>
-      <input id="ccvUSlider" type="range" min="6" max="80" step="0.5" value="36">
+      <input id="ccvUSlider" type="range" min="6" max="80" step="0.5" value="36" aria-label="凹透鏡物距 Concave Object Distance" aria-valuetext="36.0 mm">
       <span class="val" id="ccvUOut">36.0 mm</span>
     </div>
     <div class="regBtns" id="ccvURegimes">
@@ -585,12 +595,12 @@
     </div>
     <div class="s2HeightGrp">
       <span class="lbl" data-i18n="ccvFLbl"></span>
-      <input id="ccvFSlider" type="range" min="10" max="40" step="0.5" value="18">
+      <input id="ccvFSlider" type="range" min="10" max="40" step="0.5" value="18" aria-label="凹透鏡焦距 Concave Focal Length" aria-valuetext="−18.0 mm">
       <span class="val" id="ccvFOut">−18.0 mm</span>
     </div>
     <div class="s2HeightGrp">
       <span class="lbl" data-i18n="objHeightLbl"></span>
-      <input id="ccvHoSlider" type="range" min="2" max="20" step="0.5" value="10">
+      <input id="ccvHoSlider" type="range" min="2" max="20" step="0.5" value="10" aria-label="凹透鏡物高 Concave Object Height" aria-valuetext="10.0 mm">
       <span class="val" id="ccvHoOut">10.0 mm</span>
     </div>
   </div>
@@ -625,7 +635,7 @@
 </div>
 
 <script>var module = { exports: {} }, exports = module.exports;</script>
-<script src="vendor/three/three.cjs"></script>
+<script src="vendor/three/three.js"></script>
 <script>window.THREE = module.exports;</script>
 <script src="vendor/three/three-addons.js"></script>
 <script>
@@ -665,7 +675,7 @@
   let cutawayMode = 'auto';     // 'auto' | 'cutaway' | 'intact'
   let bioCvdMode = 'normal';    // 'normal' | 'protanopia'
   let labelsOn = false, theaterOn = false, lensPipOn = window.innerWidth > 900;
-  let s2Geom = null, s2Zoom = 1.0, ccvZoom = 1.0, s2SplitFrac = 0.41;
+  let s2Geom = null, s2Zoom = 1.0, ccvZoom = 1.0, s2SplitFrac = 0.44;
   const isStage2dOpen = () => !theaterOn && (curMode === 'full' || curMode === 'physics');
   let labOpenId = null, inspectOrganId = null, hoverOrganId = null;
 
@@ -705,8 +715,8 @@
       zhN: '角膜 (Cornea)', enN: 'Cornea', badgeZh: '物理 + 生物雙科焦點', badgeEn: 'Physics + Bio Key',
       zhS: '位於眼球最前方的透明穹頂構造，無血管但含豐富神經末梢。',
       enS: 'Transparent curved front window of the eye; lacks blood vessels.',
-      zhD: '考點：負責眼球絕大部分光線折射（空氣 → 角膜折射率差最大）。',
-      enD: 'Exam key: Performs most of the eye’s refraction due to largest refractive-index jump.'
+      zhD: '考點：負責眼球約三分之二的光線折射（約 +43 D／總屈光力約 +60 D；空氣 → 角膜折射率差最大）。',
+      enD: 'Exam key: Performs about two-thirds of the eye’s refraction (~+43 D of ~+60 D; largest refractive-index jump).'
     },
     iris: {
       zhN: '虹膜 (Iris)', enN: 'Iris', badgeZh: '生物 · 瞳孔反射', badgeEn: 'Bio · Pupil Reflex',
@@ -726,20 +736,20 @@
       zhN: '晶狀體 (Lens)', enN: 'Crystalline Lens', badgeZh: '物理 + 生物必考', badgeEn: 'Physics + Bio Core',
       zhS: '富有彈性的雙凸透明構造，外接懸韌帶。',
       enS: 'Elastic biconvex transparent body suspended by suspensory ligaments.',
-      zhD: '考點：藉睫狀肌改變厚度與曲率以微調折射力（看近變厚、看遠變薄）。',
-      enD: 'Exam key: Changes curvature/thickness to fine-tune refraction for near vs far focusing.'
+      zhD: '考點：藉睫狀肌改變厚度與曲率以微調折射力（看近變厚、看遠變薄；註：3D 形態變化已略為誇張示意，真人增厚約 20–25%）。',
+      enD: 'Exam key: Changes curvature/thickness to fine-tune refraction for near vs far focusing (note: 3D bulge is exaggerated for clarity; real lens thickens ~20–25%).'
     },
     ciliary: {
-      zhN: '睫狀體／睫狀肌 (Ciliary muscle)', enN: 'Ciliary Body / Muscle', badgeZh: '生物 · 調節主動力', badgeEn: 'Bio · Accommodation',
-      zhS: '環繞晶狀體的環形平滑肌組織，經懸韌帶連接晶狀體邊緣。',
-      enS: 'Ring of smooth muscle connected to the lens via suspensory ligaments.',
-      zhD: '考點：看近物時收縮（懸韌帶鬆弛）；看遠物時舒張（懸韌帶拉緊）——勿與瞳孔虹膜肌混淆。',
-      enD: 'Exam key: Contracts for near focus (slackening suspensory ligaments) and relaxes for far focus (tightening suspensory ligaments).'
+      zhN: '睫狀體 (Ciliary body)', enN: 'Ciliary body', badgeZh: '生物 · 調節與房水', badgeEn: 'Bio · Accomm. & Aqueous',
+      zhS: '位於虹膜後方環繞晶狀體的環形結構，由睫狀肌與睫狀突組成。',
+      enS: 'Ring-shaped structure behind the iris comprising the ciliary muscle and ciliary processes.',
+      zhD: '考點：① 睫狀肌：看近收縮（懸韌帶鬆弛）、看遠舒張（懸韌帶拉緊）；② 睫狀突：分泌房水維持眼壓與營養角膜／晶狀體（勿與虹膜肌混淆）。',
+      enD: 'Exam key: (1) Ciliary muscle contracts for near focus (suspensory ligaments slacken) & relaxes for far focus (pull taut); (2) Ciliary processes secrete aqueous humour.'
     },
     zonules: {
       zhN: '懸韌帶 (Suspensory ligaments)', enN: 'Suspensory ligaments', badgeZh: '生物 · 張力傳遞', badgeEn: 'Bio · Tension Link',
       zhS: '放射狀纖維帶，連接睫狀體與晶狀體囊膜赤道。',
-      enS: 'Inelastic fibres linking the ciliary body to the lens capsule.',
+      enS: 'Fibrillin-rich zonular fibres linking the ciliary body to the lens capsule.',
       zhD: '考點：睫狀肌收縮時張力下降變鬆弛；睫狀肌舒張時被拉緊將晶狀體拉扁變薄。',
       enD: 'Exam key: Slacken when ciliary muscles contract; pull taut when ciliary muscles relax to flatten lens.'
     },
@@ -759,17 +769,17 @@
     },
     retina: {
       zhN: '視網膜 (Retina)', enN: 'Retina', badgeZh: '物理像屏 + 生物感光', badgeEn: 'Screen + Photoreception',
-      zhS: '眼球最內層感光神經上皮，含視桿細胞與視錐細胞。',
-      enS: 'Innermost light-sensitive layer packed with rod and cone photoreceptors.',
+      zhS: '眼球壁最內層的感光神經組織（十層結構），含視桿細胞與視錐細胞。',
+      enS: 'Innermost light-sensitive neural tissue of the eyeball wall (10 layers), packed with rod and cone photoreceptors.',
       zhD: '考點：把倒立縮小實像的光能轉化為神經脈衝，經視神經傳至大腦。',
       enD: 'Exam key: Transduces focused real inverted image into nerve impulses sent to the brain.'
     },
     fovea: {
-      zhN: '黃斑／中央窩 (Yellow spot / Fovea)', enN: 'Yellow Spot / Fovea', badgeZh: '生物 · 最敏銳區', badgeEn: 'Bio · Highest Acuity',
-      zhS: '視網膜正對光軸中央的淺凹處，高度密集排列視錐細胞且無視桿細胞。',
-      enS: 'Central depression on the optical axis packed exclusively with cone cells.',
-      zhD: '考點：負責強光下最清晰的中央視覺及色覺；看物時眼球轉動令像剛好落在黃斑上。',
-      enD: 'Exam key: Dense cones provide sharpest colour vision in bright light.'
+      zhN: '黃斑／中央凹 (Yellow spot / Fovea)', enN: 'Yellow spot / Fovea', badgeZh: '生物 · 最敏銳區', badgeEn: 'Bio · Highest Acuity',
+      zhS: '位於視軸上（相對於光軸略偏顳側約 5°；本矢狀剖視圖沿 x=0 切開顳側半壁，故黃斑／中央凹緊貼後極內壁示意）。中央凹（黃斑中央）密集排列視錐細胞、幾乎無視桿；黃斑其餘區域仍有視桿細胞。',
+      enS: 'Lies on the visual axis (~5° temporal to the optical axis; shown flush on the posterior cutaway rim as the +X temporal wall is opened). The fovea (centre of yellow spot) is densely packed with cones and virtually rod-free; surrounding yellow spot still contains rods.',
+      zhD: '考點：負責強光下最清晰的中央視覺及色覺；看物時眼球轉動令像剛好落在中央凹上。',
+      enD: 'Exam key: Dense cones provide sharpest colour vision in bright light when eye aligns image onto the fovea.'
     },
     nerve: {
       zhN: '視神經與盲點 (Optic nerve / Blind spot)', enN: 'Optic Nerve & Blind Spot', badgeZh: '生物 · 盲點原理', badgeEn: 'Bio · Blind Spot',
@@ -791,7 +801,10 @@
   const I18N = {
     zh: {
       docTitle: 'DSE 3D 眼球模擬器 V2 · 物理 × 生物',
-      appTitle: 'DSE 3D 眼球 V2', appSub: 'HKDSE 物理 × 生物考點',
+      appTitle: 'DSE 3D 眼球 V2', appSub: 'HKDSE 物理 × 生物教學模擬（非醫療診斷）',
+      medNoteRx: '免責聲明：本頁為教學模擬，不可作配鏡處方或醫療診斷。',
+      medNoteQuiz: '免責聲明：自測僅供學科溫習，不能作醫療診斷或視力檢查。',
+      eyeSideTag: '左眼模型（+X 顳側）',
       mFull: '✨ 完整版', mPhysics: '📐 物理', mConcave: '🔍 凹透鏡', mBiology: '🔬 生物', mQuiz: '🎯 自測',
       physDefectCard: '視力缺陷與透鏡矯正', eyeNormal: '正常', eyeMyopia: '近視', eyeHyperopia: '遠視',
       wearLens: '👓 配戴矯正鏡片', removeLens: '✓ 已戴矯正鏡片（點按移除）',
@@ -836,17 +849,19 @@
       bcCell: '感光細胞', bcSens: '感光與分佈', bcRole: '主要功能',
       bcRod: '視桿 (Rod)', bcRodS: '極敏銳（對黑白／弱光）；無色覺', bcRodR: '夜視、周邊視覺',
       bcCone: '視錐 (Cone)', bcConeS: '須較強光；分佈集中黃斑', bcConeR: '清晰視覺、紅／綠／藍色覺',
-      bcSpots: '黃斑只含視錐細胞（最清晰）；視神經出口（盲點）無感光細胞。',
+      bcSpots: '中央凹（黃斑中央）密集排列視錐、幾乎無視桿（最清晰），黃斑其餘部分仍有視桿；視神經出口（盲點）無感光細胞。',
       cvdNorm: '正常視覺', cvdRg: '紅綠色盲',
       cvdNoteNorm: '正常視錐（L/M/S 齊全）可清楚分辨色板中的「12」。',
-      cvdNoteRg: '缺乏功能性紅／綠視錐（性連鎖遺傳較常見於男性）：紅綠混淆，「12」幾乎消失。',
+      cvdNoteRg: 'L（紅）或 M（綠）視錐其中一種功能缺失（性連鎖遺傳較常見於男性；本頁以紅色盲 protanopia 示範）：紅綠混淆，「12」幾乎消失。',
       qClick3d: '👆 點選 3D 結構', qMc: '📝 3D 情境選擇題', qReveal: '顯示答案', qNext: '下一題', qRestart: '重新測驗',
       btnLabels: '3D 標籤', btnLensPip: '🔍 晶狀體放大', btn2d: '2D 光線圖', btnTheater: '全螢幕 3D', btnTheaterExit: '顯示面板',
       imgPtConvex: (f) => `點像 @ F (v₂D = f = ${f.toFixed(1)} mm)`, imgPtConcave: '虛點像 @ F (v = −f)',
       imgOffRight: '實像在右側更遠處 →', imgOffLeft: '← 虛像在左側更遠處', uCompressedTag: '示意', imgClippedTag: '截斷',
       r3OffCanvas: 'Rule 3 超出孔徑／畫布（可調低 h₀ 或縮小）',
       pipTitle: '🔍 晶狀體特寫', pipThin: '較薄（看遠）', pipMid: '變厚調節中', pipThick: '鼓厚（看近）',
-      pipGhostLbl: '虛線：看遠 0 D', pipCiliary: '睫狀肌', pipZonule: '懸韌帶',
+      pipGhostLbl: '虛線：看遠 0 D', pipCiliary: '睫狀體', pipZonule: '懸韌帶',
+      pipExagNote: '註：形態變化已誇張示意（真人增厚約 +20–25%）',
+      sliderAria: { fl: '鏡片度數 (D)', bioA: '調節幅度 (D)', pupilSlider: '瞳孔直徑 (mm)', uSlider: '凸透鏡物距', hoSlider: '凸透鏡物高 (mm)', ccvUSlider: '凹透鏡物距 (mm)', ccvFSlider: '凹透鏡焦距 (mm)', ccvHoSlider: '凹透鏡物高 (mm)' },
       btnReset: '重設', btnCutaway: '剖視', btnCutawayIntact: '完整',
       s3Convex: '凸透鏡', s3Concave: '凹透鏡',
       s3ThU: '物距 u', s3ThV: '像距 v', s3ThSize: '大小正倒', s3ThNat: '性質', s3ThApp: '應用',
@@ -875,7 +890,10 @@
     },
     en: {
       docTitle: 'HKDSE 3D Eye Simulator V2 · Physics & Biology',
-      appTitle: 'HKDSE 3D Eye V2', appSub: 'Physics × Biology Focus',
+      appTitle: 'HKDSE 3D Eye V2', appSub: 'Physics × Bio Teaching Sim (Not medical diagnosis)',
+      medNoteRx: 'Disclaimer: Teaching simulation only — not a prescription or medical diagnosis.',
+      medNoteQuiz: 'Disclaimer: For study practice only — not a vision test or medical diagnosis.',
+      eyeSideTag: 'Left eye (+X temporal)',
       mFull: '✨ Full', mPhysics: '📐 Physics', mConcave: '🔍 Concave', mBiology: '🔬 Biology', mQuiz: '🎯 Quiz',
       physDefectCard: 'Refractive Defects & Correction', eyeNormal: 'Normal', eyeMyopia: 'Short-sightedness', eyeHyperopia: 'Long-sightedness',
       wearLens: '👓 Wear Corrective Lens', removeLens: '✓ Lens On (Click to Remove)',
@@ -920,17 +938,19 @@
       bcCell: 'Cell Type', bcSens: 'Sensitivity / Site', bcRole: 'Function',
       bcRod: 'Rod', bcRodS: 'Very sensitive (dim light); no colour', bcRodR: 'Night & peripheral vision',
       bcCone: 'Cone', bcConeS: 'Needs bright light; dense at fovea', bcConeR: 'Sharp detail & RGB colour',
-      bcSpots: 'Yellow spot: cones only (sharpest). Blind spot (optic nerve exit): no photoreceptors.',
+      bcSpots: 'Fovea (centre of yellow spot): densely packed cones, virtually rod-free (sharpest); surrounding yellow spot still contains rods. Blind spot (optic nerve exit): no photoreceptors.',
       cvdNorm: 'Normal', cvdRg: 'RG Blind',
       cvdNoteNorm: 'Normal trichromatic cones clearly distinguish “12” in the plate.',
-      cvdNoteRg: 'Missing red/green cone function (X-linked, commoner in males): red–green confusion hides “12”.',
+      cvdNoteRg: 'Missing either L (red) or M (green) cone function (X-linked, commoner in males; shown here as protanopia): red–green confusion hides “12”.',
       qClick3d: '👆 Click 3D Part', qMc: '📝 3D Scenario MC', qReveal: 'Show Answer', qNext: 'Next', qRestart: 'Restart',
       btnLabels: '3D Labels', btnLensPip: '🔍 Lens Zoom', btn2d: '2D Rays', btnTheater: 'Focus 3D', btnTheaterExit: 'Show Panel',
       imgPtConvex: (f) => `Point @ F (v₂D = f = ${f.toFixed(1)} mm)`, imgPtConcave: 'Virtual pt @ F (v = −f)',
       imgOffRight: 'Real image further right →', imgOffLeft: '← Virtual image further left', uCompressedTag: 'scaled', imgClippedTag: 'clipped',
       r3OffCanvas: 'Rule 3 off-canvas (lower h₀ or zoom out)',
       pipTitle: '🔍 Lens Zoom', pipThin: 'Thin (Far)', pipMid: 'Accommodating', pipThick: 'Thick (Near)',
-      pipGhostLbl: 'Dashed: Far 0 D', pipCiliary: 'Ciliary', pipZonule: 'Suspensory ligaments',
+      pipGhostLbl: 'Dashed: Far 0 D', pipCiliary: 'Ciliary body', pipZonule: 'Suspensory ligaments',
+      pipExagNote: 'Note: Bulge exaggerated for clarity (real ~+20–25%)',
+      sliderAria: { fl: 'Spectacle power (D)', bioA: 'Accommodation amplitude (D)', pupilSlider: 'Pupil diameter (mm)', uSlider: 'Object distance', hoSlider: 'Object height (mm)', ccvUSlider: 'Concave object distance (mm)', ccvFSlider: 'Concave focal length (mm)', ccvHoSlider: 'Concave object height (mm)' },
       btnReset: 'Reset', btnCutaway: 'Cutaway', btnCutawayIntact: 'Intact',
       s3Convex: 'Convex', s3Concave: 'Concave',
       s3ThU: 'Object u', s3ThV: 'Image v', s3ThSize: 'Size/Orient', s3ThNat: 'Nature', s3ThApp: 'Use',
@@ -950,7 +970,7 @@
         { key: 'concave', uPreset: 1.5, lens: 'concave', u: 'Concave', v: '|v| ≤ |f|', size: 'Erect·Diminished', nat: 'Virtual', app: 'Short-sightedness' },
       ],
       labNames: {
-        cornea: 'Cornea', limbus: 'Limbus', ciliary: 'Ciliary muscle', zonules: 'Suspensory ligaments',
+        cornea: 'Cornea', limbus: 'Limbus', ciliary: 'Ciliary body', zonules: 'Suspensory ligaments',
         iris: 'Iris', pupil: 'Pupil', lens: 'Lens', sclera: 'Sclera',
         choroid: 'Choroid', retina: 'Retina', fovea: 'Yellow spot', nerve: 'Optic nerve',
       },
@@ -1544,6 +1564,34 @@
     rayArrowMatSoft.opacity = bright ? 0.85 : (dim ? 0.45 : 0.68);
   }
 
+  function buildEnhancedMaculaGeom() {
+    // Concentric fovea pit (~1.5 mm) + macula lutea (~4.5 mm) flush on nasal inner Retina_Cutaway (x <= 0, theta in [pi/2, 3*pi/2])
+    const rx = 1.033, ry = 0.993, rz = 1.038, rings = [0.002, 0.072, 0.145, 0.215];
+    const cols = [[0.82, 0.43, 0.06], [0.92, 0.58, 0.10], [0.97, 0.78, 0.24], [0.96, 0.72, 0.20]];
+    const nT = 36, pos = [], col = [], idx = [];
+    for (let ri = 0; ri < rings.length; ri++) {
+      const phi = Math.PI - rings[ri], sp = Math.sin(phi), cp = Math.cos(phi);
+      for (let j = 0; j <= nT; j++) {
+        const th = Math.PI * 0.5 + Math.PI * (j / nT);
+        pos.push(rx * sp * Math.cos(th), ry * sp * Math.sin(th), rz * cp);
+        col.push(cols[ri][0], cols[ri][1], cols[ri][2]);
+      }
+    }
+    const stride = nT + 1;
+    for (let ri = 0; ri < rings.length - 1; ri++) {
+      for (let j = 0; j < nT; j++) {
+        const a = ri * stride + j, b = a + 1, c = (ri + 1) * stride + j + 1, d = (ri + 1) * stride + j;
+        idx.push(a, b, c, a, c, d);
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
   function loadHumanEyeGlb() {
     if (glbLoadPromise) return glbLoadPromise;
     if (!window.THREE_ADDONS || !window.THREE_ADDONS.GLTFLoader || !window.THREE_ADDONS.DRACOLoader) {
@@ -1590,6 +1638,12 @@
               m.transparent = true; m.opacity = 0.46; m.color.set(0xb8e6ff); m.roughness = 0.06; m.clearcoat = 1.0; m.envMapIntensity = 2.0; m.depthWrite = false; m.side = T.DoubleSide;
             } else if (child.name === 'Zonules') {
               m.transparent = true; m.opacity = 0.78; m.color.set(0xe0e8f2); m.roughness = 0.25; m.depthWrite = true; m.envMapIntensity = 0.95;
+            } else if (child.name === 'Fovea_Macula') {
+              if (child.geometry) child.geometry.dispose();
+              child.geometry = buildEnhancedMaculaGeom();
+              m.vertexColors = true; m.map = null; m.color.set(0xffffff);
+              m.emissive.set(0xd9901c); m.emissiveIntensity = 0.34;
+              m.roughness = 0.40; m.envMapIntensity = 0.9; m.side = T.DoubleSide;
             } else {
               m.envMapIntensity = 0.85;
             }
@@ -2206,7 +2260,7 @@
     const v2dTxt = !Number.isFinite(v2dExact) ? '∞' : `${v2dExact.toFixed(1)} mm`;
     const vEyeTxt = m.isParallel ? '∞' : `${m.v_mm.toFixed(1)} mm`;
     const activeKey = m.imaging.regime, im = m.imaging;
-    const magTxt = im.isParallel ? '∞' : im.mag.toFixed(2) + '×';
+    const magTxt = im.isParallel ? '∞' : (!Number.isFinite(m.u_mm) ? '—' : im.mag.toFixed(2) + '×');
     const natTxt = formatNatTxt(im, t);
     const regLbl = (t.regNames && t.regNames[im.regime]) || '';
     const sharpNow = !m.isParallel && Math.abs(m.defocus_mm) <= 0.14;
@@ -2417,19 +2471,22 @@
     $('ccvUSlider').classList.toggle('is-inf', ccvIsInf);
     $('ccvUOut').textContent = uTxt;
     $('ccvFSlider').value = String(ccvF);
+    $('ccvFSlider').setAttribute('aria-valuetext', `−${ccvF.toFixed(1)} mm`);
     $('ccvFOut').textContent = `−${ccvF.toFixed(1)} mm`;
     $('ccvHoSlider').value = String(ccvHo);
+    $('ccvHoSlider').setAttribute('aria-valuetext', `${ccvHo.toFixed(1)} mm`);
     $('ccvHoOut').textContent = `${ccvHo.toFixed(1)} mm`;
     $('ccvBadge').textContent = `f = −${ccvF.toFixed(1)} mm`;
     $('cmU').textContent = uTxt;
     $('cmV').textContent = `${vSigned.toFixed(1)} mm`;
     $('cmF').textContent = `−${ccvF.toFixed(1)} mm`;
     $('cmP').textContent = `${(-1000 / ccvF).toFixed(2)} D`;
-    $('cmMag').textContent = `${mag.toFixed(2)}×`;
+    const ccvMagTxt = ccvIsInf ? '—' : `${mag.toFixed(2)}×`;
+    $('cmMag').textContent = ccvMagTxt;
     const ccvNat = ccvIsInf ? `${t.sizeTxt.point} · ${t.natTxt.virtual}` : `${t.orientTxt.erect} · ${t.sizeTxt.diminished} · ${t.natTxt.virtual}`;
     $('cmNat').textContent = ccvNat;
     $('ccvR1').checked = ccvFlags.r1; $('ccvR2').checked = ccvFlags.r2; $('ccvR3').checked = ccvFlags.r3; $('ccvBdl').checked = ccvFlags.bundle;
-    $('ccvLiveLine').innerHTML = `<b>${t.s3Concave}</b> · 1/u + 1/v = 1/f · u = ${uTxt}, f = −${ccvF.toFixed(1)} mm → v = ${vSigned.toFixed(1)} mm (${ccvIsInf ? '|v| = |f|' : '|v| < |f|'}) · m = ${mag.toFixed(2)}× · ${ccvNat}`;
+    $('ccvLiveLine').innerHTML = `<b>${t.s3Concave}</b> · 1/u + 1/v = 1/f · u = ${uTxt}, f = −${ccvF.toFixed(1)} mm → v = ${vSigned.toFixed(1)} mm (${ccvIsInf ? '|v| = |f|' : '|v| < |f|'}) · m = ${ccvMagTxt} · ${ccvNat}`;
 
     const regActive = ccvIsInf ? 'inf' : (ccvU > 2.2 * ccvF ? '3f' : (Math.abs(ccvU - 2 * ccvF) < ccvF * 0.12 ? '2f' : (Math.abs(ccvU - ccvF) < ccvF * 0.12 ? 'eq_f' : (ccvU < ccvF ? 'lt_f' : '1.5f'))));
     document.querySelectorAll('#ccvURegimes button').forEach((b) => b.classList.toggle('on', b.dataset.reg === regActive));
@@ -2913,15 +2970,16 @@
     else if (curEye === 'hyperopia') cta.textContent = t.wearHyper;
     else cta.textContent = t.wearLens;
 
-    $('fl').value = String(FL); $('flOut').textContent = (FL > 0 ? '+' : (FL < 0 ? '−' : '')) + Math.abs(FL).toFixed(2) + ' D';
+    const flTxt = (FL > 0 ? '+' : (FL < 0 ? '−' : '')) + Math.abs(FL).toFixed(2) + ' D';
+    $('fl').value = String(FL); $('fl').setAttribute('aria-valuetext', flTxt); $('flOut').textContent = flTxt;
 
     const sharpNow = !m.isParallel && Math.abs(m.defocus_mm) <= 0.14;
     $('physNote').textContent = curEye === 'myopia' ? t.physNoteMyopia(lensOn) : (curEye === 'hyperopia' ? t.physNoteHyper(lensOn) : t.physNoteNorm(m, curU === 'far', sharpNow));
 
     // Imaging & DSE metrics
     $('uValOut').textContent = m.uTxt; $('uBadge').textContent = m.uTxt;
-    $('uSlider').value = String(uToSlider(m.u_mm));
-    $('hoSlider').value = String(objH); $('hoOut').textContent = objH.toFixed(1) + ' mm';
+    $('uSlider').value = String(uToSlider(m.u_mm)); $('uSlider').setAttribute('aria-valuetext', m.uTxt);
+    $('hoSlider').value = String(objH); $('hoSlider').setAttribute('aria-valuetext', objH.toFixed(1) + ' mm'); $('hoOut').textContent = objH.toFixed(1) + ' mm';
     const regMap = { inf: 'inf', gt_2f: '3f', eq_2f: '2f', between_f_2f: '1.5f', eq_f: 'eq_f', lt_f: 'lt_f' };
     const regKey = curU === 'far' ? 'inf' : (regMap[m.imaging.regime] || m.imaging.regime);
     document.querySelectorAll('#uRegimes button').forEach((b) => b.classList.toggle('on', b.dataset.reg === regKey));
@@ -2931,7 +2989,7 @@
     $('mF').textContent = `${m.f_mm.toFixed(1)} / ${m.fPrime_mm.toFixed(1)} mm`;
     $('mP').textContent = `${m.P.toFixed(2)} D`;
     const im = m.imaging;
-    $('mMag').textContent = im.isParallel ? '∞' : (!Number.isFinite(m.u_mm) ? '0.00×' : `${im.mag.toFixed(2)}×`);
+    $('mMag').textContent = im.isParallel ? '∞' : (!Number.isFinite(m.u_mm) ? '—' : `${im.mag.toFixed(2)}×`);
     $('mNatDot').className = 'natDot ' + (im.nature === 'real' ? 'real' : (im.nature === 'virtual' ? 'virt' : 'none'));
     const natQual = im.isParallel ? '' : (im.nature === 'virtual' ? t.natRetinaVirtual : (sharpNow ? t.natRetinaSharp : t.natRetinaDefocus));
     $('mNat').textContent = formatNatTxt(im, t) + natQual;
@@ -2943,6 +3001,7 @@
     $('bioAOut').textContent = state.A.toFixed(1) + ' D';
     $('bioASliderOut').textContent = state.A.toFixed(1) + ' D';
     $('bioA').value = String(Math.min(A_MAX, state.A));
+    $('bioA').setAttribute('aria-valuetext', state.A.toFixed(1) + ' D');
     $('bioFlow').innerHTML = lang === 'zh'
       ? (isNearBio ? t.flowAccNear('收縮', '鬆弛', '變厚', '增加') : t.flowAccNear('舒張', '拉緊', '變薄', '減少'))
       : (isNearBio ? t.flowAccNear('contracts', 'slacken', 'thickens', '↑') : t.flowAccNear('relaxes', 'taut', 'flattens', '↓'));
@@ -2953,6 +3012,7 @@
     $('pupilOut').textContent = pupilMm.toFixed(1) + ' mm';
     $('pupilSliderOut').textContent = pupilMm.toFixed(1) + ' mm';
     $('pupilSlider').value = String(pupilMm);
+    $('pupilSlider').setAttribute('aria-valuetext', pupilMm.toFixed(1) + ' mm');
     const pC = pupilMm <= 2.9 ? (lang === 'zh' ? '收縮' : 'contracts') : (pupilMm >= 5.2 ? (lang === 'zh' ? '舒張' : 'relaxes') : (lang === 'zh' ? '適中' : 'moderate'));
     const pR = pupilMm <= 2.9 ? (lang === 'zh' ? '舒張' : 'relaxes') : (pupilMm >= 5.2 ? (lang === 'zh' ? '收縮' : 'contracts') : (lang === 'zh' ? '適中' : 'moderate'));
     const pS = pupilMm <= 2.9 ? (lang === 'zh' ? '縮小' : 'smaller') : (pupilMm >= 5.2 ? (lang === 'zh' ? '放大' : 'larger') : (lang === 'zh' ? '正常' : 'normal'));
@@ -2997,6 +3057,7 @@
     document.documentElement.lang = lang === 'zh' ? 'zh-Hant-HK' : 'en';
     document.title = t.docTitle;
     document.querySelectorAll('[data-i18n]').forEach((el) => { const v = t[el.dataset.i18n]; if (typeof v === 'string') el.textContent = v; });
+    if (t.sliderAria) Object.entries(t.sliderAria).forEach(([id, lbl]) => { const el = $(id); if (el) el.setAttribute('aria-label', lbl); });
     document.querySelectorAll('#langSeg button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
     labW.clear();
     paint();
@@ -3162,7 +3223,7 @@
     ccvU = 36; ccvIsInf = false; ccvF = 18; ccvHo = 10; ccvFlags.r1 = ccvFlags.r2 = ccvFlags.r3 = ccvFlags.bundle = true;
     bioCvdMode = 'normal'; cutawayMode = 'auto'; qType = 'click3d';
     rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true; state.A = 0;
-    theaterOn = false; lensPipOn = window.innerWidth > 900; s2Zoom = 1.0; ccvZoom = 1.0; s2SplitFrac = 0.41;
+    theaterOn = false; lensPipOn = window.innerWidth > 900; s2Zoom = 1.0; ccvZoom = 1.0; s2SplitFrac = 0.44;
     applyStage2dHeight(false);
     buildEyeGeom(); syncPupilGeometry();
     setView((curMode === 'full' || curMode === 'physics') ? 'side' : 'iso', cam.smooth);
@@ -3323,7 +3384,7 @@
     };
     bar.addEventListener('pointerup', stopSplit);
     bar.addEventListener('pointercancel', stopSplit);
-    bar.addEventListener('dblclick', () => { s2SplitFrac = 0.41; applyStage2dHeight(true); });
+    bar.addEventListener('dblclick', () => { s2SplitFrac = 0.44; applyStage2dHeight(true); });
   })();
   document.querySelectorAll('#viewSeg button').forEach((b) => b.addEventListener('click', () => {
     cutawayMode = 'auto'; setView(b.dataset.view, cam.smooth); applyViewLook(true); if (labelsOn) layoutLabels();
@@ -3564,8 +3625,14 @@
     setTheater, setLabels, setLensPip: (on) => { lensPipOn = !!on; paint(); }, lensVisT,
     setS2Zoom: (z) => { s2Zoom = Math.max(0.45, Math.min(2.8, Number(z) || 1)); drawS3Imaging(); },
     setCcvZoom: (z) => { ccvZoom = Math.max(0.45, Math.min(2.8, Number(z) || 1)); drawConcaveLab(); },
-    setSplitFrac: (f) => { s2SplitFrac = Math.max(0.22, Math.min(0.72, Number(f) || 0.41)); applyStage2dHeight(true); },
+    setSplitFrac: (f) => { s2SplitFrac = Math.max(0.22, Math.min(0.72, Number(f) || 0.44)); applyStage2dHeight(true); },
     getLensDebug: () => ({ glbScaleZ: glbLensObj ? glbLensObj.scale.z : null, glbOpacity: glbLensMat ? glbLensMat.opacity : null, guideVis: lensGuideGroup.visible }),
+    getFoveaStats: () => {
+      const m = glbParts.Fovea_Macula; if (!m || !glbRoot) return null;
+      glbRoot.updateMatrixWorld(true);
+      const b = new T.Box3().setFromObject(m);
+      return { ySpanMm: +(b.max.y - b.min.y).toFixed(2), xMin: +b.min.x.toFixed(2), xMax: +b.max.x.toFixed(2), zCenter: +((b.min.z + b.max.z) / 2).toFixed(2), flushCutaway: b.max.x <= 0.05 };
+    },
     setCutawayMode, showInspectCard, resetAll,
     simulateClick3d: (organId) => handleQuiz3dClick(organId),
     getOrganMeshes: () => Object.values(glbParts).filter((m) => m.userData.organId).map((m) => ({ name: m.name, organId: m.userData.organId })),
