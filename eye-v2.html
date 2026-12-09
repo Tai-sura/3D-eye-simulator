@@ -59,7 +59,11 @@
   .segRow button,.pillBtn{flex:1;min-width:0;padding:4px 5px;border-radius:7px;border:1px solid var(--line);
     background:#10192c;color:var(--ink3);font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis;transition:all .14s}
-  html[lang="en"] #physEyeSeg button{flex:1 1 auto;font-size:10px;padding:4px 4px}
+  html[lang="en"] #physEyeSeg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  html[lang="en"] #physEyeSeg button{font-size:10px;padding:4px 4px}
+  .combPowerRow[hidden],.segRow[hidden]{display:none}
+  .combPowerRow{margin-top:4px;padding:4px 6px;border-radius:6px;background:rgba(16,32,58,.82);border:1px solid #355485;font-size:10px;line-height:1.35;color:#d8e7ff;font-variant-numeric:tabular-nums}
+  .combPowerRow b{color:#7ff7e4}
   .segRow button:hover,.pillBtn:hover{color:var(--ink);border-color:#446194}
   .segRow button.on,.pillBtn.on{color:var(--ink);background:#182a4a;border-color:#689cf0}
   .segRow button.bio-on{color:#eafff7;background:#133d38;border-color:#4fd1a5}
@@ -277,32 +281,34 @@
     #titlePill h1{font-size:12.5px}
     #modeTabs{order:3;width:100%;justify-content:center}
     #modeTabs button{flex:1;padding:5px 2px;font-size:10.5px}
-    #dock{top:80px;bottom:auto;left:10px;right:10px;transform:none;justify-content:center;flex-wrap:nowrap;overflow-x:auto}
+    #dock{top:86px;bottom:auto;left:10px;right:10px;transform:none;justify-content:center;flex-wrap:nowrap;overflow-x:auto}
     body.theater #dock{left:10px;top:auto;bottom:12px}
     #sidePanel{left:10px;right:10px;top:auto;bottom:6px;width:auto;max-height:38vh;z-index:5}
-    body.stage2d-open #sidePanel{max-height:24vh}
+    body.stage2d-open #sidePanel{max-height:22vh}
     body.concave-mode #sidePanel{max-height:36vh}
     body.theater #sidePanel{transform:translateY(calc(100% + 24px))}
     #examBanner{display:none}
-    #lensPip{top:120px;left:10px;width:176px}
-    #stage2d{left:10px;right:10px;top:auto;bottom:calc(24vh + 12px);height:auto;max-height:33vh;padding:6px 8px;gap:4px;z-index:6}
+    #lensPip{top:126px;left:10px;width:176px}
+    #stage2d{left:10px;right:10px;top:auto;bottom:calc(22vh + 10px);height:auto;max-height:38vh;padding:5px 8px;gap:3px;z-index:6}
     #s2SplitBar{display:none}
-    #concaveStage{top:78px;left:10px;right:10px;bottom:auto;max-height:calc(64vh - 88px);padding:6px 8px;gap:4px}
+    #concaveStage{top:86px;left:10px;right:10px;bottom:auto;max-height:calc(64vh - 88px);padding:6px 8px;gap:4px}
     #stage2d .dragTip,#concaveStage .dragTip{display:none}
     #s3ExamLine{font-size:9.5px;line-height:1.25}
-    .s2CtrlBar{gap:3px 6px}
+    .s2CtrlBar{gap:2px 6px}
     .s2SliderGrp,.s2HeightGrp{min-width:0;flex:1 1 46%}
     #stage2d .regBtns,#concaveStage .regBtns{width:100%;min-width:0}
-    #stage2d .checksRow,#concaveStage .checksRow{gap:4px 7px;font-size:10px}
+    #stage2d .checksRow,#concaveStage .checksRow{gap:3px 6px;font-size:9.5px}
+    #stage2d .d2Head{gap:3px 4px}
+    #stage2d .miniSeg button,#stage2d .pillBtn{padding:2px 5px;font-size:9.5px}
     .thinBadge{top:auto;bottom:6px;right:6px;font-size:8px;padding:1px 5px;max-width:76%}
-    .d2Grid{flex:none;height:118px;min-height:106px}
+    .d2Grid{flex:none;height:112px;min-height:98px}
     .ccvGrid .d2CanvasCard{height:210px}
     #inspectCard{top:128px;left:10px;width:calc(100vw - 20px);z-index:6}
   }
-  @media (pointer:coarse){
-    #modeTabs button,#langSeg button,.segRow button,.pillBtn,.regBtns button,.miniSeg button,#dock button,.ctaBtn{min-height:44px}
-    .xBtn{min-width:44px;min-height:44px}
-    .sliderRow input[type=range],.s2SliderGrp input[type=range],.s2HeightGrp input[type=range]{min-height:44px;padding:12px 0}
+  @media (pointer:coarse) and (min-width:768px){
+    .segRow button,.ctaBtn{min-height:42px}
+    .xBtn{min-width:38px;min-height:38px}
+    .sliderRow input[type=range]{min-height:34px;padding:6px 0}
   }
 </style>
 </head>
@@ -335,6 +341,11 @@
       <button type="button" data-eye="normal" data-i18n="eyeNormal"></button>
       <button type="button" data-eye="myopia" data-i18n="eyeMyopia"></button>
       <button type="button" data-eye="hyperopia" data-i18n="eyeHyperopia"></button>
+      <button type="button" data-eye="presbyopia" data-i18n="eyePresby"></button>
+    </div>
+    <div class="segRow" id="presbySubRow" hidden style="margin-top:4px">
+      <button type="button" data-pcase="only" class="on" data-i18n="presbyOnly"></button>
+      <button type="button" data-pcase="bifocal" data-i18n="presbyBifocal"></button>
     </div>
     <button type="button" class="ctaBtn" id="btnCorrectLens"></button>
     <div class="sliderRow">
@@ -343,6 +354,7 @@
       <span class="val" id="flOut">0.00 D</span>
     </div>
     <div class="tiny" id="physNote" style="margin-top:5px"></div>
+    <div class="combPowerRow" id="combPowerRow" hidden></div>
     <div class="tiny medNote" id="medNoteRx" data-i18n="medNoteRx"></div>
   </div>
 
@@ -549,6 +561,10 @@
         <button type="button" data-raymode="object" class="on" data-i18n="rayModeObj"></button>
         <button type="button" data-raymode="beam" data-i18n="rayModeBeam"></button>
       </div>
+      <div class="miniSeg" id="s2ModeSeg">
+        <button type="button" data-s2mode="lens" class="on" data-i18n="s2ModeLens"></button>
+        <button type="button" data-s2mode="corr" data-i18n="s2ModeCorr"></button>
+      </div>
       <span class="dragTip" data-i18n="dragHintBadge"></span>
     </div>
   </div>
@@ -649,15 +665,19 @@
   const A_MAX = 15, LENS_D = 0.012;
   const P0 = OPT.nPrime / OPT.axial;
   const EYE_DEFS = {
-    normal:    { L: 24.00 },
-    myopia:    { L: 25.00 },
-    hyperopia: { L: 23.00 },
+    normal:     { L: 24.00 },
+    myopia:     { L: 25.00 },
+    hyperopia:  { L: 23.00 },
+    presbyopia: { L: 24.00 },
   };
 
   /* ---------------- App State ---------------- */
   const LANG_KEY = 'eye-v2.lang';
   let curMode = 'full';         // 'full' | 'physics' | 'concave' | 'biology' | 'quiz'
   let curEye = 'normal';
+  let presbyCase = 'only';      // 'only' | 'bifocal'
+  let bifocalOn = false;
+  let s2ViewMode = 'lens';      // 'lens' | 'corr'
   let curU = 'near';            // 'near' | 'far' | 'custom'
   let uMm = 250;
   let objH = 8.0;
@@ -806,9 +826,11 @@
       medNoteQuiz: '免責聲明：自測僅供學科溫習，不能作醫療診斷或視力檢查。',
       eyeSideTag: '左眼模型（+X 顳側）',
       mFull: '✨ 完整版', mPhysics: '📐 物理', mConcave: '🔍 凹透鏡', mBiology: '🔬 生物', mQuiz: '🎯 自測',
-      physDefectCard: '視力缺陷與透鏡矯正', eyeNormal: '正常', eyeMyopia: '近視', eyeHyperopia: '遠視',
+      physDefectCard: '視力缺陷與透鏡矯正', eyeNormal: '正常', eyeMyopia: '近視', eyeHyperopia: '遠視', eyePresby: '老花',
+      presbyOnly: 'Case 1 單純老花 (凸)', presbyBifocal: 'Case 2 近視+老花 (雙焦)',
       wearLens: '👓 配戴矯正鏡片', removeLens: '✓ 已戴矯正鏡片（點按移除）',
       wearMyopia: '👓 配戴凹透鏡矯正近視', wearHyper: '👓 配戴凸透鏡矯正遠視',
+      wearPresbyOnly: '👓 配戴凸透鏡（看近 25 cm）', wearBifocal: '👓 配戴雙焦眼鏡（上凹遠／下凸近）', removeBifocal: '✓ 已戴雙焦眼鏡（點按移除）',
       specPowerLbl: '鏡片度數',
       physNoteNorm: (m, isFar, sharp) => {
         if (isFar && sharp) return 'L = 24.0 mm；遠物平行光剛好會聚於視網膜清晰成像。';
@@ -819,6 +841,20 @@
       },
       physNoteMyopia: (hasL) => hasL ? '凹透鏡先把平行光略微發散，使像後移至視網膜上。' : '近視（眼球過長或折射過強）：遠物成像在視網膜前方。',
       physNoteHyper: (hasL) => hasL ? '凸透鏡先把光線會聚，補償不足的折射力讓像前移至視網膜。' : '遠視（眼球過短或折射過弱）：近／遠物成像傾向落在視網膜後方。',
+      physNotePresby: (pCase, hasL, isFar, nearCm) => {
+        if (pCase === 'bifocal') {
+          return hasL
+            ? (isFar ? '雙焦眼鏡上區（凹透鏡）先發散平行光至未矯正遠點，清晰看遠。' : `雙焦眼鏡下區（凸透鏡）把 25 cm 近物成虛像於未矯正近點（${nearCm} cm），清晰看近。`)
+            : '近視＋老花：晶狀體調節力衰退（上限 1.2 D）兼眼軸略長，看遠看近皆模糊，需雙焦眼鏡。';
+        }
+        return hasL ? `凸透鏡把 25 cm 近物成虛像於未矯正近點（${nearCm} cm），再由晶狀體聚焦視網膜。` : `老花（晶狀體彈性減弱，調節上限 2.0 D）：未矯正近點退後至 ${nearCm} cm，看近模糊。`;
+      },
+      combPowerFmt: (fl, pe, bf, isFar) => {
+        const tot = +(fl + pe).toFixed(2);
+        const sgn = fl >= 0 ? `+${fl.toFixed(2)}` : `−${Math.abs(fl).toFixed(2)}`;
+        const tag = bf ? (isFar ? '雙焦上區凹鏡' : '雙焦下區凸鏡') : '鏡眼組合';
+        return `<b>組合焦度（1/fₗ + 1/fₑ）</b>：${sgn} + ${pe.toFixed(2)} = <b>${tot.toFixed(2)} D</b>（${tag}；含 12 mm 鏡眼距微調）`;
+      },
       physImgCard: '光學計算數據', objDistLbl: '物距 u', objHeightLbl: '物高 h₀',
       dragHintBadge: '↔↕ Drag／拖曳綠色箭咀 · 🔍 畫布滾輪縮放（雙擊重設）', dragCanvasCue: '拖曳物體調 u / h₀',
       zoom2dHint: (z) => Math.abs(z - 1) < 0.01 ? '🔍 滾輪縮放 1.0×' : `🔍 ${z.toFixed(2)}×（雙擊重設）`,
@@ -829,6 +865,11 @@
       autoAccBtn: '▶ 慢速自動調節', autoAccPlay: (pct) => `⏸ 暫停調節 ${pct}%`, autoAccReplay: '↻ 重播自動調節',
       bioAutoBtn: '▶ 慢速對焦', bioAutoPause: '⏸ 暫停', bioAutoReplay: '↻ 重播對焦',
       rayModeObj: '🟢 綠色物體光線', rayModeBeam: '〰 平行/軸上光束',
+      s2ModeLens: '薄透鏡', s2ModeCorr: '矯正虛像',
+      optFarPtLbl: (cm) => `虛像 @ 未矯正遠點 (${cm} cm)`,
+      optNearPtLbl: (cm) => `虛像 @ 未矯正近點 (${cm} cm)`,
+      optNormalNearLbl: '正常近點 (25 cm)',
+      bfZoneFar: '雙焦上區：發散凹透鏡（看遠）', bfZoneNear: '雙焦下區：會聚凸透鏡（看近）',
       focusSharpTxt: '✓ 視網膜清晰成像', focusMaxCapTxt: (a) => `⚠ 已達調節上限 (${a.toFixed(0)} D)`,
       focusFrontTxt: '⚠ 焦點在視網膜前（需凹透鏡）', focusDefocusTxt: (d) => `離焦 ${d >= 0 ? '+' : ''}${d.toFixed(1)} mm`,
       focusVirtualTxt: '⚠ 虛像（無法落在視網膜）', focusParallelTxt: '⚠ 平行光出射（未會聚）',
@@ -895,9 +936,11 @@
       medNoteQuiz: 'Disclaimer: For study practice only — not a vision test or medical diagnosis.',
       eyeSideTag: 'Left eye (+X temporal)',
       mFull: '✨ Full', mPhysics: '📐 Physics', mConcave: '🔍 Concave', mBiology: '🔬 Biology', mQuiz: '🎯 Quiz',
-      physDefectCard: 'Refractive Defects & Correction', eyeNormal: 'Normal', eyeMyopia: 'Short-sightedness', eyeHyperopia: 'Long-sightedness',
+      physDefectCard: 'Refractive Defects & Correction', eyeNormal: 'Normal', eyeMyopia: 'Short-sightedness', eyeHyperopia: 'Long-sightedness', eyePresby: 'Old sight (Presbyopia)',
+      presbyOnly: 'Case 1: Old sight only → Convex', presbyBifocal: 'Case 2: Short + Old sight → Bifocal',
       wearLens: '👓 Wear Corrective Lens', removeLens: '✓ Lens On (Click to Remove)',
       wearMyopia: '👓 Wear Concave Lens (Short-sightedness)', wearHyper: '👓 Wear Convex Lens (Long-sightedness)',
+      wearPresbyOnly: '👓 Wear Convex Lens (Near 25 cm)', wearBifocal: '👓 Wear Bifocal (Far Diverging / Near Converging)', removeBifocal: '✓ Bifocal On (Click to Remove)',
       specPowerLbl: 'Lens Power',
       physNoteNorm: (m, isFar, sharp) => {
         if (isFar && sharp) return 'L = 24.0 mm; distant parallel light focuses sharply on the retina.';
@@ -908,6 +951,20 @@
       },
       physNoteMyopia: (hasL) => hasL ? 'Concave lens diverges rays slightly first, shifting focus back onto the retina.' : 'Short-sightedness (long eyeball / over-refraction): distant focus falls in front of the retina.',
       physNoteHyper: (hasL) => hasL ? 'Convex lens converges rays earlier, bringing focus forward onto the retina.' : 'Long-sightedness (short eyeball / weak refraction): focus tends to fall behind the retina.',
+      physNotePresby: (pCase, hasL, isFar, nearCm) => {
+        if (pCase === 'bifocal') {
+          return hasL
+            ? (isFar ? 'Upper diverging part forms a virtual image of distant object at uncorrected far point → sharp far vision.' : `Lower converging segment forms a virtual image of 25 cm object at uncorrected near point (${nearCm} cm) → sharp near vision.`)
+            : 'Short-sightedness + Old sight: reduced accommodation (max 1.2 D) and longer eyeball; needs bifocal spectacles.';
+        }
+        return hasL ? `Convex lens forms a virtual image of 25 cm object at uncorrected near point (${nearCm} cm) for clear near vision.` : `Presbyopia (less elastic lens, max A = 2.0 D): uncorrected near point recedes to ${nearCm} cm.`;
+      },
+      combPowerFmt: (fl, pe, bf, isFar) => {
+        const tot = +(fl + pe).toFixed(2);
+        const sgn = fl >= 0 ? `+${fl.toFixed(2)}` : `−${Math.abs(fl).toFixed(2)}`;
+        const tag = bf ? (isFar ? 'Bifocal Upper Diverging' : 'Bifocal Lower Converging') : 'Combined';
+        return `<b>Combined (1/fₗ + 1/fₑ)</b>: ${sgn} + ${pe.toFixed(2)} = <b>${tot.toFixed(2)} D</b> (${tag}; incl. 12 mm vertex)`;
+      },
       physImgCard: 'Live Optical Metrics', objDistLbl: 'Object u', objHeightLbl: 'Height h₀',
       dragHintBadge: '↔↕ Drag green arrow · 🔍 Wheel zoom (dblclick reset)', dragCanvasCue: 'Drag object arrow',
       zoom2dHint: (z) => Math.abs(z - 1) < 0.01 ? '🔍 Wheel zoom 1.0×' : `🔍 ${z.toFixed(2)}× (dblclick reset)`,
@@ -918,6 +975,11 @@
       autoAccBtn: '▶ Play Accomm.', autoAccPlay: (pct) => `⏸ Pause ${pct}%`, autoAccReplay: '↻ Replay Accomm.',
       bioAutoBtn: '▶ Play', bioAutoPause: '⏸ Pause', bioAutoReplay: '↻ Replay',
       rayModeObj: '🟢 Object Rays', rayModeBeam: '〰 Axial Beam',
+      s2ModeLens: 'Thin Lens', s2ModeCorr: 'Correction',
+      optFarPtLbl: (cm) => `Virtual @ uncorrected far pt (${cm} cm)`,
+      optNearPtLbl: (cm) => `Virtual @ uncorrected near pt (${cm} cm)`,
+      optNormalNearLbl: 'Normal near pt (25 cm)',
+      bfZoneFar: 'Bifocal Upper: Diverging (Far)', bfZoneNear: 'Bifocal Lower: Converging (Near)',
       focusSharpTxt: '✓ Sharp on Retina', focusMaxCapTxt: (a) => `⚠ At max A (${a.toFixed(0)} D)`,
       focusFrontTxt: '⚠ Focus before retina (concave needed)', focusDefocusTxt: (d) => `Defocus ${d >= 0 ? '+' : ''}${d.toFixed(1)} mm`,
       focusVirtualTxt: '⚠ Virtual (cannot focus on retina)', focusParallelTxt: '⚠ Parallel rays (no focus)',
@@ -983,8 +1045,51 @@
 
   /* ---------------- Optical Math ---------------- */
   function def() { return EYE_DEFS[curEye] || EYE_DEFS.normal; }
-  function eyeL() { return def().L; }
-  function aMax() { return A_MAX; }
+  function eyeL() {
+    if (curEye === 'presbyopia') return presbyCase === 'bifocal' ? 24.45 : 24.00;
+    return def().L;
+  }
+  function aMax() {
+    if (curEye === 'presbyopia') return presbyCase === 'bifocal' ? 1.2 : 2.0;
+    return A_MAX;
+  }
+  function nearCorneaRx(uM, Aused) {
+    const reqCornea = (OPT.nPrime / (eyeL() / 1000)) - (P0 + Aused) + (1 / uM);
+    const Lcor = (-1 / uM) + reqCornea;
+    const uLens = Math.max(0.01, uM - LENS_D);
+    const L1 = -1 / uLens;
+    const L2 = Lcor / (1 + LENS_D * Lcor);
+    return +(L2 - L1).toFixed(2);
+  }
+  function bifocalPowers() {
+    const farTarget = OPT.nPrime / (eyeL() / 1000) - P0;
+    const flFar = +(farTarget / (1 + LENS_D * farTarget)).toFixed(2);
+    const flNear = nearCorneaRx(0.250, aMax());
+    return { flFar, flNear };
+  }
+  function activeSpecPower() {
+    if (bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal') {
+      const bp = bifocalPowers();
+      return curU === 'far' ? bp.flFar : bp.flNear;
+    }
+    return FL;
+  }
+  function getDefectPoints() {
+    const L = eyeL(), F = activeSpecPower(), R = OPT.nPrime / (L / 1000) - P0;
+    const farPtCm = R < -0.05 ? +(100 / Math.abs(R)).toFixed(1) : Infinity;
+    let nearPtCm = 25.0;
+    if (curEye === 'myopia') nearPtCm = +(100 / (4.0 + Math.abs(R))).toFixed(1);
+    else if (curEye === 'hyperopia') nearPtCm = +(100 / Math.max(0.2, 4.0 - R)).toFixed(1);
+    else if (curEye === 'presbyopia') nearPtCm = +(100 / Math.max(0.2, aMax() - R)).toFixed(1);
+    let activeVirtKind = 'none';
+    if (Math.abs(F) >= 0.05) {
+      if (F < 0 && curU === 'far' && Number.isFinite(farPtCm)) activeVirtKind = 'farPt';
+      else if (F > 0 && curU !== 'far' && nearPtCm > 25.5) activeVirtKind = 'nearPt';
+      else if (F < 0) activeVirtKind = 'virtClose';
+      else activeVirtKind = 'virtFar';
+    }
+    return { R, farPtCm, nearPtCm, activeVirtKind, F };
+  }
   function lensVisT(A) {
     const tLin = Math.max(0, Math.min(1, (Number(A) || 0) / A_MAX));
     return Math.pow(tLin, 0.56);
@@ -1038,7 +1143,8 @@
     return `${t.orientTxt[im.orient]} · ${t.sizeTxt[im.size]} · ${t.natTxt[im.nature]}`;
   }
   function model(A) {
-    const main = meridianModel(P0, FL, A);
+    const fUse = activeSpecPower();
+    const main = meridianModel(P0, fUse, A);
     const u_mm = curU === 'far' ? Infinity : OPT.uObj * 1000;
     const uTxt = curU === 'far' ? '∞' : (u_mm >= 100 ? u_mm.toFixed(0) : u_mm.toFixed(1)) + ' mm';
     const f_mm = main.f * 1000, fPrime_mm = main.fPrime * 1000;
@@ -1057,6 +1163,35 @@
   function autoFixValue() {
     const target = OPT.nPrime / (eyeL() / 1000) - P0;
     return target / (1 + LENS_D * target);
+  }
+  function applyOneClickCorrection() {
+    if (curEye === 'presbyopia' && presbyCase === 'bifocal') {
+      bifocalOn = true;
+      FL = activeSpecPower();
+      state.A = curU === 'far' ? 0 : aMax();
+      rayDisplayMode = 'beam'; s2ViewMode = 'corr';
+      state.m = model(state.A); paint(); return;
+    }
+    bifocalOn = false;
+    if (curEye === 'presbyopia') {
+      curU = 'near'; uMm = 250; OPT.uObj = 0.250;
+      state.A = aMax();
+      FL = nearCorneaRx(0.250, state.A);
+      rayDisplayMode = 'beam'; s2ViewMode = 'corr';
+      state.m = model(state.A); paint(); return;
+    }
+    if (curEye === 'hyperopia') {
+      curU = 'near'; uMm = 250; OPT.uObj = 0.250;
+      state.A = 4.0;
+      FL = nearCorneaRx(0.250, state.A);
+      rayDisplayMode = 'beam'; s2ViewMode = 'corr';
+      state.m = model(state.A); paint(); return;
+    }
+    if (curEye === 'myopia') {
+      curU = 'far'; uMm = Infinity; OPT.uObj = Infinity;
+      state.A = 0; rayDisplayMode = 'beam'; s2ViewMode = 'corr';
+    }
+    doAutoFix();
   }
 
   /* ---------------- HiDPI Helper & Red-Green CVD Plate ---------------- */
@@ -1330,11 +1465,63 @@
       for (let i = N; i >= 0; i--) { const u = i / N; pts.push(new T.Vector2(rad * u, isCvx ? (-0.85 + 0.65 * u * u) : (-0.22 - 0.68 * u * u))); }
       return lathe(pts, 48);
     };
+    const buildSlicedLens = (yMin, yMax, isCvx) => {
+      const nu = 22, nv = 14, pos = [], idx = [];
+      const yMid = 0.5 * (yMin + yMax), yHalf = 0.5 * (yMax - yMin);
+      const halfT = (x, y) => {
+        if (isCvx) {
+          const r2 = Math.min(1, (x * x) / (rad * rad) + ((y - yMid) * (y - yMid)) / (yHalf * yHalf * 1.35));
+          return 0.72 - 0.52 * r2;
+        }
+        const r2 = Math.min(1, (x * x + y * y) / (rad * rad));
+        return 0.22 + 0.62 * r2;
+      };
+      for (const side of [1, -1]) {
+        const base = pos.length / 3;
+        for (let iv = 0; iv <= nv; iv++) {
+          const y = yMin + (yMax - yMin) * (iv / nv);
+          const xMax = Math.sqrt(Math.max(0.02, rad * rad - y * y));
+          for (let iu = 0; iu <= nu; iu++) {
+            const x = -xMax + 2 * xMax * (iu / nu);
+            pos.push(x, y, side * halfT(x, y));
+          }
+        }
+        const st = nu + 1;
+        for (let iv = 0; iv < nv; iv++) for (let iu = 0; iu < nu; iu++) {
+          const a = base + iv * st + iu, b = a + 1, c = a + st + 1, d = a + st;
+          if (side > 0) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c);
+        }
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx); g.computeVertexNormals(); return g;
+    };
     const cvx = new T.Mesh(buildPlate(true), new T.MeshStandardMaterial({ color: 0x8fd0ff, roughness: 0.05, clearcoat: 1.0, transparent: true, opacity: 0.36, side: T.DoubleSide, depthWrite: false }));
     const ccv = new T.Mesh(buildPlate(false), new T.MeshStandardMaterial({ color: 0xc2afff, roughness: 0.05, clearcoat: 1.0, transparent: true, opacity: 0.36, side: T.DoubleSide, depthWrite: false }));
+    const bifocal = new T.Group();
+    const seamY = -0.35;
+    const bfTopMat = new T.MeshStandardMaterial({ color: 0xc2afff, emissive: 0x7c5cff, emissiveIntensity: 0.08, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.38, side: T.DoubleSide, depthWrite: false });
+    const bfBotMat = new T.MeshStandardMaterial({ color: 0x78dcff, emissive: 0x38bdf8, emissiveIntensity: 0.08, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.42, side: T.DoubleSide, depthWrite: false });
+    const bfTop = new T.Mesh(buildSlicedLens(seamY, rad, false), bfTopMat);
+    const bfBot = new T.Mesh(buildSlicedLens(-rad, seamY, true), bfBotMat);
+    const seamHalfX = Math.sqrt(rad * rad - seamY * seamY);
+    const bfSeam = new T.Mesh(new T.BoxGeometry(seamHalfX * 2, 0.14, 0.56), new T.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 0.9 }));
+    bfSeam.position.y = seamY;
+    bfTop.renderOrder = 3; bfBot.renderOrder = 3; bfSeam.renderOrder = 4;
+    bifocal.add(bfTop, bfBot, bfSeam); bifocal.visible = false;
     const rimMesh = new T.Mesh(new T.TorusGeometry(rad, 0.16, 8, 64), new T.MeshStandardMaterial({ color: 0x9ab4dc, roughness: 0.35, metalness: 0.25 }));
     cvx.renderOrder = 3; ccv.renderOrder = 3; rimMesh.renderOrder = 3;
-    sg.add(cvx, ccv, rimMesh); sg.userData = { cvx, ccv, rimMesh }; group.add(sg); return sg;
+    sg.add(cvx, ccv, bifocal, rimMesh); sg.userData = { cvx, ccv, bifocal, bfTopMat, bfBotMat, seamY, rimMesh }; group.add(sg); return sg;
+  })();
+
+  const specVirtGroup = (() => {
+    const g = new T.Group(); g.visible = false;
+    const virtDot = new T.Mesh(new T.SphereGeometry(0.42, 16, 12), new T.MeshBasicMaterial({ color: 0xd8b4fe, depthTest: false, depthWrite: false }));
+    const nearObjDot = new T.Mesh(new T.SphereGeometry(0.36, 14, 10), new T.MeshBasicMaterial({ color: 0x5ce08a, depthTest: false, depthWrite: false }));
+    const extMat = new T.LineDashedMaterial({ color: 0xc4a5ff, dashSize: 0.85, gapSize: 0.55, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false });
+    const ext1 = new T.Line(new T.BufferGeometry(), extMat), ext2 = new T.Line(new T.BufferGeometry(), extMat);
+    virtDot.renderOrder = 10; nearObjDot.renderOrder = 10; ext1.renderOrder = 8; ext2.renderOrder = 8;
+    g.add(virtDot, nearObjDot, ext1, ext2); g.userData = { virtDot, nearObjDot, ext1, ext2 }; group.add(g); return g;
   })();
 
   const rayGroup = new T.Group(); group.add(rayGroup);
@@ -1677,7 +1864,7 @@
 
   /* ---------------- 3D Ray Computation ---------------- */
   const pt = (r, z) => new T.Vector3(0, r, z);
-  const lastOptPts = { z2F: 0, zF: 0, zN: 0, zFp: 0, z2Fp: 0, hasObj: false, zObj: 0, yObj: 0, hasImg: false, zImg: 0, yImg: 0, uTxt: '250 mm' };
+  const lastOptPts = { z2F: 0, zF: 0, zN: 0, zFp: 0, z2Fp: 0, hasObj: false, zObj: 0, yObj: 0, hasImg: false, zImg: 0, yImg: 0, uTxt: '250 mm', hasSpecVirt: false, virtKind: 'none', zSpecVirt: 0, ySpecVirt: 0, hasSpecNearObj: false, zSpecNearObj: 0, bfActiveZone: '' };
 
   function isGlbActive() { return modelMode === 'glb' && glbLoaded; }
   function isEffectiveIntact() {
@@ -1701,15 +1888,31 @@
     const zFar = zObjDraw;
     blurDisc.position.z = zRet + (useGlb ? 0.20 : 0.03);
 
-    const hasSpec = Math.abs(FL) >= 0.05 && (infU || m.u_mm > 13);
+    const fAct = activeSpecPower(), dp = getDefectPoints();
+    const isBf = bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal';
+    const hasSpec = (Math.abs(fAct) >= 0.05 || isBf) && (infU || m.u_mm > 13);
     const hasActiveSpec = hasSpec && (infU || zObjDraw > zSpec + 1.0);
     specLensGroup.visible = hasSpec && !isEffectiveIntact();
-    specLensGroup.userData.cvx.visible = FL > 0;
-    specLensGroup.userData.ccv.visible = FL < 0;
-    specLensGroup.scale.z = 1 + Math.min(2.0, Math.abs(FL)) * 0.08;
-    const specVisK = Math.max(-0.45, Math.min(0.45, FL * 0.075));
+    specLensGroup.userData.cvx.visible = !isBf && fAct > 0;
+    specLensGroup.userData.ccv.visible = !isBf && fAct < 0;
+    specLensGroup.userData.bifocal.visible = isBf;
+    if (isBf) {
+      specLensGroup.userData.bfTopMat.opacity = infU ? 0.58 : 0.22;
+      specLensGroup.userData.bfTopMat.emissiveIntensity = infU ? 0.28 : 0.0;
+      specLensGroup.userData.bfBotMat.opacity = infU ? 0.22 : 0.58;
+      specLensGroup.userData.bfBotMat.emissiveIntensity = infU ? 0.0 : 0.28;
+    }
+    specLensGroup.scale.z = 1 + Math.min(2.0, Math.abs(fAct)) * 0.08;
+    const specVisK = Math.max(-0.45, Math.min(0.45, fAct * 0.075));
     const clampY = (y) => Math.max(-5.6, Math.min(5.6, y));
     const specShift = (yS) => -yS * specVisK;
+
+    const showDefectVirt = hasActiveSpec && !isEffectiveIntact() && curEye !== 'normal' && (dp.activeVirtKind === 'farPt' || dp.activeVirtKind === 'nearPt');
+    const bfShiftSpec = isBf ? (infU ? 1.05 : -0.85) : 0;
+    const zSpecVirtAxis = dp.activeVirtKind === 'farPt' ? (zSpec + 6.0) : (zSpec + 9.0);
+    const zSpecNearAxis = zSpec + 4.8;
+    const virtFrac = (zSpecVirtAxis - zSpec) / (zSpecVirtAxis - OPT.apex);
+    let yVirtTop = 0, zVirtTop = zSpecVirtAxis, topSpecY = 0, botSpecY = 0;
 
     for (let i = 0; i < RAY_N; i++) {
       const rho = ((i / (RAY_N - 1)) * 2 - 1) * (OPT.pupil * 1000 / 2);
@@ -1729,7 +1932,15 @@
       const [inLine, outLine, inArrows, outArrows] = rays[i];
       const aScale = i === Math.floor(RAY_N / 2) ? 0.28 : 0.22;
       let inPts;
-      if (hasActiveSpec && zFar > zSpec + 0.5) {
+      if (showDefectVirt && rayDisplayMode === 'beam') {
+        const yV = bfShiftSpec / Math.max(0.25, 1 - virtFrac);
+        const rSpec = clampY(yV + (r12 - yV) * virtFrac);
+        const zIn = dp.activeVirtKind === 'nearPt' ? zSpecNearAxis : zFar;
+        const r0 = dp.activeVirtKind === 'nearPt' ? 0 : (infU ? rSpec : rSpec * (uWorld - zIn) / Math.max(0.5, uWorld - zSpec));
+        inPts = [pt(r0, zIn), pt(rSpec, zSpec), pt(r12, OPT.apex)];
+        if (i === 0) { botSpecY = rSpec; }
+        if (i === RAY_N - 1) { topSpecY = rSpec; yVirtTop = yV; zVirtTop = zSpecVirtAxis; }
+      } else if (hasActiveSpec && zFar > zSpec + 0.5) {
         const rSpec = clampY(r12 / (1 - specVisK));
         const r0 = infU ? rSpec : rSpec * (uWorld - zFar) / Math.max(0.5, uWorld - zSpec);
         inPts = [pt(r0, zFar), pt(rSpec, zSpec), pt(r12, OPT.apex)];
@@ -1740,6 +1951,17 @@
       setLinePts(inLine, inPts, false); placeRayArrows(inArrows, inPts, aScale);
       const outPts = [pt(r12, OPT.apex), B1];
       setLinePts(outLine, outPts, false); placeRayArrows(outArrows, outPts, aScale);
+    }
+
+    if (showDefectVirt && rayDisplayMode === 'beam') {
+      specVirtGroup.visible = true;
+      specVirtGroup.userData.virtDot.position.set(0, yVirtTop, zVirtTop);
+      specVirtGroup.userData.nearObjDot.visible = dp.activeVirtKind === 'nearPt';
+      specVirtGroup.userData.nearObjDot.position.set(0, 0, zSpecNearAxis);
+      setLinePts(specVirtGroup.userData.ext1, [pt(topSpecY, zSpec), pt(yVirtTop, zVirtTop)], true);
+      setLinePts(specVirtGroup.userData.ext2, [pt(botSpecY, zSpec), pt(yVirtTop, zVirtTop)], true);
+    } else {
+      specVirtGroup.visible = false;
     }
 
     const pEff = Math.max(5.0, m.P + m.Lin + (infU ? 0 : 1 / OPT.uObj));
@@ -1769,6 +1991,13 @@
     lastOptPts.zFp = OPT.apex - fBack; lastOptPts.z2Fp = OPT.apex - 2 * fBack;
     lastOptPts.hasObj = !infU; lastOptPts.zObj = zObjDraw; lastOptPts.yObj = hObjDraw;
     lastOptPts.hasImg = hasImgArrow; lastOptPts.zImg = zImgShow; lastOptPts.yImg = yImgClamp; lastOptPts.uTxt = m.uTxt;
+    lastOptPts.hasSpecVirt = showDefectVirt && rayDisplayMode === 'beam';
+    lastOptPts.virtKind = dp.activeVirtKind;
+    lastOptPts.zSpecVirt = zVirtTop; lastOptPts.ySpecVirt = yVirtTop;
+    lastOptPts.hasSpecNearObj = lastOptPts.hasSpecVirt && dp.activeVirtKind === 'nearPt';
+    lastOptPts.zSpecNearObj = zSpecNearAxis;
+    lastOptPts.bfActiveZone = (isBf && hasSpec && !isEffectiveIntact()) ? (infU ? 'far' : 'near') : '';
+    lastOptPts.farPtCm = dp.farPtCm; lastOptPts.nearPtCm = dp.nearPtCm; lastOptPts.zSpec = zSpec;
 
     // Principal Rays from Green Object Arrow (bent through zSpec when spectacles are worn)
     const showRules = showRulesInMode() && !infU && rayDisplayMode === 'object';
@@ -1897,7 +2126,7 @@
     lastRayOcclude = occlude;
     if (!rayOverlayMats) {
       const set = new Set();
-      [opticalAxis, principalGroup, arrowsGroup, axisMarkersGroup, blurDisc, imgDot, defocusLine, lensGuideGroup]
+      [opticalAxis, principalGroup, arrowsGroup, axisMarkersGroup, blurDisc, imgDot, defocusLine, lensGuideGroup, specVirtGroup]
         .forEach((root) => root && root.traverse((o) => { if (o.material && o.material.depthTest === false) set.add(o.material); }));
       rayOverlayMats = Array.from(set);
     }
@@ -1925,7 +2154,7 @@
     }
     const rayX = useGlb ? 0.12 : 0;
     opticalAxis.position.x = rayX; rayGroup.position.x = rayX; principalGroup.position.x = rayX;
-    arrowsGroup.position.x = rayX; axisMarkersGroup.position.x = rayX; specLensGroup.position.x = rayX;
+    arrowsGroup.position.x = rayX; axisMarkersGroup.position.x = rayX; specLensGroup.position.x = rayX; specVirtGroup.position.x = rayX;
     lensGuideGroup.position.x = rayX + 0.08;
     lensGuideGroup.visible = !front && !(curMode === 'quiz' && qType === 'click3d') && curMode !== 'concave';
 
@@ -1941,7 +2170,8 @@
     arrowsGroup.visible = showObjRays;
     axisMarkersGroup.visible = showRayAll && showRulesInMode();
     blurDisc.visible = !front && !hideRaysInQuiz;
-    specLensGroup.visible = !front && Math.abs(FL) >= 0.05 && (curU === 'far' || m.u_mm > 13);
+    specLensGroup.visible = !front && (Math.abs(activeSpecPower()) >= 0.05 || (bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal')) && (curU === 'far' || m.u_mm > 13);
+    if (front || !showAxialBeam || !showPhys) specVirtGroup.visible = false;
     imgDot.visible = showRayAll && !m.isParallel && Number.isFinite(m.zImg) && m.zImg >= -68 && m.zImg <= 72;
     defocusLine.visible = showRayAll && showPhys && !m.isParallel && Number.isFinite(m.zImg) && Math.abs(m.zImg - (OPT.apex - eyeL())) > 0.05 && m.zImg >= -68 && m.zImg <= 72;
     syncRayDepthTest(camera.position.x < -6);
@@ -1999,9 +2229,16 @@
     }
     camera.updateProjectionMatrix(); markDirty(true);
   }
+  let lastSpecPanKey = '';
+  function getSpecPan() {
+    if (!specLensGroup.visible || isEffectiveIntact() || state.view === 'front') return { tzAdd: 0, dMul: 1.0, key: '0' };
+    return specVirtGroup.visible ? { tzAdd: 12.0, dMul: 1.24, key: '2' } : { tzAdd: 5.5, dMul: 1.08, key: '1' };
+  }
   function place() {
-    const f = framing(); target.set(0, f.ty, cam.tz);
-    const d = cam.dist * f.scale, { az, el } = cam;
+    const f = framing(), sp = getSpecPan();
+    lastSpecPanKey = sp.key;
+    target.set(0, f.ty, cam.tz + sp.tzAdd);
+    const d = cam.dist * f.scale * sp.dMul, { az, el } = cam;
     camera.position.set(target.x + d * Math.cos(el) * Math.sin(az), target.y + d * Math.sin(el), target.z + d * Math.cos(el) * Math.cos(az));
     camera.lookAt(target); applyViewLook(false);
   }
@@ -2162,8 +2399,21 @@
     else ensureOptTag('obj').hidden = true;
     if (lastOptPts.hasImg && Number.isFinite(lastOptPts.zImg)) {
       const onRet = Math.abs(lastOptPts.zImg - (OPT.apex - eyeL())) <= 0.15;
-      pts.push({ k: 'img', txt: onRet ? `${t.optImgLbl} ✓` : t.optImgLbl, y: lastOptPts.yImg, z: lastOptPts.zImg, dy: lastOptPts.yImg < 0 ? 14 : -22 });
+      pts.push({ k: 'img', txt: onRet ? `${t.optImgLbl} ✓` : t.optImgLbl, y: lastOptPts.yImg, z: lastOptPts.zImg, dy: lastOptPts.yImg < -0.25 ? 14 : -22 });
     } else ensureOptTag('img').hidden = true;
+    if (lastOptPts.hasSpecVirt) {
+      const vTxt = lastOptPts.virtKind === 'farPt' ? t.optFarPtLbl(lastOptPts.farPtCm) : t.optNearPtLbl(lastOptPts.nearPtCm);
+      pts.push({ k: 'specVirt', txt: vTxt, y: lastOptPts.ySpecVirt, z: lastOptPts.zSpecVirt, dy: lastOptPts.virtKind === 'farPt' ? 18 : -22, clampX: true });
+    } else ensureOptTag('specVirt').hidden = true;
+    if (lastOptPts.hasSpecNearObj) {
+      pts.push({ k: 'specNearObj', txt: t.optNormalNearLbl, y: 0, z: lastOptPts.zSpecNearObj, dy: 16, clampX: true });
+    } else ensureOptTag('specNearObj').hidden = true;
+    if (lastOptPts.bfActiveZone) {
+      const isF = lastOptPts.bfActiveZone === 'far';
+      pts.push({ k: 'bfZone', txt: isF ? t.bfZoneFar : t.bfZoneNear, y: isF ? 5.6 : -6.2, z: lastOptPts.zSpec, dy: isF ? -14 : 12 });
+    } else ensureOptTag('bfZone').hidden = true;
+    const pipEl = $('lensPip');
+    const pipR = (pipEl && !pipEl.hidden && getComputedStyle(pipEl).display !== 'none') ? pipEl.getBoundingClientRect() : null;
     const placed = [];
     for (const item of pts) {
       const el = ensureOptTag(item.k);
@@ -2177,10 +2427,19 @@
       el.classList.remove('edge'); if (el.textContent !== item.txt) el.textContent = item.txt;
       el.hidden = false;
       const hw = Math.max(18, (el.offsetWidth || 36) / 2);
-      if (p.z > 1.05 || sx < 10 + hw || sx > maxR - hw || sy < topLim || sy > botLim) { el.hidden = true; continue; }
-      if (placed.some((q) => Math.abs(q[0] - sx) < 26 && Math.abs(q[1] - sy) < 16)) sy = Math.max(topLim, Math.min(botLim, sy + (item.dy >= 0 ? 18 : -18)));
-      placed.push([sx, sy]);
-      el.style.left = Math.min(maxR - hw, Math.max(10 + hw, sx)).toFixed(1) + 'px';
+      const outX = item.clampX ? (sx < 12 || sx > maxR - 12) : (sx < 10 + hw || sx > maxR - hw);
+      if (p.z > 1.05 || outX || sy < topLim || sy > botLim) { el.hidden = true; continue; }
+      let cx = Math.min(maxR - hw, Math.max(10 + hw, sx));
+      if (pipR && pipR.width > 0 && (cx - hw) < pipR.right + 8 && (sy - 13) < pipR.bottom + 8) {
+        if (sy + 13 >= pipR.bottom - 12 && pipR.bottom + 18 <= botLim) sy = Math.max(sy, pipR.bottom + 18);
+        else cx = Math.min(maxR - hw, Math.max(cx, pipR.right + 10 + hw));
+      }
+      for (let tries = 0; tries < 2; tries++) {
+        if (!placed.some((q) => Math.abs(q[0] - cx) < (q[2] + hw + 6) && Math.abs(q[1] - sy) < 18)) break;
+        sy = Math.max(topLim, Math.min(botLim, sy + (item.dy >= 0 ? 20 : -20)));
+      }
+      placed.push([cx, sy, hw]);
+      el.style.left = cx.toFixed(1) + 'px';
       el.style.top = sy.toFixed(1) + 'px'; el.hidden = false;
     }
   }
@@ -2246,8 +2505,141 @@
     ctx.fillText(label, x + 7, y + 8.5);
     ctx.restore();
   }
+  function drawCorrection2D(ctx, W, H, m, t) {
+    const z = Math.max(0.45, Math.min(2.8, s2Zoom));
+    const oy = H * 0.52, dp = getDefectPoints(), fAct = dp.F, isInf = curU === 'far';
+    const isBf = bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal';
+    const hasL = Math.abs(fAct) >= 0.05 || isBf;
+    const xEye = W * 0.72, eyeLenPx = Math.min(H * 0.62, 130) * (eyeL() / 24.0);
+    const xRet = xEye + eyeLenPx, ry = Math.max(36, Math.min(H * 0.39, 145)) * Math.min(1.15, Math.max(0.75, z));
+    const xSpec = xEye - Math.min(W * 0.14, 115);
+
+    const bgGrad = ctx.createRadialGradient(xEye, oy, 20, xEye, oy, W * 0.75);
+    bgGrad.addColorStop(0, '#101d37'); bgGrad.addColorStop(1, '#081020');
+    ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(42,64,104,0.34)'; ctx.lineWidth = 1;
+    const gStep = 28;
+    for (let x = xSpec % gStep; x < W; x += gStep) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = oy % gStep; y < H; y += gStep) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.strokeStyle = '#607da8'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(8, oy); ctx.lineTo(W - 8, oy); ctx.stroke();
+
+    // 2D Schematic Eyeball
+    ctx.save();
+    const rGlobe = eyeLenPx * 0.48, cxGlobe = xEye + eyeLenPx * 0.52;
+    ctx.strokeStyle = '#5c7da8'; ctx.fillStyle = 'rgba(20,38,68,0.45)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(cxGlobe, oy, eyeLenPx * 0.50, rGlobe, 0, -Math.PI * 0.78, Math.PI * 0.78); ctx.stroke();
+    ctx.strokeStyle = '#ff9d6e'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(xRet - rGlobe * 0.85, oy, rGlobe * 0.92, -0.72, 0.72); ctx.stroke();
+    const tVis = lensVisT(m.A), rxEyeL = 5.5 + 4.5 * tVis, ryEyeL = Math.min(ry * 0.62, rGlobe * 0.66);
+    ctx.fillStyle = 'rgba(130,220,255,0.28)'; ctx.strokeStyle = '#7cd8ff'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(xEye + 14, oy - ryEyeL);
+    ctx.quadraticCurveTo(xEye + 14 + rxEyeL, oy, xEye + 14, oy + ryEyeL);
+    ctx.quadraticCurveTo(xEye + 14 - rxEyeL, oy, xEye + 14, oy - ryEyeL);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // Draw Spectacle Lens
+    const halfH = Math.min(ry * 0.92, rGlobe * 0.96);
+    if (hasL) {
+      ctx.save();
+      if (isBf) {
+        const ySeam = oy + 4;
+        ctx.fillStyle = isInf ? 'rgba(194,175,255,0.34)' : 'rgba(194,175,255,0.12)';
+        ctx.strokeStyle = isInf ? '#c4b5fd' : '#6f659c'; ctx.lineWidth = isInf ? 2.2 : 1.2;
+        ctx.beginPath(); ctx.moveTo(xSpec - 6, oy - halfH); ctx.lineTo(xSpec + 6, oy - halfH);
+        ctx.quadraticCurveTo(xSpec + 2, (oy - halfH + ySeam) * 0.5, xSpec + 2, ySeam);
+        ctx.lineTo(xSpec - 2, ySeam); ctx.quadraticCurveTo(xSpec - 2, (oy - halfH + ySeam) * 0.5, xSpec - 6, oy - halfH);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = !isInf ? 'rgba(120,220,255,0.36)' : 'rgba(120,220,255,0.12)';
+        ctx.strokeStyle = !isInf ? '#7dd3fc' : '#4f7a96'; ctx.lineWidth = !isInf ? 2.2 : 1.2;
+        ctx.beginPath(); ctx.moveTo(xSpec - 1, ySeam); ctx.quadraticCurveTo(xSpec + 9, (ySeam + oy + halfH) * 0.5, xSpec - 1, oy + halfH);
+        ctx.quadraticCurveTo(xSpec - 9, (ySeam + oy + halfH) * 0.5, xSpec - 1, ySeam);
+        ctx.fill(); ctx.stroke();
+
+        ctx.strokeStyle = '#e6f2ff'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(xSpec - 8, ySeam); ctx.lineTo(xSpec + 8, ySeam); ctx.stroke();
+      } else if (fAct < 0) {
+        ctx.fillStyle = 'rgba(194,175,255,0.28)'; ctx.strokeStyle = '#c4b5fd'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(xSpec - 7, oy - halfH); ctx.lineTo(xSpec + 7, oy - halfH);
+        ctx.quadraticCurveTo(xSpec + 1, oy, xSpec + 7, oy + halfH); ctx.lineTo(xSpec - 7, oy + halfH);
+        ctx.quadraticCurveTo(xSpec - 1, oy, xSpec - 7, oy - halfH); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(120,220,255,0.28)'; ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(xSpec, oy - halfH);
+        ctx.quadraticCurveTo(xSpec + 10, oy, xSpec, oy + halfH);
+        ctx.quadraticCurveTo(xSpec - 10, oy, xSpec, oy - halfH); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Ray Geometry & Uncorrected Far / Near Point Virtual Image
+    const sharp = !m.isParallel && Math.abs(m.defocus_mm) <= 0.25;
+    const xFocus = sharp ? xRet : Math.max(xEye + 24, Math.min(W - 14, xRet + (Number.isFinite(m.defocus_mm) ? m.defocus_mm * 16 : 60)));
+    const xLensPlane = xEye + 14;
+    const spanVirt = Math.min(xSpec - 36, 260) * Math.min(1.25, z);
+    const xVirtPt = xSpec - spanVirt * 0.68, xNearObj = xSpec - spanVirt * 0.36;
+    const yMidBeam = isBf ? (isInf ? oy - halfH * 0.42 : oy + halfH * 0.50) : oy;
+    const beamH = isBf ? halfH * 0.34 : halfH * 0.58;
+    const drawPtLabel = (px, py, col, lbl, below = true) => {
+      ctx.save(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '700 10.5px system-ui,sans-serif'; ctx.textAlign = 'center';
+      const wTxt = Math.round(ctx.measureText(lbl).width + 12);
+      const bx = Math.max(6, Math.min(W - wTxt - 6, px - wTxt / 2)), by = below ? (py + 10) : (py - 26);
+      ctx.fillStyle = 'rgba(9,16,32,0.92)'; ctx.strokeStyle = col; ctx.lineWidth = 1;
+      ctx.fillRect(bx, by, wTxt, 17); ctx.strokeRect(bx, by, wTxt, 17);
+      ctx.fillStyle = col; ctx.textBaseline = 'middle'; ctx.fillText(lbl, bx + wTxt / 2, by + 8.5);
+      ctx.restore();
+    };
+
+    for (const sgn of [-1, 1]) {
+      const yEyeIn = Math.max(oy - ryEyeL * 0.85, Math.min(oy + ryEyeL * 0.85, oy + sgn * beamH));
+      if (isInf) {
+        const ySpecHit = hasL ? (yMidBeam + sgn * beamH * (dp.activeVirtKind === 'farPt' ? 0.62 : 0.72)) : yEyeIn;
+        if (hasL) {
+          draw2DRay(ctx, [[16, ySpecHit], [xSpec, ySpecHit], [xLensPlane, yEyeIn], [xFocus, oy]], '#ffd98a', false, true);
+          if (dp.activeVirtKind === 'farPt') {
+            draw2DRay(ctx, [[xSpec, ySpecHit], [xVirtPt, isBf ? yMidBeam * 0.25 + oy * 0.75 : oy]], '#c4a5ff', true, false);
+          }
+        } else {
+          draw2DRay(ctx, [[16, yEyeIn], [xLensPlane, yEyeIn], [xFocus, oy]], '#ffd98a', false, true);
+        }
+      } else {
+        const xSrc = curEye === 'normal' ? xSpec - 110 : xNearObj;
+        const ySpecHit = hasL ? (yMidBeam + sgn * beamH * (dp.activeVirtKind === 'nearPt' ? 0.66 : 0.78)) : yEyeIn;
+        if (hasL) {
+          draw2DRay(ctx, [[xSrc, oy], [xSpec, ySpecHit], [xLensPlane, yEyeIn], [xFocus, oy]], '#ffd98a', false, true);
+          if (dp.activeVirtKind === 'nearPt') {
+            draw2DRay(ctx, [[xSpec, ySpecHit], [xVirtPt, isBf ? yMidBeam * 0.25 + oy * 0.75 : oy]], '#c4a5ff', true, false);
+          }
+        } else {
+          draw2DRay(ctx, [[xSrc, oy], [xLensPlane, yEyeIn], [xFocus, oy]], '#ffd98a', false, true);
+        }
+      }
+      if (xFocus > xRet + 2) {
+        draw2DRay(ctx, [[xRet, oy + (yEyeIn - oy) * (1 - (xRet - xLensPlane) / (xFocus - xLensPlane))], [xFocus, oy]], '#ff8a8a', true, false);
+      }
+    }
+
+    if (dp.activeVirtKind === 'farPt') {
+      drawPtLabel(xVirtPt, isBf ? yMidBeam * 0.25 + oy * 0.75 : oy, '#d8b4fe', t.optFarPtLbl(dp.farPtCm), false);
+    } else if (dp.activeVirtKind === 'nearPt') {
+      drawPtLabel(xNearObj, oy, '#5ce08a', t.optNormalNearLbl, true);
+      drawPtLabel(xVirtPt, isBf ? yMidBeam * 0.25 + oy * 0.75 : oy, '#d8b4fe', t.optNearPtLbl(dp.nearPtCm), false);
+    } else if (!hasL && Number.isFinite(dp.farPtCm) && isInf) {
+      drawPtLabel(xVirtPt, oy, '#94a3b8', (lang === 'zh' ? `未矯正遠點 (${dp.farPtCm} cm)` : `Uncorrected far pt (${dp.farPtCm} cm)`), false);
+    } else if (!hasL && dp.nearPtCm > 25.5 && !isInf) {
+      drawPtLabel(xNearObj, oy, '#5ce08a', t.optNormalNearLbl, true);
+      drawPtLabel(xVirtPt, oy, '#94a3b8', (lang === 'zh' ? `未矯正近點 (${dp.nearPtCm} cm)` : `Uncorrected near pt (${dp.nearPtCm} cm)`), false);
+    }
+    drawPtLabel(xFocus, oy, sharp ? '#6ef7e0' : '#ff8a8a', sharp ? (lang === 'zh' ? '視網膜清晰成像 ✓' : 'Sharp on Retina ✓') : (lang === 'zh' ? '離焦成像' : 'Blurred Focus'), xFocus > xRet - 4);
+    draw2DZoomPill(ctx, t.zoom2dHint(z), 6.5, H - 22.5, Math.abs(z - 1) >= 0.01);
+    s2Geom = { ox: xSpec, oy, pxPerMm: 3, hoScale: 3, zoom: z, W, H, isCorrMode: true, activeVirtKind: dp.activeVirtKind };
+  }
+
   function drawS3Imaging() {
     $('chk2dR1').checked = rayFlags.r1; $('chk2dR2').checked = rayFlags.r2; $('chk2dR3').checked = rayFlags.r3; $('chk2dBdl').checked = rayFlags.bundle;
+    document.querySelectorAll('#s2ModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.s2mode === s2ViewMode));
     const t = I18N[lang], m = state.m, fAbs = m.f_mm, isInf = !Number.isFinite(m.u_mm);
     const z = Math.max(0.45, Math.min(2.8, s2Zoom));
     const uMaxDraw = (3.5 * fAbs) / Math.min(1, z);
@@ -2271,14 +2663,26 @@
         : (im.isParallel
           ? (lang === 'zh' ? '平行光未會聚' : 'Parallel · no focus')
           : (lang === 'zh' ? `離焦 ${m.defocus_mm >= 0 ? '+' : ''}${m.defocus_mm.toFixed(1)} mm（未對焦）` : `Defocused ${m.defocus_mm >= 0 ? '+' : ''}${m.defocus_mm.toFixed(1)} mm`)));
-    $('s3LiveLine').innerHTML = lang === 'zh'
-      ? `<b>2D 薄透鏡(n=1)</b>：${regLbl}（口訣示意：${natTxt}，m=${magTxt}）· u=${m.uTxt}, v₂D=${v2dTxt} ｜ <b>3D 眼(n′=1.336)</b>：v眼=${vEyeTxt}（${eyeFocusTag}）`
-      : `<b>2D Thin Lens (n=1)</b>: ${regLbl} (Rule: ${natTxt}, m=${magTxt}) · u=${m.uTxt}, v₂D=${v2dTxt} ｜ <b>3D Eye (n′=1.336)</b>: v_eye=${vEyeTxt} (${eyeFocusTag})`;
+    const dp = getDefectPoints(), fAct = dp.F, flLbl = `${fAct >= 0 ? '+' : '−'}${Math.abs(fAct).toFixed(2)} D`;
+    if (dp.activeVirtKind === 'farPt') {
+      $('s3LiveLine').innerHTML = lang === 'zh'
+        ? `<b>矯正機制</b>：凹透鏡 (${flLbl}) 先將 ∞ 遠物成虛像於<b>未矯正遠點 (${dp.farPtCm} cm)</b>，再由眼球清晰聚焦視網膜 (L=${eyeL().toFixed(2)} mm)。`
+        : `<b>Correction</b>: Concave lens (${flLbl}) forms virtual image of ∞ object at <b>uncorrected far point (${dp.farPtCm} cm)</b> → sharp on retina.`;
+    } else if (dp.activeVirtKind === 'nearPt') {
+      $('s3LiveLine').innerHTML = lang === 'zh'
+        ? `<b>矯正機制</b>：凸透鏡 (${flLbl}) 先將 25 cm 近物成虛像於<b>未矯正近點 (${dp.nearPtCm} cm)</b>，再由眼球聚焦視網膜 (A=${m.A.toFixed(1)} D)。`
+        : `<b>Correction</b>: Convex lens (${flLbl}) forms virtual image of 25 cm object at <b>uncorrected near point (${dp.nearPtCm} cm)</b> → sharp on retina.`;
+    } else {
+      $('s3LiveLine').innerHTML = lang === 'zh'
+        ? `<b>2D 薄透鏡(n=1)</b>：${regLbl}（口訣示意：${natTxt}，m=${magTxt}）· u=${m.uTxt}, v₂D=${v2dTxt} ｜ <b>3D 眼(n′=1.336)</b>：v眼=${vEyeTxt}（${eyeFocusTag}）`
+        : `<b>2D Thin Lens (n=1)</b>: ${regLbl} (Rule: ${natTxt}, m=${magTxt}) · u=${m.uTxt}, v₂D=${v2dTxt} ｜ <b>3D Eye (n′=1.336)</b>: v_eye=${vEyeTxt} (${eyeFocusTag})`;
+    }
     $('s3Tbody').innerHTML = t.s3Rows.map((r) => `<tr data-lens="${r.lens}" data-up="${r.uPreset}" class="${r.key === activeKey ? 'on' : ''}"><td>${r.u}</td><td>${r.v}</td><td>${r.size}</td><td>${r.nat}</td><td>${r.app}</td></tr>`).join('');
     if (!isStage2dOpen()) return;
 
     const cv = $('lens2dCanvas');
     const { ctx, W, H } = prepFluidCanvas(cv, 960, 210);
+    if (s2ViewMode === 'corr') { drawCorrection2D(ctx, W, H, m, t); return; }
     const ox = W * 0.5, oy = H * 0.52;
     const baseFpx = Math.max(34, Math.min(W * 0.114, H * 0.52));
     const baseRy = Math.max(36, Math.min(H * 0.41, 155));
@@ -2700,15 +3104,40 @@
       expZh: '視神經纖維匯聚離開眼球處即「盲點」，完全沒有感光細胞（視桿與視錐細胞），無法產生神經脈衝。',
       expEn: 'Where the optic nerve exits (the blind spot), no rods or cones exist, so no nerve impulses are generated.'
     },
+    {
+      scenario: 'physics',
+      cfg: { eye: 'myopia', curU: 'far', A: 0, FL: -2.29, rayMode: 'beam', view: 'side' },
+      zh: '【矯正機制】近視眼配戴凹透鏡看遠物（u = ∞）時，凹透鏡先把遠物成像於何處，眼球才可清晰看見？',
+      en: '[Defect Correction] When a short-sighted eye wears a concave lens for a distant object (u = ∞), where does the lens form the virtual image?',
+      optsZh: ['視網膜後方 25 cm 處', '該眼球的「未矯正遠點」位置', '標準正常近點 25 cm 處', '無限遠處'],
+      optsEn: ['25 cm behind the retina', 'At the eye’s uncorrected far point', 'At the normal near point (25 cm)', 'At infinity'],
+      ans: 1,
+      expZh: '凹透鏡先把無限遠平行光成「虛像於未矯正遠點」，眼球就能把它當作遠點處物體清晰會聚在視網膜上。',
+      expEn: 'A concave lens forms a virtual image of a distant object at the eye’s uncorrected far point so the relaxed eye can focus it onto the retina.'
+    },
+    {
+      scenario: 'physics',
+      cfg: { eye: 'presbyopia', presbyCase: 'bifocal', bifocalOn: true, curU: 'near', uMm: 250, A: 1.2, rayMode: 'beam', view: 'iso' },
+      zh: '【老花與雙焦眼鏡】若同時患有近視及老花，應配戴圖示的「雙焦眼鏡（Bifocal）」，其上下兩區如何分工？',
+      en: '[Presbyopia & Bifocal] For an eye with both short-sightedness and old sight, how do the two parts of a bifocal lens work?',
+      optsZh: ['上區凸透鏡看遠、下區凹透鏡看近', '上區凹透鏡（發散）看遠、下區凸透鏡（會聚）看近', '上下兩區皆為凹透鏡，僅度數相同', '上下兩區皆為凸透鏡，只為減少反光'],
+      optsEn: ['Upper converging for far, lower diverging for near', 'Upper diverging (concave) for far, lower converging (convex) for near', 'Both halves diverging with identical power', 'Both halves converging only to reduce glare'],
+      ans: 1,
+      expZh: '雙焦眼鏡上半部為凹透鏡（矯正近視看遠物），下半部為凸透鏡子片（補償老花看近物），一鏡兼顧遠近。',
+      expEn: 'Bifocal spectacles use an upper diverging (concave) portion for distant vision and a lower converging (convex) segment for near reading.'
+    },
   ];
   let qType = 'click3d', qIdx = 0, qScore = 0, qAnswered = false;
 
   function applyScenarioCfg(cfg) {
     cutawayMode = cfg.view === 'front' ? 'auto' : 'cutaway';
+    presbyCase = cfg.presbyCase || 'only';
+    bifocalOn = !!cfg.bifocalOn;
+    if (cfg.rayMode) rayDisplayMode = cfg.rayMode;
     curEye = cfg.eye || 'normal'; buildEyeGeom();
     if (cfg.curU) { curU = cfg.curU; uMm = curU === 'far' ? Infinity : (cfg.uMm || 250); OPT.uObj = curU === 'far' ? Infinity : uMm / 1000; }
     else { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; }
-    state.A = cfg.A != null ? cfg.A : 0; FL = cfg.FL != null ? cfg.FL : 0;
+    state.A = cfg.A != null ? cfg.A : 0; FL = bifocalOn ? activeSpecPower() : (cfg.FL != null ? cfg.FL : 0);
     lightPreset = cfg.light || 'normal';
     pupilMm = lightPreset === 'bright' ? 2.2 : (lightPreset === 'dim' ? 6.5 : 4.0); OPT.pupil = pupilMm / 1000;
     quizHighlight = cfg.highlight || null;
@@ -2913,8 +3342,17 @@
           : `<b>HKDSE Physics:</b> Short-sightedness focuses in front of retina (Δ = ${m.defocus_mm.toFixed(1)} mm); ${Math.abs(FL) >= 0.05 ? 'concave lens diverges rays back onto retina.' : 'wear a diverging (concave) lens to shift focus back.'}`;
       } else if (curEye === 'hyperopia') {
         html = lang === 'zh'
-          ? `<b>DSE 物理重點：</b>遠視焦點落在視網膜後（Δ = +${Math.max(0, m.defocus_mm).toFixed(1)} mm）；${Math.abs(FL) >= 0.05 ? '配戴凸透鏡提早會聚光線至視網膜。' : '須配戴凸（會聚）透鏡補充折射力。'}`
-          : `<b>HKDSE Physics:</b> Long-sightedness focuses behind retina; ${Math.abs(FL) >= 0.05 ? 'convex lens converges rays earlier onto retina.' : 'wear a converging (convex) lens.'}`;
+          ? `<b>DSE 物理重點：</b>遠視焦點落在視網膜後（Δ = +${Math.max(0, m.defocus_mm).toFixed(1)} mm）；${Math.abs(activeSpecPower()) >= 0.05 ? '配戴凸透鏡先把 25 cm 近物成虛像於未矯正近點，再聚焦視網膜。' : '須配戴凸（會聚）透鏡把近物虛像移至未矯正近點。'}`
+          : `<b>HKDSE Physics:</b> Long-sightedness focuses behind retina; ${Math.abs(activeSpecPower()) >= 0.05 ? 'convex lens forms virtual image of 25 cm object at uncorrected near point → sharp on retina.' : 'wear a converging (convex) lens.'}`;
+      } else if (curEye === 'presbyopia') {
+        const dp = getDefectPoints(), fOn = Math.abs(activeSpecPower()) >= 0.05 || bifocalOn;
+        html = presbyCase === 'bifocal'
+          ? (lang === 'zh'
+            ? `<b>老花＋近視（雙焦眼鏡）：</b>${fOn ? (curU === 'far' ? `上區凹透鏡看遠（虛像於未矯正遠點 ${dp.farPtCm} cm）。` : `下區凸透鏡看近（虛像於未矯正近點 ${dp.nearPtCm} cm）。`) : '晶狀體彈性衰退兼近視，需上凹下凸雙焦鏡片。'}`
+            : `<b>Short-sight + Old sight (Bifocal):</b> ${fOn ? (curU === 'far' ? `Upper diverging zone forms virtual image at uncorrected far point (${dp.farPtCm} cm).` : `Lower converging zone forms virtual image at uncorrected near point (${dp.nearPtCm} cm).`) : 'Reduced accommodation + myopia; needs bifocal spectacles.'}`)
+          : (lang === 'zh'
+            ? `<b>單純老花（Case 1）：</b>調節力上限 2.0 D，未矯正近點 ${dp.nearPtCm} cm；${fOn ? '配戴凸透鏡把 25 cm 近物成虛像於未矯正近點。' : '看近需配戴凸透鏡。'}`
+            : `<b>Old sight only (Case 1):</b> Max A = 2.0 D, uncorrected near point ${dp.nearPtCm} cm; ${fOn ? 'convex lens forms virtual image at uncorrected near point.' : 'wear convex spectacles for near reading.'}`);
       } else {
         const im = m.imaging, t = I18N[lang], sharpNow = !m.isParallel && Math.abs(m.defocus_mm) <= 0.14;
         const nat = formatNatTxt(im, t);
@@ -2961,20 +3399,38 @@
     document.querySelectorAll('#physEyeSeg button').forEach((b) => {
       b.classList.toggle('on', b.dataset.eye === curEye);
     });
+    const pSub = $('presbySubRow');
+    if (pSub) {
+      pSub.hidden = curEye !== 'presbyopia';
+      pSub.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.pcase === presbyCase));
+    }
 
-    // Corrective lens CTA state
-    const cta = $('btnCorrectLens'), lensOn = Math.abs(FL) >= 0.05;
+    // Corrective lens & bifocal CTA state
+    const cta = $('btnCorrectLens'), isBf = bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal';
+    const fAct = activeSpecPower(), lensOn = Math.abs(fAct) >= 0.05 || isBf;
     cta.classList.toggle('on', lensOn);
-    if (lensOn) cta.textContent = t.removeLens;
+    if (isBf) cta.textContent = t.removeBifocal;
+    else if (lensOn) cta.textContent = t.removeLens;
     else if (curEye === 'myopia') cta.textContent = t.wearMyopia;
     else if (curEye === 'hyperopia') cta.textContent = t.wearHyper;
+    else if (curEye === 'presbyopia') cta.textContent = presbyCase === 'bifocal' ? t.wearBifocal : t.wearPresbyOnly;
     else cta.textContent = t.wearLens;
 
-    const flTxt = (FL > 0 ? '+' : (FL < 0 ? '−' : '')) + Math.abs(FL).toFixed(2) + ' D';
-    $('fl').value = String(FL); $('fl').setAttribute('aria-valuetext', flTxt); $('flOut').textContent = flTxt;
+    const flTxt = (fAct > 0 ? '+' : (fAct < 0 ? '−' : '')) + Math.abs(fAct).toFixed(2) + ' D';
+    $('fl').value = String(fAct); $('fl').setAttribute('aria-valuetext', flTxt); $('flOut').textContent = flTxt;
 
     const sharpNow = !m.isParallel && Math.abs(m.defocus_mm) <= 0.14;
-    $('physNote').textContent = curEye === 'myopia' ? t.physNoteMyopia(lensOn) : (curEye === 'hyperopia' ? t.physNoteHyper(lensOn) : t.physNoteNorm(m, curU === 'far', sharpNow));
+    const dp = getDefectPoints();
+    $('physNote').textContent = curEye === 'myopia'
+      ? t.physNoteMyopia(lensOn)
+      : (curEye === 'hyperopia'
+        ? t.physNoteHyper(lensOn)
+        : (curEye === 'presbyopia' ? t.physNotePresby(presbyCase, lensOn, curU === 'far', dp.nearPtCm) : t.physNoteNorm(m, curU === 'far', sharpNow)));
+    const cpRow = $('combPowerRow');
+    if (cpRow) {
+      cpRow.hidden = !lensOn;
+      if (lensOn) cpRow.innerHTML = t.combPowerFmt(fAct, m.P, isBf, curU === 'far');
+    }
 
     // Imaging & DSE metrics
     $('uValOut').textContent = m.uTxt; $('uBadge').textContent = m.uTxt;
@@ -3000,7 +3456,8 @@
     $('btnBioFar').classList.toggle('bio-on', state.A < 1.5);
     $('bioAOut').textContent = state.A.toFixed(1) + ' D';
     $('bioASliderOut').textContent = state.A.toFixed(1) + ' D';
-    $('bioA').value = String(Math.min(A_MAX, state.A));
+    $('bioA').max = String(aMax());
+    $('bioA').value = String(Math.min(aMax(), state.A));
     $('bioA').setAttribute('aria-valuetext', state.A.toFixed(1) + ' D');
     $('bioFlow').innerHTML = lang === 'zh'
       ? (isNearBio ? t.flowAccNear('收縮', '鬆弛', '變厚', '增加') : t.flowAccNear('舒張', '拉緊', '變薄', '減少'))
@@ -3044,8 +3501,10 @@
       b.classList.toggle('on', Math.abs(Number(b.dataset.speed) - accSpeed) < 0.05);
     });
     document.querySelectorAll('#rayModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.raymode === rayDisplayMode));
+    document.querySelectorAll('#s2ModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.s2mode === s2ViewMode));
 
     syncLightingFromPupil(); updateRays(m);
+    if (getSpecPan().key !== lastSpecPanKey) place();
     drawS3Imaging(); drawLensPip(); drawBioPlate(false); updateDock(); updateExamBanner();
     markDirty(true);
   }
@@ -3133,13 +3592,36 @@
   }
   function setA(v) { autoAcc = false; accAnim.active = false; tween.aTarget = null; state.A = Math.max(0, Math.min(aMax(), Number(v) || 0)); state.m = model(state.A); paint(); }
   function setPupil(mm) { pupilMm = Math.max(2.0, Math.min(7.0, Number(mm) || 4.0)); OPT.pupil = pupilMm / 1000; lightPreset = pupilMm <= 2.9 ? 'bright' : (pupilMm >= 5.2 ? 'dim' : 'normal'); state.m = model(state.A); paint(); }
-  function setEye(name) { if (EYE_DEFS[name]) { curEye = name; buildEyeGeom(); if (state.A > aMax()) state.A = aMax(); } syncAutoA(); state.m = model(state.A); paint(); }
-  function setU(name) { curU = name === 'far' ? 'far' : 'near'; uMm = curU === 'far' ? Infinity : 250; OPT.uObj = curU === 'far' ? Infinity : 0.250; syncAutoA(); state.m = model(state.A); paint(); }
+  function syncBifocalZoneForU() {
+    if (!(bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal')) return;
+    FL = activeSpecPower();
+    state.A = curU === 'far' ? 0 : aMax();
+  }
+  function setEye(name) {
+    if (EYE_DEFS[name]) {
+      curEye = name;
+      if (curEye !== 'presbyopia') bifocalOn = false;
+      buildEyeGeom(); if (state.A > aMax()) state.A = aMax();
+    }
+    syncAutoA(); state.m = model(state.A); paint();
+  }
+  function setPresbyCase(c) {
+    presbyCase = c === 'bifocal' ? 'bifocal' : 'only';
+    bifocalOn = false; FL = 0;
+    if (curEye !== 'presbyopia') curEye = 'presbyopia';
+    buildEyeGeom(); if (state.A > aMax()) state.A = aMax();
+    syncAutoA(); state.m = model(state.A); paint();
+  }
+  function setS2ViewMode(m) { s2ViewMode = m === 'corr' ? 'corr' : 'lens'; drawS3Imaging(); }
+  function setU(name) {
+    curU = name === 'far' ? 'far' : 'near'; uMm = curU === 'far' ? Infinity : 250; OPT.uObj = curU === 'far' ? Infinity : 0.250;
+    syncBifocalZoneForU(); syncAutoA(); state.m = model(state.A); paint();
+  }
   function setUValue(mm) {
     if (mm === Infinity || mm === 'inf') { setU('far'); return; }
     const val = Math.max(8, Math.min(1000, Number(mm) || 250));
     curU = Math.abs(val - 250) < 0.5 ? 'near' : 'custom'; uMm = val; OPT.uObj = val / 1000;
-    syncAutoA(); state.m = model(state.A); paint();
+    syncBifocalZoneForU(); syncAutoA(); state.m = model(state.A); paint();
   }
   function setObjHeight(mm) {
     objH = +(Math.round(Math.max(2, Math.min(20, Number(mm) || 8)) * 2) / 2).toFixed(1);
@@ -3152,9 +3634,9 @@
       curU = Math.abs(val - 250) < 0.5 ? 'near' : 'custom'; uMm = val; OPT.uObj = val / 1000;
     }
     if (hMm != null) objH = +(Math.round(Math.max(2, Math.min(20, Number(hMm) || 8)) * 2) / 2).toFixed(1);
-    syncAutoA(); state.m = model(state.A); paint();
+    syncBifocalZoneForU(); syncAutoA(); state.m = model(state.A); paint();
   }
-  function setFL(v) { FL = Math.max(-10, Math.min(10, Math.round(Number(v) * 4) / 4)); syncAutoA(); state.m = model(state.A); paint(); }
+  function setFL(v) { bifocalOn = false; FL = Math.max(-10, Math.min(10, Math.round(Number(v) * 4) / 4)); syncAutoA(); state.m = model(state.A); paint(); }
   function doAutoFix() {
     FL = Math.max(-10, Math.min(10, +autoFixValue().toFixed(2)));
     syncAutoA(); state.m = model(state.A); paint();
@@ -3218,7 +3700,8 @@
   }
   function resetAll() {
     tween.active = false; quizHighlight = null; inspectOrganId = null; closeInspectCard(); closeLabCard();
-    curEye = 'normal'; curU = 'near'; uMm = 250; OPT.uObj = 0.250; objH = 8.0; pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
+    curEye = 'normal'; presbyCase = 'only'; bifocalOn = false; s2ViewMode = 'lens';
+    curU = 'near'; uMm = 250; OPT.uObj = 0.250; objH = 8.0; pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
     FL = 0; autoAcc = false; accAnim.active = false; accSpeed = 1.0; rayDisplayMode = 'object';
     ccvU = 36; ccvIsInf = false; ccvF = 18; ccvHo = 10; ccvFlags.r1 = ccvFlags.r2 = ccvFlags.r3 = ccvFlags.bundle = true;
     bioCvdMode = 'normal'; cutawayMode = 'auto'; qType = 'click3d';
@@ -3235,11 +3718,15 @@
   document.querySelectorAll('#modeTabs button').forEach((b) => b.addEventListener('click', () => switchMode(b.dataset.mode)));
   document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', () => applyLang(b.dataset.lang)));
   document.querySelectorAll('#physEyeSeg button').forEach((b) => {
-    b.addEventListener('click', () => { FL = 0; setEye(b.dataset.eye); });
+    b.addEventListener('click', () => { bifocalOn = false; FL = 0; setEye(b.dataset.eye); });
+  });
+  document.querySelectorAll('#presbySubRow button').forEach((b) => {
+    b.addEventListener('click', () => setPresbyCase(b.dataset.pcase));
   });
   $('btnCorrectLens').addEventListener('click', () => {
-    if (Math.abs(FL) >= 0.05) { FL = 0; state.m = model(state.A); paint(); }
-    else { if (curEye === 'myopia' || curEye === 'hyperopia') { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; } doAutoFix(); }
+    const isBf = bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal';
+    if (Math.abs(activeSpecPower()) >= 0.05 || isBf) { bifocalOn = false; FL = 0; state.m = model(state.A); paint(); }
+    else applyOneClickCorrection();
   });
   $('fl').addEventListener('input', (e) => setFL(e.target.value));
   $('uSlider').addEventListener('input', (e) => setUValue(sliderToU(e.target.value)));
@@ -3254,6 +3741,7 @@
       const val = Math.max(8, Math.min(1000, +(state.m.f_mm * mult).toFixed(1)));
       curU = Math.abs(val - 250) < 0.5 ? 'near' : 'custom'; uMm = val; OPT.uObj = val / 1000;
     }
+    syncBifocalZoneForU();
     if (wasAuto) startAccPlayback(state.A, computeAutoA().clamped, true);
     else { state.m = model(state.A); paint(); }
   }));
@@ -3266,6 +3754,7 @@
     b.addEventListener('click', () => setAccSpeed(b.dataset.speed));
   });
   document.querySelectorAll('#rayModeSeg button').forEach((b) => b.addEventListener('click', () => setRayDisplayMode(b.dataset.raymode)));
+  document.querySelectorAll('#s2ModeSeg button').forEach((b) => b.addEventListener('click', () => setS2ViewMode(b.dataset.s2mode)));
   $('s3Tbody').addEventListener('click', (e) => {
     const tr = e.target.closest('tr'); if (!tr) return;
     if (tr.dataset.lens === 'concave') { switchMode('concave'); return; }
@@ -3393,11 +3882,13 @@
   // Biology accommodation & pupil reflex buttons
   $('btnBioNear').addEventListener('click', () => {
     curU = 'near'; uMm = 250; OPT.uObj = 0.250;
-    startAccPlayback(state.A, 4.0, false);
+    syncBifocalZoneForU();
+    startAccPlayback(state.A, Math.min(4.0, aMax()), false);
     markDirty(true);
   });
   $('btnBioFar').addEventListener('click', () => {
     curU = 'far'; uMm = Infinity; OPT.uObj = Infinity;
+    syncBifocalZoneForU();
     startAccPlayback(state.A, 0.0, false);
     markDirty(true);
   });
@@ -3567,6 +4058,7 @@
   if (qs.has('lang') && I18N[qs.get('lang')]) lang = qs.get('lang');
   if (qs.has('mode') && ['full', 'physics', 'concave', 'biology', 'quiz'].includes(qs.get('mode'))) curMode = qs.get('mode');
   if (qs.has('eye') && EYE_DEFS[qs.get('eye')]) curEye = qs.get('eye');
+  if (qs.has('pcase') && (qs.get('pcase') === 'only' || qs.get('pcase') === 'bifocal')) presbyCase = qs.get('pcase');
   if (qs.has('ho')) objH = +(Math.round(Math.max(2, Math.min(20, Number(qs.get('ho')) || 8)) * 2) / 2).toFixed(1);
   if (qs.has('u')) {
     const rawU = qs.get('u');
@@ -3592,7 +4084,9 @@
     pupilMm = lightPreset === 'bright' ? 2.2 : (lightPreset === 'dim' ? 6.5 : 4.0); OPT.pupil = pupilMm / 1000;
   }
   if (qs.get('corr') === '1') {
-    FL = Math.max(-10, Math.min(10, +autoFixValue().toFixed(2)));
+    if (curEye === 'presbyopia' && presbyCase === 'bifocal') { bifocalOn = true; FL = activeSpecPower(); state.A = curU === 'far' ? 0 : aMax(); rayDisplayMode = 'beam'; s2ViewMode = 'corr'; }
+    else if (curEye === 'presbyopia' || curEye === 'hyperopia') { curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = curEye === 'presbyopia' ? aMax() : 4.0; FL = nearCorneaRx(0.250, state.A); rayDisplayMode = 'beam'; s2ViewMode = 'corr'; }
+    else { FL = Math.max(-10, Math.min(10, +autoFixValue().toFixed(2))); if (curEye === 'myopia') { rayDisplayMode = 'beam'; s2ViewMode = 'corr'; } }
   }
   if (qs.get('auto_acc') === '1') { autoAcc = true; syncAutoA(); }
   if (qs.has('raymode') && (qs.get('raymode') === 'beam' || qs.get('raymode') === 'object')) rayDisplayMode = qs.get('raymode');
@@ -3613,15 +4107,15 @@
   requestAnimationFrame((t) => { last = t; tick(t); });
 
   window.__v2 = {
-    get mode() { return curMode; }, get eye() { return curEye; }, get lang() { return lang; },
+    get mode() { return curMode; }, get eye() { return curEye; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get lang() { return lang; },
     get modelMode() { return modelMode; }, get glbLoaded() { return glbLoaded; }, get glbParts() { return Object.keys(glbParts); },
     get state() { return state; }, get objH() { return objH; }, get pupilMm() { return pupilMm; }, get FL() { return FL; },
     get autoAcc() { return autoAcc; }, get accSpeed() { return accSpeed; }, get accAnim() { return { ...accAnim }; }, get rayDisplayMode() { return rayDisplayMode; },
     get ccvState() { return { u: ccvIsInf ? Infinity : ccvU, uFinite: ccvU, isInf: ccvIsInf, f: ccvF, ho: ccvHo, geom: ccvGeom }; },
     get rayGroups() { return { axialBeamVis: rayGroup.visible, principalVis: principalGroup.visible, arrowsVis: arrowsGroup.visible, pRay3Vis: pRay3.solid.visible, getPRay1Pts: () => Array.from(pRay1.solid.geometry.attributes.position?.array || []), getPRay3Pts: () => Array.from(pRay3.solid.geometry.attributes.position?.array || []), getAxial0Pts: () => Array.from(rays[0][0].geometry.attributes.position?.array || []) }; },
     get theater() { return theaterOn; }, get lensPipOn() { return lensPipOn; }, get stage2dOpen() { return isStage2dOpen(); }, get s2Geom() { return s2Geom; }, get s2Zoom() { return s2Zoom; }, get ccvZoom() { return ccvZoom; }, get s2SplitFrac() { return s2SplitFrac; }, get labelsOn() { return labelsOn; },
-    get quiz() { return { qType, qIdx, qScore, qAnswered, target: qType === 'click3d' ? QUIZ_CLICK_QS[qIdx % QUIZ_CLICK_QS.length].target : QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length].ans }; },
-    switchMode, setEye, setA, setAutoAcc, setAccSpeed, startAccPlayback, triggerAutoAccPlay, setRayDisplayMode, setPupil, setU, setUValue, setObjHeight, setObjectParams, setFL, doAutoFix, setView, applyLang,
+    get quiz() { return { qType, qIdx, qScore, qAnswered, mcCount: QUIZ_MC_QS.length, target: qType === 'click3d' ? QUIZ_CLICK_QS[qIdx % QUIZ_CLICK_QS.length].target : QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length].ans }; },
+    switchMode, setEye, setPresbyCase, setS2ViewMode, applyOneClickCorrection, getDefectPoints, setA, setAutoAcc, setAccSpeed, startAccPlayback, triggerAutoAccPlay, setRayDisplayMode, setPupil, setU, setUValue, setObjHeight, setObjectParams, setFL, doAutoFix, setView, applyLang,
     setTheater, setLabels, setLensPip: (on) => { lensPipOn = !!on; paint(); }, lensVisT,
     setS2Zoom: (z) => { s2Zoom = Math.max(0.45, Math.min(2.8, Number(z) || 1)); drawS3Imaging(); },
     setCcvZoom: (z) => { ccvZoom = Math.max(0.45, Math.min(2.8, Number(z) || 1)); drawConcaveLab(); },
@@ -3632,6 +4126,24 @@
       glbRoot.updateMatrixWorld(true);
       const b = new T.Box3().setFromObject(m);
       return { ySpanMm: +(b.max.y - b.min.y).toFixed(2), xMin: +b.min.x.toFixed(2), xMax: +b.max.x.toFixed(2), zCenter: +((b.min.z + b.max.z) / 2).toFixed(2), flushCutaway: b.max.x <= 0.05 };
+    },
+    getSpecDebug: () => {
+      const dp = getDefectPoints(), W = window.innerWidth, H = window.innerHeight;
+      const rayX = isGlbActive() ? 0.12 : 0;
+      const vp = _projV.copy(specVirtGroup.userData.virtDot.position).setX(rayX).project(camera);
+      const virtScreenX = +((vp.x + 1) / 2 * W).toFixed(1);
+      const virtScreenY = +((1 - vp.y) / 2 * H).toFixed(1);
+      const maxR = (W > 767 && !theaterOn) ? $('sidePanel').getBoundingClientRect().left - 10 : W - 10;
+      const virtInViewport = specVirtGroup.visible && vp.z <= 1.05 && virtScreenX >= 14 && virtScreenX <= maxR - 14 && virtScreenY >= 56 && virtScreenY <= H - 40;
+      const specVirtTagVis = !!(optTagEls.specVirt && !optTagEls.specVirt.hidden);
+      let specVirtClearOfPip = true;
+      const pipEl = $('lensPip');
+      if (specVirtTagVis && pipEl && !pipEl.hidden && getComputedStyle(pipEl).display !== 'none') {
+        const pr = pipEl.getBoundingClientRect(), tr = optTagEls.specVirt.getBoundingClientRect();
+        const overlaps = !(tr.right <= pr.left + 1 || tr.left >= pr.right - 1 || tr.bottom <= pr.top + 1 || tr.top >= pr.bottom - 1);
+        specVirtClearOfPip = !overlaps;
+      }
+      return { bifocalVis: specLensGroup.userData.bifocal.visible, specVirtVis: specVirtGroup.visible, activeVirtKind: dp.activeVirtKind, farPtCm: dp.farPtCm, nearPtCm: dp.nearPtCm, virtScreenX, virtScreenY, virtInViewport, specVirtTagVis, specVirtClearOfPip };
     },
     setCutawayMode, showInspectCard, resetAll,
     simulateClick3d: (organId) => handleQuiz3dClick(organId),

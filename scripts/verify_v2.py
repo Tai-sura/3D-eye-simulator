@@ -68,8 +68,8 @@ with sync_playwright() as p:
     assert_true("視軸" in fovea_desc and "5°" in fovea_desc, f"Expected A4 visual axis & 5° note in fovea card: {fovea_desc}")
     cv_dims = page.evaluate("() => ({ w2d: document.getElementById('lens2dCanvas').width, h2d: document.getElementById('lens2dCanvas').height, vu1: document.getElementById('vuGraphCanvas'), vu2: document.getElementById('concaveVuCanvas'), ext: document.getElementById('extWrap'), bioExt: document.getElementById('bioExtWrap'), cyl: document.getElementById('cylRow'), veil: document.getElementById('veil'), eyeBtns: document.querySelectorAll('#physEyeSeg button').length, hasBioColor: !!document.getElementById('bioColorWrap'), hasFC: 'FC' in window.__v2 || 'setFC' in window.__v2 })")
     assert_true(cv_dims["w2d"] >= 1800 and cv_dims["h2d"] >= 240 and cv_dims["vu1"] is None and cv_dims["vu2"] is None, f"Expected high-DPI fluid 2D canvas without vu graphs: {cv_dims}")
-    assert_true(cv_dims["ext"] is None and cv_dims["bioExt"] is None and cv_dims["cyl"] is None and cv_dims["veil"] is None and cv_dims["eyeBtns"] == 3 and cv_dims["hasBioColor"] and not cv_dims["hasFC"],
-                f"Expected astigmatism/presbyopia/cataract/extensions removed while keeping #bioColorWrap: {cv_dims}")
+    assert_true(cv_dims["ext"] is None and cv_dims["bioExt"] is None and cv_dims["cyl"] is None and cv_dims["veil"] is None and cv_dims["eyeBtns"] == 4 and cv_dims["hasBioColor"] and not cv_dims["hasFC"],
+                f"Expected 4 eye buttons (normal/myopia/hyperopia/presbyopia) without astigmatism/cataract/extensions: {cv_dims}")
 
     # 1z. Draggable 3D/2D split handle (#s2SplitBar) resizes #stage2d, grows 2D canvas HiDPI height, and resets on dblclick
     s2_box0 = page.locator("#stage2d").bounding_box()
@@ -261,17 +261,58 @@ with sync_playwright() as p:
     assert_true("平行光" in phys_note_inf and "清晰" in phys_note_inf, f"Expected crisp parallel note at u=inf, A=0: {phys_note_inf}")
 
     page.locator('#physEyeSeg button[data-eye="myopia"]').click()
+    assert_true(page.locator("#presbySubRow").is_hidden(), "Expected #presbySubRow hidden when eye is myopia")
     page.locator('#btnCorrectLens').click()
+    page.wait_for_timeout(100)
     myopia_corr = page.evaluate("""() => {
       let cones = 0, lensVis = false;
       window.__app.scene.traverseVisible(o => {
         if (o.isMesh && o.geometry?.type === 'ConeGeometry') cones++;
         if (o.type === 'Group' && o.userData?.cvx) lensVis = true;
       });
-      return { defocus: window.__v2.state.m.defocus_mm, FL: window.__v2.FL, cones, lensVis, axialPts: window.__v2.rayGroups.getAxial0Pts().length };
+      return { defocus: window.__v2.state.m.defocus_mm, FL: window.__v2.FL, cones, lensVis, axialPts: window.__v2.rayGroups.getAxial0Pts().length, spec: window.__v2.getSpecDebug(), s2Mode: window.__v2.s2ViewMode, combVis: !document.getElementById('combPowerRow').hidden };
     }""")
     assert_true(abs(myopia_corr["defocus"]) < 0.05 and myopia_corr["FL"] < 0 and myopia_corr["lensVis"] and myopia_corr["cones"] >= 10,
                 f"Myopia 1-click lens check failed: {myopia_corr}")
+    assert_true(myopia_corr["spec"]["specVirtVis"] and myopia_corr["spec"]["activeVirtKind"] == "farPt" and abs(myopia_corr["spec"]["farPtCm"] - 44.9) < 0.2 and myopia_corr["s2Mode"] == "corr" and myopia_corr["combVis"],
+                f"Expected Myopia virtual image at uncorrected far point (~44.9 cm), Combined Power row, & 2D correction diagram: {myopia_corr}")
+    assert_true(myopia_corr["spec"]["virtInViewport"] and myopia_corr["spec"]["specVirtTagVis"] and myopia_corr["spec"]["specVirtClearOfPip"],
+                f"Expected Myopia 3D virtual dot + label inside 1440px viewport & clear of lensPip: {myopia_corr['spec']}")
+
+    # 4b. Hyperopia near-point virtual image + Presbyopia Case 1 (Convex) & Case 2 (Bifocal)
+    page.locator('#physEyeSeg button[data-eye="hyperopia"]').click()
+    page.locator('#btnCorrectLens').click()
+    page.wait_for_timeout(100)
+    hyper_corr = page.evaluate("() => ({ def: window.__v2.state.m.defocus_mm, spec: window.__v2.getSpecDebug(), s2: window.__v2.s2Geom })")
+    assert_true(abs(hyper_corr["def"]) < 0.08 and hyper_corr["spec"]["specVirtVis"] and hyper_corr["spec"]["activeVirtKind"] == "nearPt" and hyper_corr["spec"]["nearPtCm"] > 60,
+                f"Expected Hyperopia virtual image at uncorrected near point (>60 cm): {hyper_corr}")
+
+    page.locator('#physEyeSeg button[data-eye="presbyopia"]').click()
+    assert_true(page.locator("#presbySubRow").is_visible(), "Expected #presbySubRow visible in Presbyopia mode")
+    page.locator('#btnCorrectLens').click()
+    page.wait_for_timeout(100)
+    presby1 = page.evaluate("() => ({ def: window.__v2.state.m.defocus_mm, fl: window.__v2.FL, spec: window.__v2.getSpecDebug() })")
+    assert_true(abs(presby1["def"]) < 0.08 and presby1["fl"] > 1.8 and presby1["spec"]["activeVirtKind"] == "nearPt" and abs(presby1["spec"]["nearPtCm"] - 50.0) < 0.2,
+                f"Presbyopia Case 1 convex check failed: {presby1}")
+
+    page.locator('#presbySubRow button[data-pcase="bifocal"]').click()
+    page.locator('#btnCorrectLens').click()
+    page.wait_for_timeout(100)
+    page.evaluate("window.__v2.setU('far')")
+    bf_far = page.evaluate("() => ({ def: window.__v2.state.m.defocus_mm, fl: window.__v2.FL, spec: window.__v2.getSpecDebug() })")
+    assert_true(abs(bf_far["def"]) < 0.08 and bf_far["fl"] < -0.9 and bf_far["spec"]["bifocalVis"] and bf_far["spec"]["activeVirtKind"] == "farPt" and abs(bf_far["spec"]["farPtCm"] - 97.6) < 0.5,
+                f"Bifocal Far (upper diverging zone) check failed: {bf_far}")
+    page.evaluate("window.__v2.setU('near'); window.__v2.setView('iso', false)")
+    page.wait_for_timeout(120)
+    bf_near = page.evaluate("() => ({ def: window.__v2.state.m.defocus_mm, fl: window.__v2.FL, spec: window.__v2.getSpecDebug() })")
+    assert_true(abs(bf_near["def"]) < 0.08 and bf_near["fl"] > 1.5 and bf_near["spec"]["bifocalVis"] and bf_near["spec"]["activeVirtKind"] == "nearPt" and abs(bf_near["spec"]["nearPtCm"] - 44.9) < 0.5,
+                f"Bifocal Near (lower converging zone) check failed: {bf_near}")
+    assert_true(bf_near["spec"]["virtInViewport"] and bf_near["spec"]["specVirtTagVis"] and bf_near["spec"]["specVirtClearOfPip"],
+                f"Expected Bifocal iso 3D virtual dot + label inside 1440px viewport & clear of lensPip: {bf_near['spec']}")
+    page.evaluate("window.__v2.setView('side', false)")
+    page.locator('#s2ModeSeg button[data-s2mode="lens"]').click()
+    page.locator('#physEyeSeg button[data-eye="myopia"]').click()
+    page.evaluate("window.__v2.setRayDisplayMode('object')")
 
     page.evaluate("window.__v2.setUValue(45)")
     page.evaluate("window.__v2.doAutoFix()")
@@ -339,14 +380,14 @@ with sync_playwright() as p:
     assert_true(page.locator('#labLayer').is_hidden() and page.locator('#btnLabels').is_hidden() and page.locator("#stage2d").is_hidden(), "Quiz hide checks failed")
     tgt = page.evaluate("window.__v2.quiz.target")
     page.evaluate("(t) => window.__v2.simulateClick3d(t)", tgt)
-    assert_true(page.evaluate("window.__v2.quiz.qScore") == 1, "Quiz click3d failed to score")
+    assert_true(page.evaluate("window.__v2.quiz.qScore") == 1 and page.evaluate("window.__v2.quiz.mcCount") == 10, "Quiz click3d failed or MC count != 10")
 
     page.locator('#modeTabs button[data-mode="full"]').click()
     page.locator('#langSeg button[data-lang="en"]').click()
     assert_true("Concave" in page.locator('#modeTabs button[data-mode="concave"]').inner_text(), "EN lang switch failed")
     en_eye_fit = page.evaluate("""() => Array.from(document.querySelectorAll('#physEyeSeg button')).map(b => ({ t: b.innerText, sw: b.scrollWidth, cw: b.clientWidth }))""")
-    assert_true(en_eye_fit[1]["t"] == "Short-sightedness" and en_eye_fit[2]["t"] == "Long-sightedness" and all(x["sw"] <= x["cw"] + 1 for x in en_eye_fit),
-                f"Expected EN Short/Long-sightedness buttons without truncation: {en_eye_fit}")
+    assert_true(en_eye_fit[1]["t"] == "Short-sightedness" and en_eye_fit[2]["t"] == "Long-sightedness" and "Presbyopia" in en_eye_fit[3]["t"] and all(x["sw"] <= x["cw"] + 1 for x in en_eye_fit),
+                f"Expected EN Short/Long-sightedness & Presbyopia buttons without truncation: {en_eye_fit}")
     assert_true("n=1" in page.locator("#s3ThinBadge").inner_text() and "n′=1.336" in page.locator("#s3ThinBadge").inner_text(), "EN thin badge missing")
     page.locator("#btnLabels").click()
     en_lab_texts = page.evaluate("() => Array.from(document.querySelectorAll('#labLayer .labChip')).filter(c => !c.hidden).map(c => c.innerText.trim())")
@@ -375,6 +416,18 @@ with sync_playwright() as p:
                 "Expected ?u=36 to initialize u_mm=36 and highlight 2f regime button")
     ipad_s2 = u_page.evaluate("() => { const s2 = document.getElementById('stage2d'); return { sh: s2.scrollHeight, ch: s2.clientHeight }; }")
     assert_true(ipad_s2["sh"] <= ipad_s2["ch"] + 2, f"Expected B2 #stage2d fits 1180x820 without vertical overflow: {ipad_s2}")
+    # Mobile 390x844 touch check: #dock below #modeTabs, #lens2dCanvas visible inside #stage2d
+    u_page.set_viewport_size({"width": 390, "height": 844})
+    u_page.wait_for_timeout(120)
+    mob_fit = u_page.evaluate("""() => {
+      const m = document.getElementById('modeTabs').getBoundingClientRect();
+      const d = document.getElementById('dock').getBoundingClientRect();
+      const s2 = document.getElementById('stage2d').getBoundingClientRect();
+      const cv = document.getElementById('lens2dCanvas').getBoundingClientRect();
+      return { modeBot: m.bottom, dockTop: d.top, s2Bot: s2.bottom, cvBot: cv.bottom, cvH: cv.height };
+    }""")
+    assert_true(mob_fit["dockTop"] >= mob_fit["modeBot"] - 2 and mob_fit["cvH"] >= 90 and mob_fit["cvBot"] <= mob_fit["s2Bot"] + 2,
+                f"Expected 390x844 clean #dock clearance and unclipped #lens2dCanvas: {mob_fit}")
     u_page.close()
 
     file_page = ctx.new_page()

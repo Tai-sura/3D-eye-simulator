@@ -1,7 +1,7 @@
 # 3D Eye Simulator · HKDSE 物理 × 生物眼球模擬器
 
 **正式入口**：**[eye-v2.html](eye-v2.html)**（已上線 GitHub Pages：https://tai-sura.github.io/3D-eye-simulator/ ，根目錄 [index.html](index.html) 會自動導向 `./eye-v2.html`）。  
-本頁專為香港 HKDSE 物理（透鏡成像）× 生物（視覺調節與瞳孔反射）雙科教學設計：**正常／近視／遠視**（Short/Long-sightedness）切換、**調節幅度 A = 0–15 D**（配慢速播放 0.5x／1x／1.5x／2.0x）、**2D 薄透鏡（n = 1）與 3D 眼球（n′ = 1.336）雙視窗互動**、獨立凹透鏡實驗室與 3D 自測題庫。**中文／English 雙語**（預設中文，`localStorage` 記住選擇）。
+本頁專為香港 HKDSE 物理（透鏡成像）× 生物（視覺調節與瞳孔反射）雙科教學設計：**正常／近視／遠視／老花**（含 **Case 1 單純老花** 與 **Case 2 近視＋老花 3D 雙焦眼鏡 Bifocal**）切換、**矯正虛像成於未矯正遠點／近點作圖**、即時 **組合焦度公式**（$1/f_l + 1/f_e$）、**調節幅度 A = 0–15 D**（配慢速播放 0.5x／1x／1.5x／2.0x）、**2D 薄透鏡（n = 1）／矯正光路雙模式**與 **3D 眼球（n′ = 1.336）雙視窗互動**、獨立凹透鏡實驗室與 10 題 3D 情境自測。**中文／English 雙語**（預設中文，`localStorage` 記住選擇）。
 
 > **醫療免責聲明**：本頁為教學示意模擬，所有度數、視力及解剖比例（含教學誇張的晶狀體變厚幅度與矢狀剖視後極黃斑）僅作學科示範，**不能作醫療診斷或視力檢查**。
 
@@ -17,21 +17,21 @@ python -m http.server 8080               # 本機 HTTP，開 http://127.0.0.1:80
 start eye-v2.html                        # 或直接雙擊以 file:// 開啟（自動使用程序幾何眼球模型）
 ```
 
-**常用 URL 參數（`eye-v2.html`）**：`?lang=zh|en`、`?mode=full|physics|concave|biology|quiz`、`?eye=normal|myopia|hyperopia`、`?u=near|far|inf|36`（亦支援 `?u_mm=36`）、`?ho=2..20`、`?a=0..15`、`?pupil=2..7`、`?light=bright|normal|dim`、`?corr=1`、`?auto_acc=1`、`?labels=1`、`?view=side|iso|lens|front`。  
+**常用 URL 參數（`eye-v2.html`）**：`?lang=zh|en`、`?mode=full|physics|concave|biology|quiz`、`?eye=normal|myopia|hyperopia|presbyopia`、`?pcase=only|bifocal`、`?u=near|far|inf|36`（亦支援 `?u_mm=36`）、`?ho=2..20`、`?a=0..15`、`?pupil=2..7`、`?light=bright|normal|dim`、`?corr=1`、`?auto_acc=1`、`?labels=1`、`?view=side|iso|lens|front`。  
 操作：3D 畫面拖動旋轉、滾輪縮放、雙擊重設；2D 畫布可直接拖曳物體箭嘴、滾輪縮放、拖拉 3D／2D 中間分隔條（雙擊還原）。
 
 ## 檔案
 
 | 檔 | bytes／行數 | 說明 |
 |---|---|---|
-| `eye-v2.html` | **232,184 B（3,659 行）** | **正式入口**：HKDSE 物理 × 生物 V2 主程式（3D 眼球 + 2D 互動光線圖 + 凹透鏡實驗室 + 自測） |
+| `eye-v2.html` | **266,305 B（4,171 行）** | **正式入口**：HKDSE 物理 × 生物 V2 主程式（3D 眼球＋雙焦鏡片＋未矯正遠／近點虛像＋2D 互動光線圖＋凹透鏡實驗室＋10 題自測） |
 | `index.html` | 631 B（15 行） | GitHub Pages 根目錄導向頁，自動跳轉 `./eye-v2.html` 並保留 query／hash |
 | `assets/human_eye.glb` | 864,112 B | 16 部件解剖級 3D 眼球 GLB（Draco 壓縮，左眼模型 `+X` 顳側，矢狀剖視沿 `x=0` 切開） |
 | `eye-spike.html` | **211,930 B（3,662 行）** | **V1 原型封存**：早期階段 1–5 單檔實驗版（非對外正式入口） |
 | `vendor/three/three.js` | 1,315,715 B（54,575 行） | three.js **r169**，CommonJS build（由原 `three.cjs` 更名，內容未改），MIT 授權 |
 | `vendor/three/three-addons.js` | — | OrbitControls / GLTFLoader / DRACOLoader / RoomEnvironment bundle |
 | `vendor/three/LICENSE` | 1,081 B | three.js MIT 授權原文 |
-| `scripts/verify_v2.py` | **31,173 B（397 行）** | Playwright 端到端光學、互動、標籤、無障礙與雙語回歸驗證腳本 |
+| `scripts/verify_v2.py` | **35,998 B（450 行）** | Playwright 端到端光學、雙焦、未矯正遠／近點、標籤、無障礙與雙語回歸驗證腳本 |
 | `_check/` | — | 本地驗收輸出（`.gitignore` 排除，不上傳 GitHub） |
 
 three.js 來源：`npm pack three@0.169.0` → `package/build/three.cjs`（MIT，見 LICENSE），為確保靜態伺服器以 `application/javascript` MIME 回傳與啟用傳輸壓縮而更名為 `vendor/three/three.js`，內容 **byte-identical**（1,315,715 B），頁面以兩行 CommonJS shim 載入，無 import map／外部 CDN。
