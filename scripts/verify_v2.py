@@ -276,8 +276,8 @@ with sync_playwright() as p:
                 f"Myopia 1-click lens check failed: {myopia_corr}")
     assert_true(myopia_corr["spec"]["specVirtVis"] and myopia_corr["spec"]["activeVirtKind"] == "farPt" and abs(myopia_corr["spec"]["farPtCm"] - 44.9) < 0.2 and myopia_corr["s2Mode"] == "corr" and myopia_corr["combVis"],
                 f"Expected Myopia virtual image at uncorrected far point (~44.9 cm), Combined Power row, & 2D correction diagram: {myopia_corr}")
-    assert_true(myopia_corr["spec"]["virtInViewport"] and myopia_corr["spec"]["specVirtTagVis"] and myopia_corr["spec"]["specVirtClearOfPip"],
-                f"Expected Myopia 3D virtual dot + label inside 1440px viewport & clear of lensPip: {myopia_corr['spec']}")
+    assert_true(myopia_corr["spec"]["virtInViewport"] and myopia_corr["spec"]["specVirtTagVis"] and myopia_corr["spec"]["specVirtClearOfPip"] and myopia_corr["spec"]["virtArrowVis"],
+                f"Expected Myopia 3D virtual arrow + label inside 1440px viewport & clear of lensPip: {myopia_corr['spec']}")
 
     # 4b. Hyperopia near-point virtual image + Presbyopia Case 1 (Convex) & Case 2 (Bifocal)
     page.locator('#physEyeSeg button[data-eye="hyperopia"]').click()
@@ -307,8 +307,24 @@ with sync_playwright() as p:
     bf_near = page.evaluate("() => ({ def: window.__v2.state.m.defocus_mm, fl: window.__v2.FL, spec: window.__v2.getSpecDebug() })")
     assert_true(abs(bf_near["def"]) < 0.08 and bf_near["fl"] > 1.5 and bf_near["spec"]["bifocalVis"] and bf_near["spec"]["activeVirtKind"] == "nearPt" and abs(bf_near["spec"]["nearPtCm"] - 44.9) < 0.5,
                 f"Bifocal Near (lower converging zone) check failed: {bf_near}")
-    assert_true(bf_near["spec"]["virtInViewport"] and bf_near["spec"]["specVirtTagVis"] and bf_near["spec"]["specVirtClearOfPip"],
-                f"Expected Bifocal iso 3D virtual dot + label inside 1440px viewport & clear of lensPip: {bf_near['spec']}")
+    assert_true(bf_near["spec"]["virtInViewport"] and bf_near["spec"]["specVirtTagVis"] and bf_near["spec"]["specVirtClearOfPip"] and bf_near["spec"]["virtArrowVis"] and bf_near["spec"]["nearObjArrowVis"],
+                f"Expected Bifocal iso 3D virtual & near object arrows inside 1440px viewport & clear of lensPip: {bf_near['spec']}")
+
+    # 4c. Lens Zoom Clarity Preview toggle, orientation flip, and pupil DOF blur check
+    page.locator('#pipModeSeg button[data-pip="view"]').click()
+    assert_true(page.evaluate("window.__v2.pipMode") == "view" and page.locator('#pipOrientBtn').is_visible(),
+                "Expected #pipModeSeg view mode active & #pipOrientBtn visible")
+    assert_true("b =" in page.locator('#pipThickTxt').inner_text(), f"Expected 'b =' in #pipThickTxt: {page.locator('#pipThickTxt').inner_text()}")
+    page.locator('#pipOrientBtn').click()
+    assert_true(page.evaluate("window.__v2.pipOrient") == "retina", "Expected #pipOrientBtn toggle to 'retina'")
+    page.locator('#physEyeSeg button[data-eye="myopia"]').click()
+    page.evaluate("window.__v2.setU('far'); window.__v2.setFL(0); window.__v2.setPupil(2.2)")
+    b_bright = page.evaluate("window.__v2.state.m.blur_mm")
+    page.evaluate("window.__v2.setPupil(6.5)")
+    b_dim = page.evaluate("window.__v2.state.m.blur_mm")
+    assert_true(b_bright > 0.1 and b_dim > b_bright * 2.0, f"Expected pupil DOF blur scaling (b_bright={b_bright}, b_dim={b_dim})")
+    page.evaluate("window.__v2.setPupil(4.0); window.__v2.setPipMode('lens'); window.__v2.setPipOrient('brain')")
+
     page.evaluate("window.__v2.setView('side', false)")
     page.locator('#s2ModeSeg button[data-s2mode="lens"]').click()
     page.locator('#physEyeSeg button[data-eye="myopia"]').click()

@@ -231,13 +231,20 @@
   #inspectClose{position:absolute;top:6px;right:6px}
 
   /* ---------- Top-Left Lens Cross-Section Magnifier (Upgrade 6B) ---------- */
-  #lensPip{position:fixed;top:60px;left:14px;width:226px;z-index:5;background:rgba(9,16,32,.90);
+  #lensPip{position:fixed;top:60px;left:14px;width:256px;z-index:5;background:rgba(9,16,32,.90);
     border:1px solid #355a8a;border-radius:11px;padding:6px 8px 7px;backdrop-filter:blur(9px);
     box-shadow:0 10px 26px rgba(0,0,0,.42);transition:opacity .18s}
   #lensPip[hidden]{display:none}
-  .pipHead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
-  .pipTitle{font-size:11px;font-weight:700;color:#bce8ff;display:flex;align-items:center;gap:5px}
-  .pipBadge{font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;background:#13314a;color:#6ef7e0;font-variant-numeric:tabular-nums}
+  .pipHead{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px}
+  .pipTitle{font-size:10.5px;font-weight:700;color:#bce8ff;display:flex;align-items:center;gap:4px;white-space:nowrap}
+  .pipBadge{font-size:9.5px;font-weight:700;padding:1px 4px;border-radius:4px;background:#13314a;color:#6ef7e0;font-variant-numeric:tabular-nums}
+  .pipSeg{display:inline-flex;background:#0a1428;border:1px solid #2b456d;border-radius:6px;padding:1px;gap:1px;margin-left:auto;flex:none}
+  .pipSeg button{border:0;background:transparent;color:var(--ink3);font-size:9.5px;font-weight:700;padding:2px 5px;border-radius:4px;cursor:pointer;line-height:1.15;white-space:nowrap}
+  .pipSeg button.on{background:#183b64;color:#7ff7e4}
+  .pipCanvasWrap{position:relative}
+  .pipOrientBtn{position:absolute;top:5px;right:5px;z-index:2;border:1px solid #355a8a;background:rgba(9,16,32,.86);color:#bce8ff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;cursor:pointer;line-height:1.15;backdrop-filter:blur(4px)}
+  .pipOrientBtn:hover{border-color:#7ff7e4;color:#fff}
+  .pipOrientBtn[hidden]{display:none}
   #lensPipCanvas{display:block;width:100%;height:auto;border-radius:7px;background:#070e1d;border:1px solid #1e3357}
   .pipFoot{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:10px;color:var(--ink3)}
   .pipFoot b{color:#7ff7e4;font-weight:700}
@@ -272,7 +279,7 @@
     :root{--panel-w:min(286px,40vw)}
     #titlePill span{display:none}
     .ccvGrid{grid-template-columns:1fr}
-    #lensPip{width:190px}
+    #lensPip{width:228px}
     .thinBadge{top:auto;bottom:6px;right:6px;font-size:8.5px;padding:1px 5px;max-width:74%}
   }
   @media (max-width:767px){
@@ -288,7 +295,7 @@
     body.concave-mode #sidePanel{max-height:36vh}
     body.theater #sidePanel{transform:translateY(calc(100% + 24px))}
     #examBanner{display:none}
-    #lensPip{top:126px;left:10px;width:176px}
+    #lensPip{top:126px;left:10px;width:214px}
     #stage2d{left:10px;right:10px;top:auto;bottom:calc(22vh + 10px);height:auto;max-height:38vh;padding:5px 8px;gap:3px;z-index:6}
     #s2SplitBar{display:none}
     #concaveStage{top:86px;left:10px;right:10px;bottom:auto;max-height:calc(64vh - 88px);padding:6px 8px;gap:4px}
@@ -504,14 +511,21 @@
 </div>
 
 <!-- Top-Left Lens Cross-Section Magnifier (Upgrade 6B) -->
-<aside id="lensPip" aria-label="Lens Cross-Section Magnifier">
+<aside id="lensPip" aria-label="Lens & Image Clarity Preview">
   <div class="pipHead">
-    <span class="pipTitle"><span data-i18n="pipTitle"></span><span class="pipBadge" id="pipABadge">0.0 D</span></span>
+    <span class="pipTitle"><span id="pipTitleTxt" data-i18n="pipTitleShort"></span><span class="pipBadge" id="pipABadge">0.0 D</span></span>
+    <div class="pipSeg" id="pipModeSeg" role="group" aria-label="Preview mode">
+      <button type="button" data-pip="lens" class="on" data-i18n="pipTabLens"></button>
+      <button type="button" data-pip="view" data-i18n="pipTabView"></button>
+    </div>
     <button id="lensPipClose" class="xBtn" type="button" aria-label="close">×</button>
   </div>
-  <canvas id="lensPipCanvas" width="210" height="132"></canvas>
+  <div class="pipCanvasWrap">
+    <canvas id="lensPipCanvas" width="240" height="136"></canvas>
+    <button id="pipOrientBtn" class="pipOrientBtn" type="button" hidden></button>
+  </div>
   <div class="pipFoot"><span id="pipThickTxt">T = 3.60 mm</span><span id="pipStateTxt"></span></div>
-  <div class="pipNote" data-i18n="pipExagNote"></div>
+  <div class="pipNote" id="pipNoteTxt" data-i18n="pipExagNote"></div>
 </aside>
 
 <!-- Docked 2D Interactive Stage directly under 3D eye (Full & Physics modes: Human Eye Convex System) -->
@@ -694,7 +708,7 @@
   const rayFlags = { r1: true, r2: true, r3: true, bundle: true };
   let cutawayMode = 'auto';     // 'auto' | 'cutaway' | 'intact'
   let bioCvdMode = 'normal';    // 'normal' | 'protanopia'
-  let labelsOn = false, theaterOn = false, lensPipOn = window.innerWidth > 900;
+  let labelsOn = false, theaterOn = false, lensPipOn = window.innerWidth > 900, pipMode = 'lens', pipOrient = 'brain';
   let s2Geom = null, s2Zoom = 1.0, ccvZoom = 1.0, s2SplitFrac = 0.44;
   const isStage2dOpen = () => !theaterOn && (curMode === 'full' || curMode === 'physics');
   let labOpenId = null, inspectOrganId = null, hoverOrganId = null;
@@ -899,7 +913,12 @@
       imgPtConvex: (f) => `點像 @ F (v₂D = f = ${f.toFixed(1)} mm)`, imgPtConcave: '虛點像 @ F (v = −f)',
       imgOffRight: '實像在右側更遠處 →', imgOffLeft: '← 虛像在左側更遠處', uCompressedTag: '示意', imgClippedTag: '截斷',
       r3OffCanvas: 'Rule 3 超出孔徑／畫布（可調低 h₀ 或縮小）',
-      pipTitle: '🔍 晶狀體特寫', pipThin: '較薄（看遠）', pipMid: '變厚調節中', pipThick: '鼓厚（看近）',
+      pipTitle: '🔍 晶狀體特寫', pipTitleShort: '🔍 晶狀體', pipTitleView: '👁 成像', pipTabLens: '晶狀體', pipTabView: '成像',
+      pipOrientBrain: '大腦：正立 ⇄', pipOrientRetina: '視網膜：倒立 ⇄',
+      pipTagBrain: '大腦所見（正立）', pipTagRetina: '視網膜實像（倒立）', pipTagCvd: '紅綠色盲',
+      pipBlurLbl: '模糊圈 b', pipSharp: '✓ 清晰對焦', pipMildBlur: '△ 輕微模糊', pipBlurFront: '✕ 模糊（視網膜前）', pipBlurBehind: '✕ 模糊（視網膜後）', pipNoFocus: '無法聚焦視網膜',
+      pipViewNote: '清晰度隨離焦距離與瞳孔大小（景深）即時變化', farObjTag: '遠物 (∞)',
+      pipThin: '較薄（看遠）', pipMid: '變厚調節中', pipThick: '鼓厚（看近）',
       pipGhostLbl: '虛線：看遠 0 D', pipCiliary: '睫狀體', pipZonule: '懸韌帶',
       pipExagNote: '註：形態變化已誇張示意（真人增厚約 +20–25%）',
       sliderAria: { fl: '鏡片度數 (D)', bioA: '調節幅度 (D)', pupilSlider: '瞳孔直徑 (mm)', uSlider: '凸透鏡物距', hoSlider: '凸透鏡物高 (mm)', ccvUSlider: '凹透鏡物距 (mm)', ccvFSlider: '凹透鏡焦距 (mm)', ccvHoSlider: '凹透鏡物高 (mm)' },
@@ -1009,7 +1028,12 @@
       imgPtConvex: (f) => `Point @ F (v₂D = f = ${f.toFixed(1)} mm)`, imgPtConcave: 'Virtual pt @ F (v = −f)',
       imgOffRight: 'Real image further right →', imgOffLeft: '← Virtual image further left', uCompressedTag: 'scaled', imgClippedTag: 'clipped',
       r3OffCanvas: 'Rule 3 off-canvas (lower h₀ or zoom out)',
-      pipTitle: '🔍 Lens Zoom', pipThin: 'Thin (Far)', pipMid: 'Accommodating', pipThick: 'Thick (Near)',
+      pipTitle: '🔍 Lens Zoom', pipTitleShort: '🔍 Lens', pipTitleView: '👁 Clarity', pipTabLens: 'Lens', pipTabView: 'View',
+      pipOrientBrain: 'Brain: Upright ⇄', pipOrientRetina: 'Retina: Inv. ⇄',
+      pipTagBrain: 'Perceived (Upright)', pipTagRetina: 'Retinal (Inverted)', pipTagCvd: 'Protanopia',
+      pipBlurLbl: 'Blur b', pipSharp: '✓ Sharp focus', pipMildBlur: '△ Slight blur', pipBlurFront: '✕ Blurred (in front)', pipBlurBehind: '✕ Blurred (behind)', pipNoFocus: 'Cannot focus on retina',
+      pipViewNote: 'Sharpness responds live to defocus & pupil size (DOF)', farObjTag: 'Distant (∞)',
+      pipThin: 'Thin (Far)', pipMid: 'Accommodating', pipThick: 'Thick (Near)',
       pipGhostLbl: 'Dashed: Far 0 D', pipCiliary: 'Ciliary body', pipZonule: 'Suspensory ligaments',
       pipExagNote: 'Note: Bulge exaggerated for clarity (real ~+20–25%)',
       sliderAria: { fl: 'Spectacle power (D)', bioA: 'Accommodation amplitude (D)', pupilSlider: 'Pupil diameter (mm)', uSlider: 'Object distance', hoSlider: 'Object height (mm)', ccvUSlider: 'Concave object distance (mm)', ccvFSlider: 'Concave focal length (mm)', ccvHoSlider: 'Concave object height (mm)' },
@@ -1514,17 +1538,38 @@
     sg.add(cvx, ccv, bifocal, rimMesh); sg.userData = { cvx, ccv, bifocal, bfTopMat, bfBotMat, seamY, rimMesh }; group.add(sg); return sg;
   })();
 
+  function makeStandaloneArrow(parent, col, dashed) {
+    const shaft = new T.Line(new T.BufferGeometry(), dashed
+      ? new T.LineDashedMaterial({ color: col, dashSize: 0.48, gapSize: 0.30, transparent: true, opacity: 0.94, depthTest: false, depthWrite: false })
+      : new T.LineBasicMaterial({ color: col, transparent: true, opacity: 0.96, depthTest: false, depthWrite: false }));
+    const head = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: col, transparent: true, opacity: 0.96, depthTest: false, depthWrite: false }));
+    shaft.renderOrder = 9; head.renderOrder = 9; parent.add(shaft, head);
+    return { shaft, head, dashed };
+  }
+  function setOffsetArrowGeom(arr, zPos, yBase, yH) {
+    if (!arr || !Number.isFinite(zPos) || !Number.isFinite(yBase) || !Number.isFinite(yH) || Math.abs(yH) < 0.05) {
+      if (arr) { arr.shaft.visible = false; arr.head.visible = false; }
+      return;
+    }
+    const yTip = yBase + yH, sgnY = yH >= 0 ? 1 : -1, hLen = Math.min(0.68, Math.max(0.28, Math.abs(yH) * 0.25)), hw = hLen * 0.58;
+    setLinePts(arr.shaft, [new T.Vector3(0, yBase, zPos), new T.Vector3(0, yTip, zPos)], arr.dashed);
+    setLinePts(arr.head, [new T.Vector3(0, yTip - sgnY * hLen, zPos - hw), new T.Vector3(0, yTip, zPos), new T.Vector3(0, yTip - sgnY * hLen, zPos + hw)], false);
+  }
+
   const specVirtGroup = (() => {
     const g = new T.Group(); g.visible = false;
-    const virtDot = new T.Mesh(new T.SphereGeometry(0.42, 16, 12), new T.MeshBasicMaterial({ color: 0xd8b4fe, depthTest: false, depthWrite: false }));
-    const nearObjDot = new T.Mesh(new T.SphereGeometry(0.36, 14, 10), new T.MeshBasicMaterial({ color: 0x5ce08a, depthTest: false, depthWrite: false }));
+    const virtDot = new T.Mesh(new T.SphereGeometry(0.26, 14, 10), new T.MeshBasicMaterial({ color: 0xd8b4fe, depthTest: false, depthWrite: false }));
+    const nearObjDot = new T.Mesh(new T.SphereGeometry(0.24, 14, 10), new T.MeshBasicMaterial({ color: 0x3ad67a, depthTest: false, depthWrite: false }));
+    const virtArrow = makeStandaloneArrow(g, 0xd8b4fe, true);
+    const nearObjArrow = makeStandaloneArrow(g, 0x3ad67a, false);
     const extMat = new T.LineDashedMaterial({ color: 0xc4a5ff, dashSize: 0.85, gapSize: 0.55, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false });
     const ext1 = new T.Line(new T.BufferGeometry(), extMat), ext2 = new T.Line(new T.BufferGeometry(), extMat);
     virtDot.renderOrder = 10; nearObjDot.renderOrder = 10; ext1.renderOrder = 8; ext2.renderOrder = 8;
-    g.add(virtDot, nearObjDot, ext1, ext2); g.userData = { virtDot, nearObjDot, ext1, ext2 }; group.add(g); return g;
+    g.add(virtDot, nearObjDot, ext1, ext2); g.userData = { virtDot, nearObjDot, virtArrow, nearObjArrow, ext1, ext2 }; group.add(g); return g;
   })();
 
   const rayGroup = new T.Group(); group.add(rayGroup);
+  const beamObjArrow = makeStandaloneArrow(rayGroup, 0x3ad67a, false);
   const RAY_N = 5;
   const rayMat = new T.LineBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.9 });
   const rayMatSoft = new T.LineBasicMaterial({ color: 0xffc35e, transparent: true, opacity: 0.45 });
@@ -1910,7 +1955,7 @@
     const showDefectVirt = hasActiveSpec && !isEffectiveIntact() && curEye !== 'normal' && (dp.activeVirtKind === 'farPt' || dp.activeVirtKind === 'nearPt');
     const bfShiftSpec = isBf ? (infU ? 1.05 : -0.85) : 0;
     const zSpecVirtAxis = dp.activeVirtKind === 'farPt' ? (zSpec + 6.0) : (zSpec + 9.0);
-    const zSpecNearAxis = zSpec + 4.8;
+    const zSpecNearAxis = zSpec + 3.2;
     const virtFrac = (zSpecVirtAxis - zSpec) / (zSpecVirtAxis - OPT.apex);
     let yVirtTop = 0, zVirtTop = zSpecVirtAxis, topSpecY = 0, botSpecY = 0;
 
@@ -1956,12 +2001,20 @@
     if (showDefectVirt && rayDisplayMode === 'beam') {
       specVirtGroup.visible = true;
       specVirtGroup.userData.virtDot.position.set(0, yVirtTop, zVirtTop);
-      specVirtGroup.userData.nearObjDot.visible = dp.activeVirtKind === 'nearPt';
+      setOffsetArrowGeom(specVirtGroup.userData.virtArrow, zVirtTop, yVirtTop, 4.4);
+      const isNearVirt = dp.activeVirtKind === 'nearPt';
+      specVirtGroup.userData.nearObjDot.visible = isNearVirt;
       specVirtGroup.userData.nearObjDot.position.set(0, 0, zSpecNearAxis);
+      setOffsetArrowGeom(specVirtGroup.userData.nearObjArrow, zSpecNearAxis, 0, isNearVirt ? 4.2 : 0);
+      setOffsetArrowGeom(beamObjArrow, 0, 0, 0);
       setLinePts(specVirtGroup.userData.ext1, [pt(topSpecY, zSpec), pt(yVirtTop, zVirtTop)], true);
       setLinePts(specVirtGroup.userData.ext2, [pt(botSpecY, zSpec), pt(yVirtTop, zVirtTop)], true);
     } else {
       specVirtGroup.visible = false;
+      setOffsetArrowGeom(specVirtGroup.userData.virtArrow, 0, 0, 0);
+      setOffsetArrowGeom(specVirtGroup.userData.nearObjArrow, 0, 0, 0);
+      const showBeamArr = !infU && rayDisplayMode === 'beam' && !isEffectiveIntact();
+      setOffsetArrowGeom(beamObjArrow, showBeamArr ? zFar : 0, 0, showBeamArr ? Math.min(4.6, Math.max(2.6, hObjDraw)) : 0);
     }
 
     const pEff = Math.max(5.0, m.P + m.Lin + (infU ? 0 : 1 / OPT.uObj));
@@ -2390,12 +2443,13 @@
     const botLim = Math.max(topLim + 40, ((isStage2dOpen() && s2) ? s2.getBoundingClientRect().top : (W <= 767 ? $('sidePanel').getBoundingClientRect().top : H - 64)) - 10);
     const pts = [
       { k: '2F', txt: '2F', y: 0, z: lastOptPts.z2F, dy: 14 },
-      { k: 'F', txt: 'F', y: 0, z: lastOptPts.zF, dy: 14 },
+      { k: 'F', txt: 'F', y: 0, z: lastOptPts.zF, dy: lastOptPts.hasSpecNearObj ? 20 : 14 },
       { k: 'N', txt: 'N', y: 0, z: lastOptPts.zN, dy: -18 },
       { k: 'Fp', txt: 'F′', y: 0, z: lastOptPts.zFp, dy: 14 },
       { k: '2Fp', txt: '2F′', y: 0, z: lastOptPts.z2Fp, dy: 14 },
     ];
-    if (lastOptPts.hasObj) pts.push({ k: 'obj', txt: `${t.optObjLbl} (${lastOptPts.uTxt})`, y: lastOptPts.yObj, z: lastOptPts.zObj, dy: -18, pinLeft: true });
+    if (lastOptPts.hasObj) pts.push({ k: 'obj', txt: `↑ ${t.optObjLbl} (${lastOptPts.uTxt})`, y: lastOptPts.yObj, z: lastOptPts.zObj, dy: -18, pinLeft: true });
+    else if (curU === 'far' && showRulesInMode() && rayDisplayMode === 'beam') pts.push({ k: 'obj', txt: `↑ ${t.farObjTag}`, y: 0, z: 44, dy: 24, pinLeft: true });
     else ensureOptTag('obj').hidden = true;
     if (lastOptPts.hasImg && Number.isFinite(lastOptPts.zImg)) {
       const onRet = Math.abs(lastOptPts.zImg - (OPT.apex - eyeL())) <= 0.15;
@@ -2403,10 +2457,10 @@
     } else ensureOptTag('img').hidden = true;
     if (lastOptPts.hasSpecVirt) {
       const vTxt = lastOptPts.virtKind === 'farPt' ? t.optFarPtLbl(lastOptPts.farPtCm) : t.optNearPtLbl(lastOptPts.nearPtCm);
-      pts.push({ k: 'specVirt', txt: vTxt, y: lastOptPts.ySpecVirt, z: lastOptPts.zSpecVirt, dy: lastOptPts.virtKind === 'farPt' ? 18 : -22, clampX: true });
+      pts.push({ k: 'specVirt', txt: vTxt, y: lastOptPts.virtKind === 'nearPt' ? (lastOptPts.ySpecVirt + 4.4) : lastOptPts.ySpecVirt, z: lastOptPts.zSpecVirt, dy: lastOptPts.virtKind === 'farPt' ? 20 : -16, clampX: true });
     } else ensureOptTag('specVirt').hidden = true;
     if (lastOptPts.hasSpecNearObj) {
-      pts.push({ k: 'specNearObj', txt: t.optNormalNearLbl, y: 0, z: lastOptPts.zSpecNearObj, dy: 16, clampX: true });
+      pts.push({ k: 'specNearObj', txt: t.optNormalNearLbl, y: 4.2, z: lastOptPts.zSpecNearObj, dy: -14, clampX: true });
     } else ensureOptTag('specNearObj').hidden = true;
     if (lastOptPts.bfActiveZone) {
       const isF = lastOptPts.bfActiveZone === 'far';
@@ -2582,13 +2636,33 @@
     const yMidBeam = isBf ? (isInf ? oy - halfH * 0.42 : oy + halfH * 0.50) : oy;
     const beamH = isBf ? halfH * 0.34 : halfH * 0.58;
     const drawPtLabel = (px, py, col, lbl, below = true) => {
-      ctx.save(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, 3.8, 0, Math.PI * 2); ctx.fill();
       ctx.font = '700 10.5px system-ui,sans-serif'; ctx.textAlign = 'center';
       const wTxt = Math.round(ctx.measureText(lbl).width + 12);
       const bx = Math.max(6, Math.min(W - wTxt - 6, px - wTxt / 2)), by = below ? (py + 10) : (py - 26);
       ctx.fillStyle = 'rgba(9,16,32,0.92)'; ctx.strokeStyle = col; ctx.lineWidth = 1;
       ctx.fillRect(bx, by, wTxt, 17); ctx.strokeRect(bx, by, wTxt, 17);
       ctx.fillStyle = col; ctx.textBaseline = 'middle'; ctx.fillText(lbl, bx + wTxt / 2, by + 8.5);
+      ctx.restore();
+    };
+    const drawCorrArrow = (px, pyBase, hPx, col, dashed, lbl, lblBelow = false) => {
+      ctx.save();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, pyBase, 3.0, 0, Math.PI * 2); ctx.fill();
+      const yTip = Math.max(8, pyBase - hPx);
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+      if (dashed) ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(px, pyBase); ctx.lineTo(px, yTip + 4); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(px, yTip); ctx.lineTo(px - 4.5, yTip + 8); ctx.lineTo(px + 4.5, yTip + 8); ctx.closePath(); ctx.fill();
+      if (lbl) {
+        ctx.font = '700 10.5px system-ui,sans-serif'; ctx.textAlign = 'center';
+        const wTxt = Math.round(ctx.measureText(lbl).width + 12);
+        const bx = Math.max(6, Math.min(W - wTxt - 6, px - wTxt / 2));
+        const by = lblBelow ? Math.min(H - 22, pyBase + 10) : Math.max(4, yTip - 21);
+        ctx.fillStyle = 'rgba(9,16,32,0.92)'; ctx.strokeStyle = col; ctx.lineWidth = 1;
+        ctx.fillRect(bx, by, wTxt, 17); ctx.strokeRect(bx, by, wTxt, 17);
+        ctx.fillStyle = col; ctx.textBaseline = 'middle'; ctx.fillText(lbl, bx + wTxt / 2, by + 8.5);
+      }
       ctx.restore();
     };
 
@@ -2621,15 +2695,22 @@
       }
     }
 
+    const objH2d = Math.min(38, Math.max(24, ry * 0.42));
+    if (isInf) {
+      drawCorrArrow(28, oy, 22, '#3ae282', false, `◀ ↑ ${t.farObjTag}`, true);
+    } else {
+      const xSrcDraw = curEye === 'normal' ? xSpec - 110 : xNearObj;
+      const srcLbl = Math.abs((m.u_mm || 250) - 250) < 1 ? t.optNormalNearLbl : `${t.optObjLbl} (${m.uTxt})`;
+      drawCorrArrow(xSrcDraw, oy, objH2d, '#3ae282', false, srcLbl, true);
+    }
+    const yVirt2d = isBf ? yMidBeam * 0.25 + oy * 0.75 : oy;
     if (dp.activeVirtKind === 'farPt') {
-      drawPtLabel(xVirtPt, isBf ? yMidBeam * 0.25 + oy * 0.75 : oy, '#d8b4fe', t.optFarPtLbl(dp.farPtCm), false);
+      drawCorrArrow(xVirtPt, yVirt2d, objH2d + 2, '#d8b4fe', true, t.optFarPtLbl(dp.farPtCm), false);
     } else if (dp.activeVirtKind === 'nearPt') {
-      drawPtLabel(xNearObj, oy, '#5ce08a', t.optNormalNearLbl, true);
-      drawPtLabel(xVirtPt, isBf ? yMidBeam * 0.25 + oy * 0.75 : oy, '#d8b4fe', t.optNearPtLbl(dp.nearPtCm), false);
+      drawCorrArrow(xVirtPt, yVirt2d, objH2d + 6, '#d8b4fe', true, t.optNearPtLbl(dp.nearPtCm), false);
     } else if (!hasL && Number.isFinite(dp.farPtCm) && isInf) {
       drawPtLabel(xVirtPt, oy, '#94a3b8', (lang === 'zh' ? `未矯正遠點 (${dp.farPtCm} cm)` : `Uncorrected far pt (${dp.farPtCm} cm)`), false);
     } else if (!hasL && dp.nearPtCm > 25.5 && !isInf) {
-      drawPtLabel(xNearObj, oy, '#5ce08a', t.optNormalNearLbl, true);
       drawPtLabel(xVirtPt, oy, '#94a3b8', (lang === 'zh' ? `未矯正近點 (${dp.nearPtCm} cm)` : `Uncorrected near pt (${dp.nearPtCm} cm)`), false);
     }
     drawPtLabel(xFocus, oy, sharp ? '#6ef7e0' : '#ff8a8a', sharp ? (lang === 'zh' ? '視網膜清晰成像 ✓' : 'Sharp on Retina ✓') : (lang === 'zh' ? '離焦成像' : 'Blurred Focus'), xFocus > xRet - 4);
@@ -3223,18 +3304,129 @@
   function sliderToU(s) { return Math.round(10 * Math.pow(100, Math.max(0, Math.min(100, Number(s) || 0)) / 100) * 2) / 2; }
   function uToSlider(mm) { return !Number.isFinite(mm) ? 100 : +(Math.log10(Math.max(10, Math.min(1000, mm)) / 10) * 50).toFixed(1); }
 
+  let pipOffCv = null;
+  function setPipMode(mode) { pipMode = mode === 'view' ? 'view' : 'lens'; drawLensPip(); }
+  function setPipOrient(orient) { pipOrient = orient === 'retina' ? 'retina' : 'brain'; drawLensPip(); }
+  function drawClarityPip(ctx, cv, W, H, m, t) {
+    const noFocus = m.isParallel || m.imaging.nature === 'virtual';
+    const sharp = !noFocus && (Math.abs(m.defocus_mm) <= 0.14 || m.blur_mm < 0.015);
+    const dprScale = cv.width / W;
+    const blurCss = noFocus ? 8.5 : (sharp ? 0 : Math.min(10.5, Math.pow(m.blur_mm, 0.78) * 8.5));
+    const blurDev = blurCss * Math.min(2.2, Math.max(1, dprScale * 0.75));
+    const bright = Math.min(1.06, Math.max(0.82, 0.78 + (m.pupil_mm / 7.0) * 0.28));
+    const isCvd = bioCvdMode === 'protanopia';
+    const arrowRgb = applyProtan([58, 226, 130]);
+    const arrowCol = `rgb(${arrowRgb[0]},${arrowRgb[1]},${arrowRgb[2]})`;
+    const warmRgb = applyProtan([255, 212, 121]);
+    const warmCol = `rgb(${warmRgb[0]},${warmRgb[1]},${warmRgb[2]})`;
+
+    if (!pipOffCv) pipOffCv = document.createElement('canvas');
+    if (pipOffCv.width !== cv.width || pipOffCv.height !== cv.height) { pipOffCv.width = cv.width; pipOffCv.height = cv.height; }
+    const octx = pipOffCv.getContext('2d');
+    octx.setTransform(dprScale, 0, 0, dprScale, 0, 0);
+
+    // Draw razor-sharp retinal / perceived scene onto offscreen buffer
+    const bg = octx.createRadialGradient(W * 0.5, H * 0.52, 8, W * 0.5, H * 0.52, W * 0.65);
+    bg.addColorStop(0, '#10213f'); bg.addColorStop(1, '#070e1d');
+    octx.fillStyle = bg; octx.fillRect(0, 0, W, H);
+
+    octx.save();
+    if (pipOrient === 'retina') {
+      octx.translate(W * 0.5, H * 0.5); octx.scale(1, -1); octx.translate(-W * 0.5, -H * 0.5);
+    }
+    // Fine focus reticle grid (shows micro blur clearly)
+    octx.strokeStyle = 'rgba(130, 175, 235, 0.22)'; octx.lineWidth = 1;
+    for (let x = 24; x < W; x += 24) { octx.beginPath(); octx.moveTo(x, 10); octx.lineTo(x, H - 10); octx.stroke(); }
+    for (let y = 18; y < H; y += 22) { octx.beginPath(); octx.moveTo(12, y); octx.lineTo(W - 12, y); octx.stroke(); }
+    octx.strokeStyle = 'rgba(155, 195, 245, 0.42)'; octx.beginPath(); octx.moveTo(14, H * 0.78); octx.lineTo(W - 14, H * 0.78); octx.stroke();
+
+    // Left Snellen optotypes for blur sensitivity
+    octx.fillStyle = warmCol; octx.textAlign = 'left'; octx.textBaseline = 'middle';
+    octx.font = '800 22px ui-monospace,Consolas,monospace'; octx.fillText('E', 20, H * 0.40);
+    octx.font = '800 13px ui-monospace,Consolas,monospace'; octx.fillText('F P', 19, H * 0.60);
+    octx.font = '700 9px ui-monospace,Consolas,monospace'; octx.fillStyle = 'rgba(220,235,255,0.85)'; octx.fillText('T O Z', 19, H * 0.72);
+
+    // Center unified Green Upward Object Arrow
+    const ax = W * 0.50, ayFoot = H * 0.78, ayTip = H * 0.20;
+    octx.strokeStyle = arrowCol; octx.fillStyle = arrowCol; octx.lineWidth = 5; octx.lineCap = 'butt';
+    octx.beginPath(); octx.moveTo(ax, ayFoot); octx.lineTo(ax, ayTip + 14); octx.stroke();
+    octx.beginPath(); octx.moveTo(ax, ayTip); octx.lineTo(ax - 12, ayTip + 18); octx.lineTo(ax + 12, ayTip + 18); octx.closePath(); octx.fill();
+    octx.strokeStyle = '#ffffff'; octx.lineWidth = 1.1;
+    octx.beginPath(); octx.moveTo(ax - 7, ayFoot); octx.lineTo(ax + 7, ayFoot); octx.stroke();
+
+    // Right parallel resolution bars (line pairs sensitive to small defocus)
+    octx.fillStyle = '#d9ecff';
+    for (let i = 0; i < 5; i++) {
+      octx.fillRect(W * 0.69, H * 0.28 + i * 8, 36, 2.5);
+    }
+    for (let i = 0; i < 4; i++) {
+      octx.fillRect(W * 0.69 + i * 9, H * 0.60, 2.5, 22);
+    }
+    octx.restore();
+
+    // Composite blurred & brightness-adjusted image onto visible canvas
+    ctx.fillStyle = '#070e1d'; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    if (typeof ctx.filter === 'string') {
+      ctx.filter = `${blurDev > 0.05 ? `blur(${blurDev.toFixed(2)}px) ` : ''}brightness(${bright.toFixed(2)})`;
+      ctx.drawImage(pipOffCv, 0, 0, W, H);
+    } else if (blurCss > 0.4) {
+      const offs = [[-blurCss * 0.5, 0], [blurCss * 0.5, 0], [0, -blurCss * 0.5], [0, blurCss * 0.5], [0, 0]];
+      ctx.globalAlpha = 0.22;
+      for (const [dx, dy] of offs) ctx.drawImage(pipOffCv, dx, dy, W, H);
+    } else {
+      ctx.drawImage(pipOffCv, 0, 0, W, H);
+    }
+    ctx.restore();
+
+    // Sharp HUD overlays on top of blurred preview
+    const stCol = sharp ? '#6ef7e0' : (!noFocus && m.blur_mm < 0.25 ? '#ffd479' : '#ff8a8a');
+    ctx.save();
+    ctx.strokeStyle = stCol; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.5; ctx.strokeRect(1, 1, W - 2, H - 2);
+    ctx.globalAlpha = 1;
+    const tagTxt = (pipOrient === 'retina' ? t.pipTagRetina : t.pipTagBrain) + (isCvd ? ' · ' + t.pipTagCvd : '');
+    ctx.font = '700 8.5px system-ui,sans-serif';
+    const tw = Math.round(ctx.measureText(tagTxt).width + 10);
+    ctx.fillStyle = 'rgba(7,14,29,0.82)'; ctx.fillRect(5, H - 19, tw, 14);
+    ctx.fillStyle = '#cbe2ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(tagTxt, 10, H - 12);
+    if (noFocus) {
+      const msg = t.pipNoFocus;
+      ctx.font = '700 10px system-ui,sans-serif';
+      const mw = Math.round(ctx.measureText(msg).width + 16);
+      ctx.fillStyle = 'rgba(32,12,18,0.88)'; ctx.strokeStyle = '#ff8a8a'; ctx.lineWidth = 1;
+      ctx.fillRect((W - mw) / 2, H * 0.44, mw, 20); ctx.strokeRect((W - mw) / 2, H * 0.44, mw, 20);
+      ctx.fillStyle = '#ffb4b4'; ctx.textAlign = 'center'; ctx.fillText(msg, W / 2, H * 0.44 + 10);
+    }
+    ctx.restore();
+
+    $('pipABadge').textContent = m.isParallel ? 'b = ∞' : `b ${m.blur_mm.toFixed(2)}`;
+    $('pipOrientBtn').textContent = pipOrient === 'retina' ? t.pipOrientRetina : t.pipOrientBrain;
+    $('pipThickTxt').innerHTML = `${t.pipBlurLbl} = <b>${m.isParallel ? '∞' : m.blur_mm.toFixed(2) + ' mm'}</b>`;
+    const stTxt = sharp ? t.pipSharp : (noFocus ? t.pipNoFocus : (m.blur_mm < 0.25 ? t.pipMildBlur : (m.defocus_mm < 0 ? t.pipBlurFront : t.pipBlurBehind)));
+    $('pipStateTxt').textContent = stTxt;
+    $('pipStateTxt').style.color = stCol;
+  }
+
   function drawLensPip() {
     const pip = $('lensPip'); if (!pip) return;
     const showPip = lensPipOn && curMode !== 'concave' && curMode !== 'quiz' && !theaterOn;
     pip.hidden = !showPip;
     if (!showPip) return;
 
-    const t = I18N[lang], A = state.A, tVis = lensVisT(A), thick = lensThicknessMm(A);
+    const t = I18N[lang];
+    document.querySelectorAll('#pipModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.pip === pipMode));
+    $('pipTitleTxt').textContent = pipMode === 'view' ? t.pipTitleView : t.pipTitleShort;
+    $('pipOrientBtn').hidden = pipMode !== 'view';
+    $('pipNoteTxt').textContent = pipMode === 'view' ? t.pipViewNote : t.pipExagNote;
+
+    const cv = $('lensPipCanvas'), W = 240, H = 136, ctx = prepCanvas(cv, W, H);
+    if (pipMode === 'view') { drawClarityPip(ctx, cv, W, H, state.m, t); return; }
+
+    const A = state.A, tVis = lensVisT(A), thick = lensThicknessMm(A);
     $('pipABadge').textContent = `${A.toFixed(1)} D`;
     $('pipThickTxt').innerHTML = `T = <b>${thick.toFixed(2)} mm</b>`;
     $('pipStateTxt').textContent = tVis < 0.12 ? t.pipThin : (tVis < 0.45 ? t.pipMid : t.pipThick);
-
-    const cv = $('lensPipCanvas'), W = 210, H = 132, ctx = prepCanvas(cv, W, H);
+    $('pipStateTxt').style.color = '';
     const cx = W * 0.5, cy = H * 0.52;
     const bg = ctx.createRadialGradient(cx, cy, 8, cx, cy, W * 0.65);
     bg.addColorStop(0, '#0f1f3d'); bg.addColorStop(1, '#070e1d');
@@ -3706,7 +3898,7 @@
     ccvU = 36; ccvIsInf = false; ccvF = 18; ccvHo = 10; ccvFlags.r1 = ccvFlags.r2 = ccvFlags.r3 = ccvFlags.bundle = true;
     bioCvdMode = 'normal'; cutawayMode = 'auto'; qType = 'click3d';
     rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true; state.A = 0;
-    theaterOn = false; lensPipOn = window.innerWidth > 900; s2Zoom = 1.0; ccvZoom = 1.0; s2SplitFrac = 0.44;
+    theaterOn = false; lensPipOn = window.innerWidth > 900; pipMode = 'lens'; pipOrient = 'brain'; s2Zoom = 1.0; ccvZoom = 1.0; s2SplitFrac = 0.44;
     applyStage2dHeight(false);
     buildEyeGeom(); syncPupilGeometry();
     setView((curMode === 'full' || curMode === 'physics') ? 'side' : 'iso', cam.smooth);
@@ -3903,8 +4095,10 @@
   $('btnLightDim').addEventListener('click', () => trigPupil(6.5, 'dim'));
   $('pupilSlider').addEventListener('input', (e) => { tween.active = false; setPupil(e.target.value); });
   $('bioColorWrap').addEventListener('toggle', () => { if ($('bioColorWrap').open) drawBioPlate(true); });
-  $('btnBioCvdNorm').addEventListener('click', () => { bioCvdMode = 'normal'; drawBioPlate(true); });
-  $('btnBioCvdRg').addEventListener('click', () => { bioCvdMode = 'protanopia'; drawBioPlate(true); });
+  $('btnBioCvdNorm').addEventListener('click', () => { bioCvdMode = 'normal'; drawBioPlate(true); drawLensPip(); });
+  $('btnBioCvdRg').addEventListener('click', () => { bioCvdMode = 'protanopia'; drawBioPlate(true); drawLensPip(); });
+  document.querySelectorAll('#pipModeSeg button').forEach((b) => b.addEventListener('click', () => setPipMode(b.dataset.pip)));
+  $('pipOrientBtn').addEventListener('click', () => setPipOrient(pipOrient === 'brain' ? 'retina' : 'brain'));
 
   // Quiz listeners
   document.querySelectorAll('#quizTypeSeg button').forEach((b) => b.addEventListener('click', () => {
@@ -4093,6 +4287,8 @@
   if (qs.get('color') === '1') { const w = $('bioColorWrap'); if (w) w.open = true; }
   if (qs.get('labels') === '1' && curMode !== 'quiz' && curMode !== 'concave') labelsOn = true;
   if (qs.get('pip') === '1') lensPipOn = true; else if (qs.get('pip') === '0') lensPipOn = false;
+  if (qs.get('pipmode') === 'view' || qs.get('pipmode') === 'lens') pipMode = qs.get('pipmode');
+  if (qs.get('piporient') === 'retina' || qs.get('piporient') === 'brain') pipOrient = qs.get('piporient');
   if (qs.get('theater') === '1') theaterOn = true;
 
   const initView = (qs.has('view') && VIEWS[qs.get('view')]) ? qs.get('view') : ((curMode === 'full' || curMode === 'physics') ? 'side' : 'iso');
@@ -4113,10 +4309,10 @@
     get autoAcc() { return autoAcc; }, get accSpeed() { return accSpeed; }, get accAnim() { return { ...accAnim }; }, get rayDisplayMode() { return rayDisplayMode; },
     get ccvState() { return { u: ccvIsInf ? Infinity : ccvU, uFinite: ccvU, isInf: ccvIsInf, f: ccvF, ho: ccvHo, geom: ccvGeom }; },
     get rayGroups() { return { axialBeamVis: rayGroup.visible, principalVis: principalGroup.visible, arrowsVis: arrowsGroup.visible, pRay3Vis: pRay3.solid.visible, getPRay1Pts: () => Array.from(pRay1.solid.geometry.attributes.position?.array || []), getPRay3Pts: () => Array.from(pRay3.solid.geometry.attributes.position?.array || []), getAxial0Pts: () => Array.from(rays[0][0].geometry.attributes.position?.array || []) }; },
-    get theater() { return theaterOn; }, get lensPipOn() { return lensPipOn; }, get stage2dOpen() { return isStage2dOpen(); }, get s2Geom() { return s2Geom; }, get s2Zoom() { return s2Zoom; }, get ccvZoom() { return ccvZoom; }, get s2SplitFrac() { return s2SplitFrac; }, get labelsOn() { return labelsOn; },
+    get theater() { return theaterOn; }, get lensPipOn() { return lensPipOn; }, get pipMode() { return pipMode; }, get pipOrient() { return pipOrient; }, get stage2dOpen() { return isStage2dOpen(); }, get s2Geom() { return s2Geom; }, get s2Zoom() { return s2Zoom; }, get ccvZoom() { return ccvZoom; }, get s2SplitFrac() { return s2SplitFrac; }, get labelsOn() { return labelsOn; },
     get quiz() { return { qType, qIdx, qScore, qAnswered, mcCount: QUIZ_MC_QS.length, target: qType === 'click3d' ? QUIZ_CLICK_QS[qIdx % QUIZ_CLICK_QS.length].target : QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length].ans }; },
     switchMode, setEye, setPresbyCase, setS2ViewMode, applyOneClickCorrection, getDefectPoints, setA, setAutoAcc, setAccSpeed, startAccPlayback, triggerAutoAccPlay, setRayDisplayMode, setPupil, setU, setUValue, setObjHeight, setObjectParams, setFL, doAutoFix, setView, applyLang,
-    setTheater, setLabels, setLensPip: (on) => { lensPipOn = !!on; paint(); }, lensVisT,
+    setTheater, setLabels, setLensPip: (on) => { lensPipOn = !!on; paint(); }, setPipMode, setPipOrient, lensVisT,
     setS2Zoom: (z) => { s2Zoom = Math.max(0.45, Math.min(2.8, Number(z) || 1)); drawS3Imaging(); },
     setCcvZoom: (z) => { ccvZoom = Math.max(0.45, Math.min(2.8, Number(z) || 1)); drawConcaveLab(); },
     setSplitFrac: (f) => { s2SplitFrac = Math.max(0.22, Math.min(0.72, Number(f) || 0.44)); applyStage2dHeight(true); },
@@ -4143,7 +4339,7 @@
         const overlaps = !(tr.right <= pr.left + 1 || tr.left >= pr.right - 1 || tr.bottom <= pr.top + 1 || tr.top >= pr.bottom - 1);
         specVirtClearOfPip = !overlaps;
       }
-      return { bifocalVis: specLensGroup.userData.bifocal.visible, specVirtVis: specVirtGroup.visible, activeVirtKind: dp.activeVirtKind, farPtCm: dp.farPtCm, nearPtCm: dp.nearPtCm, virtScreenX, virtScreenY, virtInViewport, specVirtTagVis, specVirtClearOfPip };
+      return { bifocalVis: specLensGroup.userData.bifocal.visible, specVirtVis: specVirtGroup.visible, virtArrowVis: specVirtGroup.userData.virtArrow.shaft.visible, nearObjArrowVis: specVirtGroup.userData.nearObjArrow.shaft.visible, activeVirtKind: dp.activeVirtKind, farPtCm: dp.farPtCm, nearPtCm: dp.nearPtCm, virtScreenX, virtScreenY, virtInViewport, specVirtTagVis, specVirtClearOfPip };
     },
     setCutawayMode, showInspectCard, resetAll,
     simulateClick3d: (organId) => handleQuiz3dClick(organId),
