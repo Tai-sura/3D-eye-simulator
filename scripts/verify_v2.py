@@ -53,10 +53,10 @@ with sync_playwright() as p:
     }))""")
     assert_true(len(sliders_aria) == 8 and all(s["lbl"] and s["vtxt"] for s in sliders_aria),
                 f"Expected B1 all 8 sliders with aria-label and aria-valuetext: {sliders_aria}")
-    # A2/A4/D9 Fovea & bcSpots wording check
+    # A2/A4/D9 HKDSE Biology 2019 Yellow spot (cones ONLY) & bcSpots wording check
     spots_txt = page.locator('[data-i18n="bcSpots"]').text_content()
-    assert_true("中央凹" in spots_txt and "黃斑其餘" in spots_txt and "黃斑只含" not in spots_txt,
-                f"Expected A2/D9 accurate fovea vs macula cell text: {spots_txt}")
+    assert_true("黃斑只含視錐細胞" in spots_txt and "視網膜周邊" in spots_txt and "2019" in spots_txt,
+                f"Expected HKDSE 2019 yellow spot (cones ONLY) wording in bcSpots: {spots_txt}")
     fovea_desc = page.evaluate("""() => {
       document.getElementById('btnLabels').click();
       const chip = Array.from(document.querySelectorAll('#labLayer .labChip')).find(c => c.innerText.includes('黃斑'));
@@ -65,7 +65,7 @@ with sync_playwright() as p:
       document.getElementById('btnLabels').click();
       return txt;
     }""")
-    assert_true("視軸" in fovea_desc and "5°" in fovea_desc, f"Expected A4 visual axis & 5° note in fovea card: {fovea_desc}")
+    assert_true("視軸" in fovea_desc and "只含視錐細胞" in fovea_desc, f"Expected visual axis & HKDSE yellow spot note in fovea card: {fovea_desc}")
     cv_dims = page.evaluate("() => ({ w2d: document.getElementById('lens2dCanvas').width, h2d: document.getElementById('lens2dCanvas').height, vu1: document.getElementById('vuGraphCanvas'), vu2: document.getElementById('concaveVuCanvas'), ext: document.getElementById('extWrap'), bioExt: document.getElementById('bioExtWrap'), cyl: document.getElementById('cylRow'), veil: document.getElementById('veil'), eyeBtns: document.querySelectorAll('#physEyeSeg button').length, hasBioColor: !!document.getElementById('bioColorWrap'), hasFC: 'FC' in window.__v2 || 'setFC' in window.__v2 })")
     assert_true(cv_dims["w2d"] >= 1800 and cv_dims["h2d"] >= 240 and cv_dims["vu1"] is None and cv_dims["vu2"] is None, f"Expected high-DPI fluid 2D canvas without vu graphs: {cv_dims}")
     assert_true(cv_dims["ext"] is None and cv_dims["bioExt"] is None and cv_dims["cyl"] is None and cv_dims["veil"] is None and cv_dims["eyeBtns"] == 4 and cv_dims["hasBioColor"] and not cv_dims["hasFC"],
@@ -383,14 +383,58 @@ with sync_playwright() as p:
     assert_true(page.evaluate("window.__v2.mode === 'physics' && window.__v2.eye === 'myopia' && window.__v2.FL < 0") and not page.locator("#c").is_hidden(),
                 "Jump from Concave Lab to 3D Myopia Rx failed")
 
-    # 6. Biology, Quiz, Theater, EN/ZH optical parity, Reset, & file:// fallback
+    # 6. Biology (PDF Upgrades: 24 organs, zero-maths Bio 2D Ray Stage, Dual-Cause, Play Glasses, 3-tab PiP, Deutan, Panel Hide/Restore)
     page.locator('#modeTabs button[data-mode="biology"]').click()
-    page.wait_for_timeout(120)
-    assert_true(page.locator("#stage2d").is_hidden() and not page.locator("#c").is_hidden(), "Bio mode visibility check failed")
+    page.wait_for_timeout(180)
+    bio_state = page.evaluate("""() => {
+      const ids = new Set();
+      window.__app.scene.traverse(o => { if (o.isMesh && o.userData && o.userData.organId) ids.add(o.userData.organId); });
+      const sideTxt = document.getElementById('sidePanel').innerText;
+      return {
+        s2Vis: !document.getElementById('stage2d').hidden,
+        bio2dBarVis: !document.getElementById('bio2dBar').hidden,
+        cVis: !document.getElementById('c').hidden,
+        hasDiopter: /\\d\\.\\d\\s*D\\b/.test(sideTxt),
+        hasMm: /\\d\\s*mm\\b/.test(sideTxt),
+        organCount: ids.size,
+        pipTabs: Array.from(document.querySelectorAll('#pipModeSeg button')).map(b => b.dataset.pip)
+      };
+    }""")
+    assert_true(bio_state["s2Vis"] and bio_state["bio2dBarVis"] and bio_state["cVis"] and not bio_state["hasDiopter"] and not bio_state["hasMm"],
+                f"Expected zero-maths Biology mode with Bio 2D Ray Stage visible: {bio_state}")
+    assert_true(bio_state["organCount"] >= 24 and bio_state["pipTabs"] == ["lens", "pupil", "view"],
+                f"Expected 24 anatomical pickable organIds & 3 PiP tabs: {bio_state}")
     page.evaluate("window.__v2.setU('near')")
     page.locator("#btnBioAutoAcc").click()
     page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
     assert_true(page.evaluate("window.__v2.autoAcc && Math.abs(window.__v2.state.A - 4.0) < 0.15"), "Bio Auto-Focus playback button failed")
+
+    # Dual-cause defect toggle & Play Glasses animation in Bio Myopia
+    page.locator('#physEyeSeg button[data-eye="myopia"]').click()
+    page.wait_for_timeout(120)
+    assert_true(page.locator('#bioCauseRow').is_visible() and page.locator('#bioDefectDemoGrp').is_visible() and page.locator('#btnBioGlassPlay').is_visible(),
+                "Expected dual-cause & Play Glasses controls in Bio defect mode")
+    page.locator('#btnCauseLens').click()
+    assert_true(page.evaluate("window.__v2.bioDefectCause") == "lens", "Expected bioDefectCause switch to 'lens'")
+    page.locator('#btnBioGlassPlay').click()
+    page.wait_for_function("window.__v2.FL < -1.5", timeout=8000)
+
+    # 3-tab PiP Pupil tab + Ishihara Deutan + Independent panel hide/restore
+    page.locator('#pipModeSeg button[data-pip="pupil"]').click()
+    assert_true(page.evaluate("window.__v2.pipMode") == "pupil" and "虹膜肌" in page.locator('#pipTitleTxt').inner_text(),
+                "Expected Pupil PiP tab active")
+    page.locator('#pipModeSeg button[data-pip="lens"]').click()
+    page.locator('#bioColorWrap summary').click()
+    page.locator('#btnBioCvdDeutan').click()
+    assert_true("綠" in page.locator('#bioCvdNote').inner_text() or "Deut" in page.locator('#bioCvdNote').inner_text(),
+                f"Expected Deutan note in Ishihara 74 card: {page.locator('#bioCvdNote').inner_text()}")
+    page.locator('#sidePanelClose').click()
+    assert_true(not page.evaluate("window.__v2.sidePanelOn") and page.locator('#btnShowSideFloat').is_visible(), "Expected #sidePanelClose to hide side panel & show restore pill")
+    page.locator('#btnShowSideFloat').click()
+    page.locator('#stage2dClose').click()
+    assert_true(not page.evaluate("window.__v2.stage2dOn") and page.locator('#btnShow2dFloat').is_visible(), "Expected #stage2dClose to hide 2D stage & show restore pill")
+    page.locator('#btnShow2dFloat').click()
+    assert_true(page.evaluate("window.__v2.sidePanelOn && window.__v2.stage2dOn"), "Expected panels restored cleanly")
 
     page.locator('#modeTabs button[data-mode="quiz"]').click()
     assert_true(page.locator('#labLayer').is_hidden() and page.locator('#btnLabels').is_hidden() and page.locator("#stage2d").is_hidden(), "Quiz hide checks failed")
@@ -444,6 +488,28 @@ with sync_playwright() as p:
     }""")
     assert_true(mob_fit["dockTop"] >= mob_fit["modeBot"] - 2 and mob_fit["cvH"] >= 90 and mob_fit["cvBot"] <= mob_fit["s2Bot"] + 2,
                 f"Expected 390x844 clean #dock clearance and unclipped #lens2dCanvas: {mob_fit}")
+
+    # URL regression checks: (1) 1180x820 bifocal PiP clearance; (2) ?mode=biology&eye=myopia consistent far-blur state
+    u_page.set_viewport_size({"width": 1180, "height": 820})
+    u_page.goto(f"{V2_HTTP}?mode=full&eye=presbyopia&pcase=bifocal&corr=1&view=iso&pipmode=view", wait_until="networkidle")
+    u_page.wait_for_function("window.__ready === true", timeout=15000)
+    u_page.wait_for_timeout(120)
+    bf_1180 = u_page.evaluate("window.__v2.getSpecDebug()")
+    assert_true(bf_1180["specVirtClearOfPip"], f"Expected 1180x820 bifocal specVirt clear of #lensPip: {bf_1180}")
+
+    u_page.set_viewport_size({"width": 1440, "height": 900})
+    u_page.goto(f"{V2_HTTP}?mode=biology&eye=myopia", wait_until="networkidle")
+    u_page.wait_for_function("window.__ready === true", timeout=15000)
+    u_page.wait_for_timeout(120)
+    bio_myo_init = u_page.evaluate("""() => ({
+      uInf: !Number.isFinite(window.__v2.state.m.u_mm),
+      def: window.__v2.state.m.defocus_mm,
+      focusPos: window.__v2.s2Geom?.focusPos,
+      blurOn: document.getElementById('btnBioDefBlur').classList.contains('on'),
+      clearOn: document.getElementById('btnBioDefClear').classList.contains('on')
+    })""")
+    assert_true(bio_myo_init["uInf"] and bio_myo_init["def"] < -0.5 and bio_myo_init["focusPos"] == "front" and bio_myo_init["blurOn"] and not bio_myo_init["clearOn"],
+                f"Expected consistent far-blur state on ?mode=biology&eye=myopia: {bio_myo_init}")
     u_page.close()
 
     file_page = ctx.new_page()
