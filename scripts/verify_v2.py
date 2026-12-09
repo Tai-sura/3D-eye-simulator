@@ -19,10 +19,18 @@ with sync_playwright() as p:
     page.goto(V2_HTTP, wait_until="networkidle")
     page.wait_for_function("window.__ready === true", timeout=20000)
 
-    # 1. Default Full Mode, zero duplicate IDs, 16 GLB parts, #s3ThinBadge, #accCapNote, zero sidePanel overflow
+    # 1. Default Full Mode (Simplified Landing: sidePanel & lensPip hidden, u=55mm, h0=14.5mm), then open panels for full audit
     assert_true(page.evaluate("window.__v2.mode") == "full", "Expected default mode to be full")
     assert_true(not page.locator("#stage2d").is_hidden(), "Docked #stage2d should be visible in Full Mode")
     assert_true(page.locator("#concaveStage").is_hidden(), "Dedicated #concaveStage should be hidden in Full Mode")
+    assert_true(page.locator("#sidePanel").is_hidden() and page.locator("#btnShowSideFloat").is_visible() and page.locator("#lensPip").is_hidden(),
+                "Expected simplified default landing: #sidePanel & #lensPip hidden, #btnShowSideFloat visible")
+    def_opt = page.evaluate("({ u: window.__v2.state.m.u_mm, h: window.__v2.objH, scaled: window.__v2.s2Geom?.isScaledU, reg2f: document.querySelector('#uRegimes button[data-reg=\"3f\"]')?.classList.contains('on') })")
+    assert_true(abs(def_opt["u"] - 55.0) < 0.2 and abs(def_opt["h"] - 14.5) < 0.1 and not def_opt["scaled"] and def_opt["reg2f"],
+                f"Expected default textbook object u=55.0 mm, h0=14.5 mm (>2f): {def_opt}")
+    page.locator("#btnShowSideFloat").click()
+    page.locator("#btnLensPip").click()
+    page.wait_for_timeout(80)
     assert_true(page.locator("#s3ThinBadge").is_visible() and "n=1" in page.locator("#s3ThinBadge").inner_text(),
                 f"Expected #s3ThinBadge visible with n=1 model note: {page.locator('#s3ThinBadge').inner_text()}")
     assert_true(page.locator("#accCapNote").is_visible() and "15 D" in page.locator("#accCapNote").inner_text(),
@@ -106,7 +114,9 @@ with sync_playwright() as p:
     assert_true((not page.evaluate("window.__v2.labelsOn")) and page.locator("#labLayer").is_hidden(),
                 "Expected second #btnLabels click to hide 3D labels")
 
-    # 1a. Initial near defocus consistency: u=250 mm, A=0 -> #physNote reflects defocus & compressed u label matches 250 mm
+    # 1a. Near defocus consistency: u=250 mm, A=0 -> #physNote reflects defocus & compressed u label matches 250 mm
+    page.evaluate("window.__v2.setObjectParams(250, 8)")
+    page.wait_for_timeout(60)
     near_def_g = page.evaluate("window.__v2.s2Geom")
     phys_note_def = page.locator("#physNote").inner_text()
     assert_true(near_def_g["isScaledU"] and "250" in near_def_g["objLabel"] and "示意" in near_def_g["objLabel"] and near_def_g["imgLabel"] == "f<v₂D<2f",
@@ -465,7 +475,7 @@ with sync_playwright() as p:
     page.locator('#langSeg button[data-lang="zh"]').click()
     page.locator('#modeTabs button[data-mode="full"]').click()
     page.locator('#btnReset').click()
-    assert_true(page.evaluate("window.__v2.eye === 'normal' && window.__v2.state.A === 0 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object'"), "Reset failed")
+    assert_true(page.evaluate("window.__v2.eye === 'normal' && window.__v2.state.A === 0 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object' && !window.__v2.sidePanelOn && !window.__v2.lensPipOn && Math.abs(window.__v2.state.m.u_mm - 55) < 0.2 && Math.abs(window.__v2.objH - 14.5) < 0.1"), "Reset failed")
 
     # ?u=36 query param & B2 iPad 1180x820 #stage2d scrollH <= clientH check
     u_page = ctx.new_page()
@@ -482,12 +492,14 @@ with sync_playwright() as p:
     mob_fit = u_page.evaluate("""() => {
       const m = document.getElementById('modeTabs').getBoundingClientRect();
       const d = document.getElementById('dock').getBoundingClientRect();
-      const s2 = document.getElementById('stage2d').getBoundingClientRect();
+      const s2El = document.getElementById('stage2d');
+      const s2 = s2El.getBoundingClientRect();
       const cv = document.getElementById('lens2dCanvas').getBoundingClientRect();
-      return { modeBot: m.bottom, dockTop: d.top, s2Bot: s2.bottom, cvBot: cv.bottom, cvH: cv.height };
+      const fltVis = getComputedStyle(document.getElementById('btnShowSideFloat')).display !== 'none';
+      return { modeBot: m.bottom, dockTop: d.top, dockLeft: d.left, s2Bot: s2.bottom, s2Sh: s2El.scrollHeight, s2Ch: s2El.clientHeight, cvBot: cv.bottom, cvH: cv.height, fltVis };
     }""")
-    assert_true(mob_fit["dockTop"] >= mob_fit["modeBot"] - 2 and mob_fit["cvH"] >= 90 and mob_fit["cvBot"] <= mob_fit["s2Bot"] + 2,
-                f"Expected 390x844 clean #dock clearance and unclipped #lens2dCanvas: {mob_fit}")
+    assert_true(mob_fit["dockTop"] >= mob_fit["modeBot"] - 2 and mob_fit["dockLeft"] <= 12 and (not mob_fit["fltVis"]) and mob_fit["cvH"] >= 90 and mob_fit["cvBot"] <= mob_fit["s2Bot"] + 2 and mob_fit["s2Sh"] <= mob_fit["s2Ch"] + 2,
+                f"Expected 390x844 clean #dock alignment, hidden float btn, & unclipped #stage2d/#lens2dCanvas: {mob_fit}")
 
     # URL regression checks: (1) 1180x820 bifocal PiP clearance; (2) ?mode=biology&eye=myopia consistent far-blur state
     u_page.set_viewport_size({"width": 1180, "height": 820})

@@ -376,8 +376,10 @@
     #titlePill h1{font-size:12.5px}
     #modeTabs{order:3;width:100%;justify-content:center}
     #modeTabs button{flex:1;padding:5px 2px;font-size:10.5px}
-    #dock{top:86px;bottom:auto;left:10px;right:10px;transform:none;justify-content:center;flex-wrap:nowrap;overflow-x:auto}
+    #dock,body.side-hidden #dock{top:86px;bottom:auto;left:10px;right:10px;transform:none;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:3px;transition:none}
+    #dock button{padding:4px 7px;font-size:10px;flex:0 0 auto}
     body.theater #dock{left:10px;top:auto;bottom:12px}
+    #btnShowSideFloat{display:none!important}
     #sidePanel{left:10px;right:10px;top:auto;bottom:6px;width:auto;max-height:38vh;z-index:5}
     body.stage2d-open #sidePanel{max-height:22vh}
     body.concave-mode #sidePanel{max-height:36vh}
@@ -385,6 +387,7 @@
     #examBanner{display:none}
     #lensPip{top:126px;left:10px;width:214px}
     #stage2d{left:10px;right:10px;top:auto;bottom:calc(22vh + 10px);height:auto;max-height:38vh;padding:5px 8px;gap:3px;z-index:6}
+    body.side-hidden #stage2d{bottom:8px;max-height:48vh}
     #s2SplitBar{display:none}
     #concaveStage{top:86px;left:10px;right:10px;bottom:auto;max-height:calc(64vh - 88px);padding:6px 8px;gap:4px}
     #stage2d .dragTip,#concaveStage .dragTip{display:none}
@@ -395,7 +398,7 @@
     #stage2d .checksRow,#concaveStage .checksRow{gap:3px 6px;font-size:9.5px}
     #stage2d .d2Head{gap:3px 4px}
     #stage2d .miniSeg button,#stage2d .pillBtn{padding:2px 5px;font-size:9.5px}
-    .thinBadge{top:auto;bottom:6px;right:6px;font-size:8px;padding:1px 5px;max-width:76%}
+    .thinBadge{display:none}
     .d2Grid{flex:none;height:112px;min-height:98px}
     .ccvGrid .d2CanvasCard{height:210px}
     #inspectCard{top:128px;left:10px;width:calc(100vw - 20px);z-index:6}
@@ -822,7 +825,7 @@
   const $ = (id) => document.getElementById(id);
 
   /* ---------------- Optical Model Constants (n' = 1.336, apex = +12.5 mm) ---------------- */
-  const OPT = { nPrime: 1.336, axial: 0.024, uObj: 0.250, pupil: 0.004, pupilP: 0.00315, apex: 12.5 };
+  const OPT = { nPrime: 1.336, axial: 0.024, uObj: 0.055, pupil: 0.004, pupilP: 0.00315, apex: 12.5 };
   const A_MAX = 15, LENS_D = 0.012;
   const P0 = OPT.nPrime / OPT.axial;
   const EYE_DEFS = {
@@ -840,9 +843,9 @@
   let presbyCase = 'only';      // 'only' | 'bifocal'
   let bifocalOn = false;
   let s2ViewMode = 'lens';      // 'lens' | 'corr'
-  let curU = 'near';            // 'near' | 'far' | 'custom'
-  let uMm = 250;
-  let objH = 8.0;
+  let curU = 'custom';          // 'near' | 'far' | 'custom'
+  let uMm = 55.0;
+  let objH = 14.5;
   let pupilMm = 4.0;
   let lightPreset = 'normal';   // 'bright' | 'normal' | 'dim'
   let FL = 0;
@@ -858,7 +861,7 @@
   let cutawayMode = 'auto';     // 'auto' | 'cutaway' | 'intact'
   let bioCvdMode = 'normal';    // 'normal' | 'protanopia' | 'deuteranopia'
   let irisMusclesOn = true;     // Highlight circular & radial iris muscles in 3D
-  let labelsOn = false, theaterOn = false, sidePanelOn = true, stage2dOn = true, lensPipOn = window.innerWidth > 900, pipMode = 'lens', pipOrient = 'brain';
+  let labelsOn = false, theaterOn = false, sidePanelOn = false, stage2dOn = true, lensPipOn = false, pipMode = 'lens', pipOrient = 'brain';
   let customPanelW = null, customPipW = null, customPipPos = null, customS2Right = null;
   let s2Geom = null, s2Zoom = 1.0, ccvZoom = 1.0, s2SplitFrac = 0.44;
   const isStage2dOpen = () => !theaterOn && stage2dOn && (curMode === 'full' || curMode === 'physics' || curMode === 'biology');
@@ -5649,26 +5652,30 @@
     } else if (mode === 'physics') {
       setModeCore('physics', { view: 'side' });
     } else if (mode === 'concave') {
+      sidePanelOn = true;
       setModeCore('concave');
     } else if (mode === 'biology') {
-      autoAcc = false; stage2dOn = true; s2ViewMode = 'corr'; rayDisplayMode = 'beam'; presbyCase = 'only'; bifocalOn = false;
+      sidePanelOn = true; autoAcc = false; stage2dOn = true; s2ViewMode = 'corr'; rayDisplayMode = 'beam'; presbyCase = 'only'; bifocalOn = false;
       setModeCore('biology', { view: 'iso', eye: 'normal', curU: 'far', A: 0, FL: 0 });
     } else {
-      autoAcc = false;
+      sidePanelOn = true; autoAcc = false;
       setModeCore('quiz', { view: 'iso', eye: 'normal', A: 0, FL: 0 });
       qIdx = 0; qScore = 0; loadQuizQuestion();
     }
   }
   function resetAll() {
     tween.active = false; quizHighlight = null; inspectOrganId = null; closeInspectCard(); closeLabCard();
-    curEye = 'normal'; bioDefectCause = 'eyeball'; presbyCase = 'only'; bifocalOn = false; s2ViewMode = curMode === 'biology' ? 'corr' : 'lens';
-    curU = 'near'; uMm = 250; OPT.uObj = 0.250; objH = 8.0; pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
-    FL = 0; autoAcc = false; accAnim.active = false; stopGlassAnim(); accSpeed = 1.0; rayDisplayMode = 'object';
+    const isBio = curMode === 'biology', needPanel = isBio || curMode === 'quiz' || curMode === 'concave';
+    curEye = 'normal'; bioDefectCause = 'eyeball'; presbyCase = 'only'; bifocalOn = false; s2ViewMode = isBio ? 'corr' : 'lens';
+    if (isBio) { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; objH = 8.0; rayDisplayMode = 'beam'; }
+    else { curU = 'custom'; uMm = 55.0; OPT.uObj = 0.055; objH = 14.5; rayDisplayMode = 'object'; }
+    pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
+    FL = 0; autoAcc = false; accAnim.active = false; stopGlassAnim(); accSpeed = 1.0;
     ccvU = 36; ccvIsInf = false; ccvF = 18; ccvHo = 10; ccvFlags.r1 = ccvFlags.r2 = ccvFlags.r3 = ccvFlags.bundle = true;
     bioCvdMode = 'normal'; cutawayMode = 'auto'; qType = 'click3d';
     rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true; state.A = 0;
-    theaterOn = false; sidePanelOn = true; stage2dOn = true; customPanelW = null; customPipW = null; customPipPos = null; customS2Right = null;
-    lensPipOn = window.innerWidth > 900; pipMode = 'lens'; pipOrient = 'brain'; s2Zoom = 1.0; ccvZoom = 1.0; s2SplitFrac = 0.44;
+    theaterOn = false; sidePanelOn = needPanel; stage2dOn = true; customPanelW = null; customPipW = null; customPipPos = null; customS2Right = null;
+    lensPipOn = false; pipMode = 'lens'; pipOrient = 'brain'; s2Zoom = 1.0; ccvZoom = 1.0; s2SplitFrac = 0.44;
     applyPanelSizes(false);
     applyStage2dHeight(false);
     buildEyeGeom(); syncPupilGeometry();
@@ -6276,6 +6283,7 @@
   const qs = new URLSearchParams(location.search);
   if (qs.has('lang') && I18N[qs.get('lang')]) lang = qs.get('lang');
   if (qs.has('mode') && ['full', 'physics', 'concave', 'biology', 'quiz'].includes(qs.get('mode'))) curMode = qs.get('mode');
+  if (curMode === 'biology' || curMode === 'concave' || curMode === 'quiz') sidePanelOn = true;
   if (qs.has('eye') && EYE_DEFS[qs.get('eye')]) curEye = qs.get('eye');
   if (qs.has('pcase') && (qs.get('pcase') === 'only' || qs.get('pcase') === 'bifocal')) presbyCase = qs.get('pcase');
   if (curMode === 'biology') {
@@ -6309,6 +6317,7 @@
     pupilMm = lightPreset === 'bright' ? 2.2 : (lightPreset === 'dim' ? 6.5 : 4.0); OPT.pupil = pupilMm / 1000;
   }
   if (qs.get('corr') === '1') {
+    if (!qs.has('panel') && !qs.has('side')) sidePanelOn = true;
     if (curEye === 'presbyopia' && presbyCase === 'bifocal') { bifocalOn = true; FL = activeSpecPower(); state.A = curU === 'far' ? 0 : aMax(); rayDisplayMode = 'beam'; s2ViewMode = 'corr'; }
     else if (curEye === 'presbyopia' || curEye === 'hyperopia') { curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = curEye === 'presbyopia' ? aMax() : 4.0; FL = nearCorneaRx(0.250, state.A); rayDisplayMode = 'beam'; s2ViewMode = 'corr'; }
     else { FL = Math.max(-10, Math.min(10, +autoFixValue().toFixed(2))); if (curEye === 'myopia') { rayDisplayMode = 'beam'; s2ViewMode = 'corr'; } }
@@ -6317,9 +6326,13 @@
   if (qs.has('raymode') && (qs.get('raymode') === 'beam' || qs.get('raymode') === 'object')) rayDisplayMode = qs.get('raymode');
   if (qs.get('color') === '1') { const w = $('bioColorWrap'); if (w) w.open = true; }
   if (qs.get('labels') === '1' && curMode !== 'quiz' && curMode !== 'concave') labelsOn = true;
+  if (qs.get('pipmode') === 'view' || qs.get('pipmode') === 'lens' || qs.get('pipmode') === 'pupil') {
+    pipMode = qs.get('pipmode');
+    if (!qs.has('pip')) lensPipOn = true;
+  }
   if (qs.get('pip') === '1') lensPipOn = true; else if (qs.get('pip') === '0') lensPipOn = false;
-  if (qs.get('pipmode') === 'view' || qs.get('pipmode') === 'lens' || qs.get('pipmode') === 'pupil') pipMode = qs.get('pipmode');
   if (qs.get('piporient') === 'retina' || qs.get('piporient') === 'brain') pipOrient = qs.get('piporient');
+  if (qs.get('panel') === '1' || qs.get('side') === '1') sidePanelOn = true; else if (qs.get('panel') === '0' || qs.get('side') === '0') sidePanelOn = false;
   if (qs.get('theater') === '1') theaterOn = true;
 
   const initView = (qs.has('view') && VIEWS[qs.get('view')]) ? qs.get('view') : ((curMode === 'full' || curMode === 'physics') ? 'side' : 'iso');
