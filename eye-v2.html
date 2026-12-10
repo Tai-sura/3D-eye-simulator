@@ -565,8 +565,8 @@
     <div class="cardTitle"><span data-i18n="ccvMetricsCard"></span><span id="ccvBadge">f = −18.0 mm</span></div>
     <div class="metricsGrid">
       <div class="mTile"><div class="k" data-i18n="kU"></div><div class="v" id="cmU">36 mm</div></div>
-      <div class="mTile"><div class="k" data-i18n="kV"></div><div class="v" id="cmV">−12.0 mm</div></div>
-      <div class="mTile"><div class="k" data-i18n="kF"></div><div class="v" id="cmF">−18.0 mm</div></div>
+      <div class="mTile"><div class="k" data-i18n="kVCcv"></div><div class="v" id="cmV">−12.0 mm</div></div>
+      <div class="mTile"><div class="k" data-i18n="kFCcv"></div><div class="v" id="cmF">−18.0 mm</div></div>
       <div class="mTile"><div class="k" data-i18n="kP"></div><div class="v" id="cmP">−55.56 D</div></div>
       <div class="mTile"><div class="k" data-i18n="kMag"></div><div class="v" id="cmMag">0.33×</div></div>
       <div class="mTile"><div class="k" data-i18n="kNat"></div><div class="v"><i class="natDot virt"></i><span id="cmNat"></span></div></div>
@@ -831,7 +831,7 @@
   const $ = (id) => document.getElementById(id);
 
   /* ---------------- Optical Model Constants (n' = 1.336, apex = +12.5 mm) ---------------- */
-  const OPT = { nPrime: 1.336, axial: 0.024, uObj: 0.080, pupil: 0.004, pupilP: 0.00315, apex: 12.5 };
+  const OPT = { nPrime: 1.336, axial: 0.024, uObj: Infinity, pupil: 0.004, pupilP: 0.00315, apex: 12.5 };
   const A_MAX = 15, LENS_D = 0.012;
   const P0 = OPT.nPrime / OPT.axial;
   const EYE_DEFS = {
@@ -850,8 +850,8 @@
   let bifocalOn = false;
   let s2ViewMode = 'lens';      // 'lens' | 'corr'
   let corrObjStyle = 'point';   // 'point' | 'arrow' (Correction 2D object style: textbook Point O vs Arrow)
-  let curU = 'custom';          // 'near' | 'far' | 'custom'
-  let uMm = 80.0;
+  let curU = 'far';             // 'near' | 'far' | 'custom'
+  let uMm = Infinity;
   let objH = 14.5;
   let pupilMm = 4.0;
   let lightPreset = 'normal';   // 'bright' | 'normal' | 'dim'
@@ -916,8 +916,8 @@
       enD: 'Exam key: Performs about two-thirds of the eye’s refraction (~+43 D of ~+60 D; largest refractive-index jump).',
       zhSBio: '位於眼球最前端的透明弧形構造（鞏膜前端的透明部分），不含血管但含豐富神經末梢。',
       enSBio: 'Transparent curved front window of the eye (anterior continuation of the sclera); lacks blood vessels.',
-      zhDBio: '考點：容許光線進入並負責主要折射（與房水、晶狀體及玻璃狀液共同將光線聚焦於視網膜），但不能改變厚薄；角膜曲率不均會導致散光。',
-      enDBio: 'Exam key: Lets light enter and performs most of the eye’s refraction (along with aqueous humour, lens & vitreous humour); cannot change thickness. Uneven curvature causes astigmatism.'
+      zhDBio: '考點：容許光線進入並負責主要折射（與房水、晶狀體及玻璃狀液共同將光線聚焦於視網膜），但不能改變厚薄。',
+      enDBio: 'Exam key: Lets light enter and performs most of the eye’s refraction (along with aqueous humour, lens & vitreous humour); cannot change thickness.'
     },
     iris: {
       zhN: '虹膜 (Iris)', enN: 'Iris', badgeZh: '生物 · 瞳孔反射', badgeEn: 'Bio · Pupil Reflex',
@@ -976,8 +976,8 @@
       enD: 'Exam key: Changes curvature/thickness to fine-tune refraction for near vs far focusing (note: 3D bulge is exaggerated for clarity; real lens thickens ~20–25%).',
       zhSBio: '透明、富彈性的雙凸構造，由懸韌帶連接於睫狀體。',
       enSBio: 'Transparent, elastic biconvex structure held by suspensory ligaments attached to the ciliary body.',
-      zhDBio: '考點：眼球內唯一能改變厚薄／曲率的折射構造——看近變厚更凸（折射較多）、看遠變薄較扁平（折射較少），即「越厚越近，越薄越遠」。隨年齡彈性減弱致老花／遠視；混濁則成白內障；曲率不均致散光。',
-      enDBio: 'Exam key: The ONLY refracting structure in the eye that can change thickness/curvature — thicker & more convex for near objects (refracts more), thinner & less convex for distant objects (refracts less). Loss of elasticity with age causes old sight / long-sightedness; clouding causes cataract; uneven curvature causes astigmatism.'
+      zhDBio: '考點：眼球內唯一能改變厚薄／曲率的折射構造——看近變厚更凸（折射較多）、看遠變薄較扁平（折射較少），即「越厚越近，越薄越遠」。隨年齡彈性減弱會導致老花（成因與遠視不同）。',
+      enDBio: 'Exam key: The ONLY refracting structure in the eye that can change thickness/curvature — thicker & more convex for near objects (refracts more), thinner & less convex for distant objects (refracts less). Loss of elasticity with age causes old sight / presbyopia (distinct in cause from long-sightedness).'
     },
     ciliary: {
       zhN: '睫狀體 (Ciliary body)', enN: 'Ciliary Body', badgeZh: '生物 · 調節與房水', badgeEn: 'Bio · Accomm. & Aqueous',
@@ -1115,10 +1115,10 @@
         : `近視原因：(1) 眼球過長 或 (2) 晶狀體過厚（先天或長期近距離閱讀）。目前示範【${cause === 'lens' ? '晶狀體過厚' : '眼球過長'}】：遠物平行光聚焦於視網膜前方，看遠模糊。`,
       bioNoteHyper: (hasL, cause) => hasL
         ? '已配戴凸透鏡（會聚透鏡）：先把來自近物的發散光線會聚再進入眼球，令焦點前移回視網膜上形成清晰影像。'
-        : `遠視原因：(1) 眼球過短 或 (2) 晶狀體過薄（先天或年老失去彈性，調節時無法變得足夠厚凸）。目前示範【${cause === 'lens' ? '晶狀體過薄' : '眼球過短'}】：近物發散光聚焦於視網膜後方（視網膜後以虛線延長），看近模糊。`,
+        : `遠視原因：(1) 眼球過短 或 (2) 晶狀體過薄／屈光力不足（與年齡無關，不同於老花）。目前示範【${cause === 'lens' ? '晶狀體過薄' : '眼球過短'}】：近物發散光聚焦於視網膜後方（視網膜後以虛線延長），看近模糊。`,
       bioNotePresby: (hasL) => hasL
         ? '已配戴凸透鏡（會聚透鏡）：協助會聚近物發散光線，令焦點前移回視網膜上清晰成像。'
-        : '老花（年老遠視）：隨年齡增長晶狀體失去彈性，看近時無法變得足夠更凸較厚，近物光線聚焦在視網膜後方，看近模糊。',
+        : '老花（並非遠視）：隨年齡增長晶狀體失去彈性、調節力下降，看近時無法變得足夠更凸較厚，近物光線聚焦在視網膜後方，看近模糊。',
       specPowerLbl: '鏡片度數',
       physNoteNorm: (m, isFar, sharp) => {
         if (isFar && sharp) return 'L = 24.0 mm；遠物平行光剛好會聚於視網膜清晰成像。';
@@ -1181,7 +1181,7 @@
       ccvFLbl: '焦距 f', ccvMetricsCard: '凹透鏡光學數據', ccvDseCard: 'DSE 考點與近視眼鏡連結',
       ccvDseBody: '人眼角膜＋晶狀體本身為凸透鏡匯聚系統，不含凹透鏡；單獨凹透鏡對有限遠實物成正立、縮小、同側虛像（|v| < |f|），對遠物平行光（u = ∞）則於焦點 F 成虛點像（|v| = |f|，統稱 |v| ≤ |f|）。近視矯正時凹透鏡先把平行光略微發散，使像後移回視網膜。',
       jumpMyopiaFix: '👓 前往 3D 眼球：凹透鏡矯正近視 →',
-      kU: '物距 u', kV: '3D 眼像距 v', kF: '焦距 f / f′', kP: '屈光度 P (D)', kMag: '放大率 m', kNat: '像的性質',
+      kU: '物距 u', kV: '3D 眼像距 v', kVCcv: '像距 v', kF: '焦距 f / f′', kFCcv: '焦距 f', kP: '屈光度 P (D)', kMag: '放大率 m', kNat: '像的性質',
       viewsTitle: '3D 觀察視角', vSideOpt: '側面光路', vIso: '立體', vLens: '晶狀體', vFront: '正面',
       vIsoAnat: '立體解剖', vFrontPupil: '正面（瞳孔）', vSide: '側面剖視',
       bioAccCard: '1. 視覺調節', bioNearBtn: '📖 看近 (25 cm)', bioFarBtn: '🏔️ 看遠 (∞)',
@@ -1274,10 +1274,10 @@
         : `Short-sightedness causes: (1) eyeball too long OR (2) lens too thick (inborn or prolonged close reading). Showing [${cause === 'lens' ? 'Lens too thick' : 'Eyeball too long'}]: distant parallel rays focus in front of the retina (blurred distant vision).`,
       bioNoteHyper: (hasL, cause) => hasL
         ? 'Convex (converging) lens worn: converges diverging rays from near objects before entering the eye so light focuses forward onto the retina.'
-        : `Long-sightedness causes: (1) eyeball too short OR (2) lens too thin (inborn or loss of lens elasticity with age). Showing [${cause === 'lens' ? 'Lens too thin' : 'Eyeball too short'}]: near diverging rays focus behind the retina (dotted lines behind retina; blurred near vision).`,
+        : `Long-sightedness causes: (1) eyeball too short OR (2) lens too thin / weak refractive power (structural, distinct from age-related old sight). Showing [${cause === 'lens' ? 'Lens too thin' : 'Eyeball too short'}]: near diverging rays focus behind the retina (dotted lines behind retina; blurred near vision).`,
       bioNotePresby: (hasL) => hasL
         ? 'Convex (converging) lens worn: helps converge diverging rays from near objects so they focus sharply on the retina.'
-        : 'Old sight (long-sightedness due to old age): loss of elasticity of the lens prevents it from becoming thick/convex enough for near objects; light focuses behind the retina.',
+        : 'Old sight / Presbyopia (distinct from long-sightedness): loss of lens elasticity with age reduces accommodation so the lens cannot thicken enough for near objects; light focuses behind the retina.',
       specPowerLbl: 'Lens Power',
       physNoteNorm: (m, isFar, sharp) => {
         if (isFar && sharp) return 'L = 24.0 mm; distant parallel light focuses sharply on the retina.';
@@ -1340,7 +1340,7 @@
       ccvFLbl: 'Focal f', ccvMetricsCard: 'Concave Lens Metrics', ccvDseCard: 'HKDSE Exam Link & Short-sightedness',
       ccvDseBody: 'The human eye is a converging convex system (no concave eyeball mode). A concave lens forms an erect, diminished virtual image on the same side for finite real objects (|v| < |f|), and a virtual point image at F for distant light (u = ∞, |v| = |f|; overall |v| ≤ |f|). In short-sightedness glasses, it diverges light slightly before entering the eye.',
       jumpMyopiaFix: '👓 Go to 3D Eye: Concave Lens for Short-sightedness →',
-      kU: 'Object u', kV: 'Eye Image v', kF: 'Focal f / f′', kP: 'Power P (D)', kMag: 'Mag m', kNat: 'Nature',
+      kU: 'Object u', kV: 'Eye Image v', kVCcv: 'Image v', kF: 'Focal f / f′', kFCcv: 'Focal f', kP: 'Power P (D)', kMag: 'Mag m', kNat: 'Nature',
       viewsTitle: '3D Viewpoints', vSideOpt: 'Side', vIso: '3D Iso', vLens: 'Lens', vFront: 'Front',
       vIsoAnat: '3D Anatomy', vFrontPupil: 'Front (Pupil)', vSide: 'Side Cut',
       bioAccCard: '1. Accommodation', bioNearBtn: '📖 Near 25cm', bioFarBtn: '🏔️ Far ∞',
@@ -1895,12 +1895,12 @@
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
       g.setIndex(idx); g.computeVertexNormals(); return g;
     };
-    const cvx = new T.Mesh(buildPlate(true), new T.MeshStandardMaterial({ color: 0x8fd0ff, roughness: 0.05, clearcoat: 1.0, transparent: true, opacity: 0.36, side: T.DoubleSide, depthWrite: false }));
-    const ccv = new T.Mesh(buildPlate(false), new T.MeshStandardMaterial({ color: 0xc2afff, roughness: 0.05, clearcoat: 1.0, transparent: true, opacity: 0.36, side: T.DoubleSide, depthWrite: false }));
+    const cvx = new T.Mesh(buildPlate(true), new T.MeshPhysicalMaterial({ color: 0x8fd0ff, roughness: 0.05, clearcoat: 1.0, transparent: true, opacity: 0.36, side: T.DoubleSide, depthWrite: false }));
+    const ccv = new T.Mesh(buildPlate(false), new T.MeshPhysicalMaterial({ color: 0xc2afff, roughness: 0.05, clearcoat: 1.0, transparent: true, opacity: 0.36, side: T.DoubleSide, depthWrite: false }));
     const bifocal = new T.Group();
     const seamY = -0.35;
-    const bfTopMat = new T.MeshStandardMaterial({ color: 0xc2afff, emissive: 0x7c5cff, emissiveIntensity: 0.08, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.38, side: T.DoubleSide, depthWrite: false });
-    const bfBotMat = new T.MeshStandardMaterial({ color: 0x78dcff, emissive: 0x38bdf8, emissiveIntensity: 0.08, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.42, side: T.DoubleSide, depthWrite: false });
+    const bfTopMat = new T.MeshPhysicalMaterial({ color: 0xc2afff, emissive: 0x7c5cff, emissiveIntensity: 0.08, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.38, side: T.DoubleSide, depthWrite: false });
+    const bfBotMat = new T.MeshPhysicalMaterial({ color: 0x78dcff, emissive: 0x38bdf8, emissiveIntensity: 0.08, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.42, side: T.DoubleSide, depthWrite: false });
     const bfTop = new T.Mesh(buildSlicedLens(seamY, rad, false), bfTopMat);
     const bfBot = new T.Mesh(buildSlicedLens(-rad, seamY, true), bfBotMat);
     const seamHalfX = Math.sqrt(rad * rad - seamY * seamY);
@@ -2642,7 +2642,7 @@
       const cGeo = new T.BufferGeometry();
       cGeo.setAttribute('position', new T.Float32BufferAttribute(cPos, 3));
       cGeo.setIndex(cIdx); cGeo.computeVertexNormals();
-      const mesh = tagAnatMesh(new T.Mesh(cGeo, new T.MeshStandardMaterial({
+      const mesh = tagAnatMesh(new T.Mesh(cGeo, new T.MeshPhysicalMaterial({
         color: 0xffd9de, emissive: 0x5c2430, emissiveIntensity: 0.08, roughness: 0.10, clearcoat: 1.0,
         transparent: true, opacity: 0.20, side: T.DoubleSide, depthWrite: false,
       })), 'conjunctiva');
@@ -2708,8 +2708,8 @@
       }
       return tagAnatMesh(tube, 'retina');
     };
-    const artMat = new T.MeshStandardMaterial({ color: 0xd92626, roughness: 0.30, clearcoat: 0.4 });
-    const veinMat = new T.MeshStandardMaterial({ color: 0x6b1433, roughness: 0.32, clearcoat: 0.35 });
+    const artMat = new T.MeshStandardMaterial({ color: 0xd92626, roughness: 0.30 });
+    const veinMat = new T.MeshStandardMaterial({ color: 0x6b1433, roughness: 0.32 });
     // Arterioles (brighter red, narrower) — radiating across nasal cutaway hemisphere & arching toward superior/inferior retina
     const artPaths = [
       [discPt, glbGlobePt(2.74, 2.38, 0.165), glbGlobePt(2.40, 2.02, 0.165), glbGlobePt(1.96, 1.80, 0.165), glbGlobePt(1.52, 1.66, 0.165)],
@@ -2887,12 +2887,12 @@
             if ('transmission' in m) m.transmission = 0;
             for (const tk of ['map', 'normalMap', 'roughnessMap']) if (m[tk]) { m[tk].anisotropy = maxAniso; m[tk].needsUpdate = true; }
             if (child.name === 'Cornea_Intact') {
-              m.transparent = true; m.opacity = 0.14; m.color.set(0xeef8ff); m.roughness = 0.02; m.clearcoat = 1.0; m.envMapIntensity = 2.0; m.depthWrite = false; m.side = T.FrontSide;
+              m.transparent = true; m.opacity = 0.14; m.color.set(0xeef8ff); m.roughness = 0.02; if ('clearcoat' in m) m.clearcoat = 1.0; m.envMapIntensity = 2.0; m.depthWrite = false; m.side = T.FrontSide;
             } else if (child.name === 'Cornea_Cutaway') {
-              m.transparent = true; m.opacity = 0.26; m.color.set(0xdcf0ff); m.roughness = 0.04; m.clearcoat = 1.0; m.envMapIntensity = 1.6; m.depthWrite = false; m.side = T.DoubleSide;
+              m.transparent = true; m.opacity = 0.26; m.color.set(0xdcf0ff); m.roughness = 0.04; if ('clearcoat' in m) m.clearcoat = 1.0; m.envMapIntensity = 1.6; m.depthWrite = false; m.side = T.DoubleSide;
             } else if (child.name === 'Lens') {
               glbLensObj = child; glbLensMat = m;
-              m.transparent = true; m.opacity = 0.46; m.color.set(0xb8e6ff); m.roughness = 0.06; m.clearcoat = 1.0; m.envMapIntensity = 2.0; m.depthWrite = false; m.side = T.DoubleSide;
+              m.transparent = true; m.opacity = 0.46; m.color.set(0xb8e6ff); m.roughness = 0.06; if ('clearcoat' in m) m.clearcoat = 1.0; m.envMapIntensity = 2.0; m.depthWrite = false; m.side = T.DoubleSide;
             } else if (child.name === 'Zonules') {
               m.transparent = true; m.opacity = 0.78; m.color.set(0xe0e8f2); m.roughness = 0.25; m.depthWrite = true; m.envMapIntensity = 0.95;
             } else if (child.name === 'Fovea_Macula') {
@@ -3311,6 +3311,7 @@
     imgDot.visible = showRayAll && !m.isParallel && Number.isFinite(m.zImg) && m.zImg >= -68 && m.zImg <= 72;
     defocusLine.visible = showRayAll && (showPhys || curMode === 'biology') && !m.isParallel && Number.isFinite(m.zImg) && Math.abs(m.zImg - (OPT.apex - eyeL())) > 0.05 && m.zImg >= -68 && m.zImg <= 72;
     syncRayDepthTest(camera.position.x < -6);
+    if (front) optLabLayer.hidden = true;
     if (cutawayMode === 'auto' && changed) updateDock();
   }
   function showRulesInMode() { return isPhysicsActive(); }
@@ -3422,7 +3423,7 @@
     target.set(0, f.ty, cam.tz + sp.tzAdd);
     const d = cam.dist * f.scale * sp.dMul, { az, el } = cam;
     camera.position.set(target.x + d * Math.cos(el) * Math.sin(az), target.y + d * Math.sin(el), target.z + d * Math.cos(el) * Math.cos(az));
-    camera.lookAt(target); applyViewLook(false);
+    camera.lookAt(target); camera.updateMatrixWorld(true); applyViewLook(false);
   }
   function setView(name, animate) {
     const v = VIEWS[name] || VIEWS.iso;
@@ -4281,8 +4282,8 @@
         : `<b>Correction</b>: Convex lens (${flLbl}) forms virtual image of 25 cm object at <b>uncorrected near point (${dp.nearPtCm} cm)</b> → sharp on retina.`;
     } else {
       $('s3LiveLine').innerHTML = lang === 'zh'
-        ? `<b>2D 薄透鏡(n=1)</b>：${regLbl}（口訣示意：${natTxt}，m=${magTxt}）· u=${m.uTxt}, v₂D=${v2dTxt} ｜ <b>3D 眼(n′=1.336)</b>：v眼=${vEyeTxt}（${eyeFocusTag}）`
-        : `<b>2D Thin Lens (n=1)</b>: ${regLbl} (Rule: ${natTxt}, m=${magTxt}) · u=${m.uTxt}, v₂D=${v2dTxt} ｜ <b>3D Eye (n′=1.336)</b>: v_eye=${vEyeTxt} (${eyeFocusTag})`;
+        ? `<b>2D 空氣薄透鏡(n=1)</b>：${regLbl}（口訣示意：${natTxt}，m=${magTxt}）· u=${m.uTxt}, v₂D=${v2dTxt} ｜ <b>3D 眼玻璃體(n′=1.336)</b>：v眼=${vEyeTxt}（${eyeFocusTag}；介質不同故像距異）`
+        : `<b>2D Air Thin Lens (n=1)</b>: ${regLbl} (Rule: ${natTxt}, m=${magTxt}) · u=${m.uTxt}, v₂D=${v2dTxt} ｜ <b>3D Eye Vitreous (n′=1.336)</b>: v_eye=${vEyeTxt} (${eyeFocusTag}; different n′)`;
     }
     $('s3Tbody').innerHTML = t.s3Rows.map((r) => `<tr data-lens="${r.lens}" data-up="${r.uPreset}" class="${r.key === activeKey ? 'on' : ''}"><td>${r.u}</td><td>${r.v}</td><td>${r.size}</td><td>${r.nat}</td><td>${r.app}</td></tr>`).join('');
     if (!isStage2dOpen()) return;
@@ -5276,8 +5277,12 @@
           : `<b>HKDSE Bio (Long-sightedness):</b> Caused by <b>eyeball too short</b> or <b>lens too thin</b>; near diverging rays focus <b>behind retina</b> (dotted lines behind retina). ${fOn ? 'Convex (converging) lens converges light so focus moves onto retina.' : 'Corrected by wearing a convex (converging) lens.'}`;
       } else if (curEye === 'presbyopia') {
         html = lang === 'zh'
-          ? `<b>DSE 生物（老花／年老遠視）：</b>隨年齡增長晶狀體失去彈性，看近無法變厚令焦點落在<b>視網膜後方</b>；${fOn ? '配戴凸透鏡（會聚透鏡）協助會聚光線至視網膜上。' : '看近須配戴凸透鏡矯正。'}`
-          : `<b>HKDSE Bio (Old sight):</b> Loss of lens elasticity with age prevents lens thickening, so near light focuses <b>behind retina</b>. ${fOn ? 'Convex (converging) lens converges rays onto retina.' : 'Wear convex spectacles for near vision.'}`;
+          ? `<b>DSE 生物（老花，非遠視）：</b>隨年齡增長晶狀體失去彈性（成因與遠視不同），看近無法變厚令焦點落在<b>視網膜後方</b>；${fOn ? '配戴凸透鏡（會聚透鏡）協助會聚光線至視網膜上。' : '看近須配戴凸透鏡矯正。'}`
+          : `<b>HKDSE Bio (Old sight, distinct from long-sightedness):</b> Loss of lens elasticity with age prevents lens thickening, so near light focuses <b>behind retina</b>. ${fOn ? 'Convex (converging) lens converges rays onto retina.' : 'Wear convex spectacles for near vision.'}`;
+      } else if (curU !== 'far' && !near) {
+        html = lang === 'zh'
+          ? `<b>DSE 生物（未調節看近物）：</b>睫狀肌未收縮、晶狀體仍較扁平較薄，折射不足令近物發散光聚焦於<b>視網膜後方（模糊）</b>；須收縮睫狀肌令晶狀體變厚才能看清；瞳孔「${pupilState}」。`
+          : `<b>HKDSE Biology (Unaccommodated Near):</b> Ciliary muscles not contracted &amp; lens remains thin/less convex → insufficient refraction so near diverging rays focus <b>behind retina (blurred)</b>; ciliary muscles must contract to thicken lens; pupil ${pupilState}.`;
       } else {
         html = lang === 'zh'
           ? `<b>DSE 生物必背（越厚越近，越薄越遠）：</b>${near ? '看近物：睫狀肌收縮 → 懸韌帶張力減少（鬆弛）→ 晶狀體更凸較厚 → 折射光線較多' : '看遠物：睫狀肌舒張 → 懸韌帶拉緊 → 晶狀體較扁平較薄 → 折射光線較少'}；瞳孔「${pupilState}」。`
@@ -5775,8 +5780,15 @@
     paint(); updateCameraOffset(); if (labelsOn && curMode !== 'concave') layoutLabels();
   }
   function switchMode(mode) {
+    const leavingIsolated = (curMode === 'biology' || curMode === 'quiz') && mode !== 'biology' && mode !== 'quiz';
     quizHighlight = null; tween.active = false; stopGlassAnim();
     if (mode !== 'biology') bioDefectCause = 'eyeball';
+    if (leavingIsolated) {
+      autoAcc = false; accAnim.active = false; bifocalOn = false; presbyCase = 'only';
+      s2ViewMode = 'lens'; rayDisplayMode = 'object';
+      curEye = 'normal'; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; FL = 0;
+      buildEyeGeom();
+    }
     if (mode === 'full') {
       setModeCore('full', { view: 'side' });
     } else if (mode === 'physics') {
@@ -5797,8 +5809,8 @@
     tween.active = false; quizHighlight = null; inspectOrganId = null; closeInspectCard(); closeLabCard();
     const isBio = curMode === 'biology', needPanel = isBio || curMode === 'quiz' || curMode === 'concave';
     curEye = 'normal'; bioDefectCause = 'eyeball'; presbyCase = 'only'; bifocalOn = false; s2ViewMode = isBio ? 'corr' : 'lens';
-    if (isBio) { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; objH = 8.0; rayDisplayMode = 'beam'; }
-    else { curU = 'custom'; uMm = 80.0; OPT.uObj = 0.080; objH = 14.5; rayDisplayMode = 'object'; }
+    curU = 'far'; uMm = Infinity; OPT.uObj = Infinity;
+    objH = isBio ? 8.0 : 14.5; rayDisplayMode = isBio ? 'beam' : 'object';
     pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
     FL = 0; autoAcc = false; accAnim.active = false; stopGlassAnim(); accSpeed = 1.0;
     ccvU = 36; ccvIsInf = false; ccvF = 18; ccvHo = 10; ccvFlags.r1 = ccvFlags.r2 = ccvFlags.r3 = ccvFlags.bundle = true;

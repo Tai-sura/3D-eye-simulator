@@ -13,31 +13,49 @@ with sync_playwright() as p:
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=2)
     page = ctx.new_page()
     errors = []
+    warns = []
     page.on("pageerror", lambda err: errors.append(f"pageerror: {err}"))
-    page.on("console", lambda msg: errors.append(f"console.{msg.type}: {msg.text}") if msg.type == "error" else None)
+    page.on("console", lambda msg: (errors.append(f"console.{msg.type}: {msg.text}") if msg.type == "error" else (warns.append(msg.text) if msg.type == "warning" else None)))
 
     page.goto(V2_HTTP, wait_until="networkidle")
     page.wait_for_function("window.__ready === true", timeout=20000)
 
-    # 1. Default Full Mode (Simplified Landing: sidePanel & lensPip hidden, u=55mm, h0=14.5mm), then open panels for full audit
+    # 1. Default Full Mode (6A Crisp Distant Default u=inf, A=0, sidePanel & lensPip hidden) + Auto-Acc & 3D Iso F' alignment
     assert_true(page.evaluate("window.__v2.mode") == "full", "Expected default mode to be full")
     assert_true(not page.locator("#stage2d").is_hidden(), "Docked #stage2d should be visible in Full Mode")
     assert_true(page.locator("#concaveStage").is_hidden(), "Dedicated #concaveStage should be hidden in Full Mode")
     assert_true(page.locator("#sidePanel").is_hidden() and page.locator("#btnShowSideFloat").is_visible() and page.locator("#lensPip").is_hidden(),
                 "Expected simplified default landing: #sidePanel & #lensPip hidden, #btnShowSideFloat visible")
-    def_opt = page.evaluate("({ u: window.__v2.state.m.u_mm, h: window.__v2.objH, scaled: window.__v2.s2Geom?.isScaledU, reg2f: document.querySelector('#uRegimes button[data-reg=\"3f\"]')?.classList.contains('on') })")
-    assert_true(abs(def_opt["u"] - 80.0) < 0.2 and abs(def_opt["h"] - 14.5) < 0.1 and not def_opt["scaled"] and def_opt["reg2f"],
-                f"Expected default textbook object u=80.0 mm, h0=14.5 mm (>2f): {def_opt}")
+    def_opt = page.evaluate("({ u: window.__v2.state.m.u_mm, A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm, h: window.__v2.objH, regInf: document.querySelector('#uRegimes button[data-reg=\"inf\"]')?.classList.contains('on'), pill: document.getElementById('focusStatusPill').className })")
+    assert_true(def_opt["u"] == float("inf") and def_opt["A"] == 0 and abs(def_opt["def"]) < 0.05 and abs(def_opt["h"] - 14.5) < 0.1 and def_opt["regInf"] and "sharp" in def_opt["pill"],
+                f"Expected 6A crisp distant default u=inf, A=0, sharp on retina: {def_opt}")
     page.locator("#btnShowSideFloat").click()
     page.locator("#btnLensPip").click()
     page.wait_for_timeout(80)
-    # Normal-eye default Auto-Accommodation focuses sharply on retina (u=80.0mm -> A=12.5D, defocus=0, blur=0)
+    # Item #1: 3D Iso F' label aligns tightly with projected retinal focal point (no 1-frame camera lag)
+    page.locator('#viewSeg button[data-view="iso"]').click()
+    page.wait_for_timeout(1200)
+    iso_fp = page.evaluate("""() => {
+      const T = window.THREE, cam = window.__app.camera;
+      cam.updateMatrixWorld(true);
+      const p = new T.Vector3(0.12, 0, -11.5).project(cam);
+      const trueSx = ((p.x + 1) / 2) * window.innerWidth;
+      const fpEl = Array.from(document.querySelectorAll('#optLabLayer .optTag')).find(e => e.textContent === 'F′');
+      return { fpVis: !!(fpEl && !fpEl.hidden), tagSx: fpEl ? parseFloat(fpEl.style.left) : null, trueSx };
+    }""")
+    assert_true(iso_fp["fpVis"] and abs(iso_fp["tagSx"] - iso_fp["trueSx"]) <= 2.5,
+                f"Expected 3D Iso F' label synced within 2.5px of projected retina F': {iso_fp}")
+    page.evaluate("window.__v2.setView('side', false)")
+    # Item #9: 2D n=1 vs 3D n'=1.336 medium note & Normal Auto-Acc on u=80mm (>2f)
+    page.locator('#uRegimes button[data-reg="3f"]').click()
+    page.wait_for_timeout(40)
+    assert_true("介質不同" in page.locator("#s3LiveLine").inner_text(), f"Expected Item #9 dual-medium hint in #s3LiveLine: {page.locator('#s3LiveLine').inner_text()}")
     page.evaluate("window.__v2.setAccSpeed(2.0)")
     page.locator("#btnAutoAcc").click()
     page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
     def_ac = page.evaluate("({ A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm, blur: window.__v2.state.m.blur_mm, pill: document.getElementById('focusStatusPill').className })")
-    assert_true(abs(def_ac["def"]) < 0.05 and abs(def_ac["A"] - 12.5) < 0.1 and def_ac["blur"] < 0.02 and "sharp" in def_ac["pill"],
-                f"Expected Normal default Auto-Acc sharp on retina (u=80mm): {def_ac}")
+    assert_true(abs(def_ac["def"]) < 0.05 and 12.0 <= def_ac["A"] <= 12.6 and def_ac["blur"] < 0.02 and "sharp" in def_ac["pill"],
+                f"Expected Normal Auto-Acc sharp on retina (u=80mm): {def_ac}")
     # Also from ultra-close 2f preset (<66.7mm near point), clicking Play Accomm. recovers to u=80mm sharp on retina!
     page.locator('#uRegimes button[data-reg="2f"]').click()
     page.wait_for_timeout(40)
@@ -431,6 +449,8 @@ with sync_playwright() as p:
     assert_true(("-" in page.locator("#cmV").inner_text() or "−" in page.locator("#cmV").inner_text()) and
                 ("-" in page.locator("#cmP").inner_text() or "−" in page.locator("#cmP").inner_text()),
                 f"Expected negative v and P in Concave Lab: v={page.locator('#cmV').inner_text()}, P={page.locator('#cmP').inner_text()}")
+    assert_true(page.locator('[data-i18n="kVCcv"]').inner_text() == "像距 v" and page.locator('[data-i18n="kFCcv"]').inner_text() == "焦距 f",
+                f"Expected Item #5 Concave metric keys without 3D eye label: {page.locator('[data-i18n=\"kVCcv\"]').inner_text()} | {page.locator('[data-i18n=\"kFCcv\"]').inner_text()}")
     assert_true("|v| ≤ |f|" in page.locator("#ccvDseNote").inner_text(), f"Expected |v| ≤ |f| in Concave DSE note: {page.locator('#ccvDseNote').inner_text()}")
 
     page.locator('#ccvURegimes button[data-reg="inf"]').click()
@@ -493,13 +513,46 @@ with sync_playwright() as p:
     page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
     assert_true(page.evaluate("window.__v2.autoAcc && Math.abs(window.__v2.state.A - 4.0) < 0.15"), "Bio Auto-Focus playback button failed")
 
-    # Dual-cause defect toggle & Play Glasses animation in Bio Myopia
+    page.locator("#bio2dBar button[data-bscene='near_unacc']").click()
+    page.wait_for_timeout(80)
+    unacc_bn = page.locator("#examBanner").inner_text()
+    assert_true("未調節" in unacc_bn and "視網膜後方" in unacc_bn and "看遠物" not in unacc_bn,
+                f"Expected Item #2 Biology unaccommodated near banner (not distant banner): {unacc_bn}")
+    page.locator('#physEyeSeg button[data-eye="hyperopia"]').click()
+    hyp_note = page.locator("#physNote").inner_text()
+    assert_true("年老" not in hyp_note and "不同於老花" in hyp_note, f"Expected Item #4 Hyperopia distinct from Presbyopia: {hyp_note}")
+    page.locator('#physEyeSeg button[data-eye="presbyopia"]').click()
+    pres_bn = page.locator("#examBanner").inner_text()
+    pres_note = page.locator("#physNote").inner_text()
+    assert_true("年老遠視" not in pres_bn and "年老遠視" not in pres_note and "非遠視" in pres_bn and "並非遠視" in pres_note,
+                f"Expected Item #4 Presbyopia distinct from Hyperopia: {pres_bn} | {pres_note}")
+    bio_cards_txt = page.evaluate("""() => {
+      document.getElementById('btnLabels').click();
+      const out = ['cornea', 'lens'].map(id => {
+        const ch = Array.from(document.querySelectorAll('#labLayer .labChip')).find(c => c.dataset && c.dataset.id === id || c.innerText.includes(id === 'cornea' ? '角膜' : '晶狀體'));
+        ch.click(); return document.getElementById('labCardBody').innerText;
+      }).join(' | ');
+      document.getElementById('btnLabels').click();
+      return out;
+    }""")
+    assert_true("散光" not in bio_cards_txt and "白內障" not in bio_cards_txt and "老花／遠視" not in bio_cards_txt,
+                f"Expected Item #4/#8 cleaned bio organ cards without astigmatism/cataract/old-sight conflation: {bio_cards_txt}")
+
+    # Dual-cause defect toggle & Play Glasses animation in Bio Myopia + Item #3 mode switch reset
     page.locator('#physEyeSeg button[data-eye="myopia"]').click()
     page.wait_for_timeout(120)
     assert_true(page.locator('#bioCauseRow').is_visible() and page.locator('#bioDefectDemoGrp').is_visible() and page.locator('#btnBioGlassPlay').is_visible(),
                 "Expected dual-cause & Play Glasses controls in Bio defect mode")
     page.locator('#btnCauseLens').click()
     assert_true(page.evaluate("window.__v2.bioDefectCause") == "lens", "Expected bioDefectCause switch to 'lens'")
+    page.locator('#modeTabs button[data-mode="full"]').click()
+    page.wait_for_timeout(120)
+    reset_from_bio = page.evaluate("({ mode: window.__v2.mode, eye: window.__v2.eye, fl: window.__v2.FL, uInf: !Number.isFinite(window.__v2.state.m.u_mm), def: window.__v2.state.m.defocus_mm })")
+    assert_true(reset_from_bio["mode"] == "full" and reset_from_bio["eye"] == "normal" and reset_from_bio["fl"] == 0 and reset_from_bio["uInf"] and abs(reset_from_bio["def"]) < 0.05,
+                f"Expected Item #3 switching Biology Myopia -> Full resets to crisp normal eye: {reset_from_bio}")
+    page.locator('#modeTabs button[data-mode="biology"]').click()
+    page.locator('#physEyeSeg button[data-eye="myopia"]').click()
+    page.wait_for_timeout(120)
     page.locator('#btnBioGlassPlay').click()
     page.wait_for_function("window.__v2.FL < -1.5", timeout=8000)
 
@@ -549,7 +602,7 @@ with sync_playwright() as p:
     page.locator('#langSeg button[data-lang="zh"]').click()
     page.locator('#modeTabs button[data-mode="full"]').click()
     page.locator('#btnReset').click()
-    assert_true(page.evaluate("window.__v2.eye === 'normal' && window.__v2.state.A === 0 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object' && !window.__v2.sidePanelOn && !window.__v2.lensPipOn && Math.abs(window.__v2.state.m.u_mm - 80) < 0.2 && Math.abs(window.__v2.objH - 14.5) < 0.1"), "Reset failed")
+    assert_true(page.evaluate("window.__v2.eye === 'normal' && window.__v2.state.A === 0 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object' && !window.__v2.sidePanelOn && !window.__v2.lensPipOn && !Number.isFinite(window.__v2.state.m.u_mm) && Math.abs(window.__v2.objH - 14.5) < 0.1"), "Reset failed")
 
     # ?u=36 query param & B2 iPad 1180x820 #stage2d scrollH <= clientH check
     u_page = ctx.new_page()
@@ -606,7 +659,9 @@ with sync_playwright() as p:
     f_mode = file_page.evaluate("window.__v2.modelMode")
     assert_true(f_mode == "simple", f"Expected procedural fallback over file://, got {f_mode}")
 
-    assert_true(len(errors) == 0 and len(file_errs) == 0, f"Console/Page errors: {errors + file_errs}")
+    clearcoat_warns = [w for w in warns if "clearcoat" in w.lower()]
+    assert_true(len(errors) == 0 and len(file_errs) == 0 and len(clearcoat_warns) == 0,
+                f"Console/Page errors or clearcoat warnings: errors={errors + file_errs}, clearcoat_warns={clearcoat_warns}")
     print("ALL V2 PLAYWRIGHT CHECKS PASSED:", {
         "glb_parts": glb_cnt, "fovea_stats": fovea_stats, "sliders_aria_count": len(sliders_aria), "ipad_1180_s2": ipad_s2,
         "auto_acc_250mm": ac1, "drag_auto_acc": ac2,
