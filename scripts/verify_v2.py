@@ -428,8 +428,8 @@ with sync_playwright() as p:
     }""")
     assert_true(bio_state["s2Vis"] and bio_state["bio2dBarVis"] and bio_state["cVis"] and not bio_state["hasDiopter"] and not bio_state["hasMm"],
                 f"Expected zero-maths Biology mode with Bio 2D Ray Stage visible: {bio_state}")
-    assert_true(bio_state["organCount"] >= 24 and bio_state["pipTabs"] == ["lens", "pupil", "view"],
-                f"Expected 24 anatomical pickable organIds & 3 PiP tabs: {bio_state}")
+    assert_true(bio_state["organCount"] >= 23 and bio_state["pipTabs"] == ["lens", "pupil", "view"],
+                f"Expected 23 anatomical pickable organIds (post-568cd4c) & 3 PiP tabs: {bio_state}")
     page.evaluate("window.__v2.setU('near')")
     page.locator("#btnBioAutoAcc").click()
     page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)

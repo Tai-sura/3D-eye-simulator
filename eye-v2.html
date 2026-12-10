@@ -2246,13 +2246,6 @@
       new T.Vector3(0.18, 1.07, -0.48),
     ];
     muscles.soTendon = tagAnatMesh(new T.Mesh(buildMuscleRibbonGeom(soTendonPts, [0.085, 0.11, 0.20], [0.025, 0.022, 0.016], 1.10), mkMat(true)), 'muscle_so');
-    const trochlea = tagAnatMesh(new T.Mesh(
-      new T.TorusGeometry(0.095, 0.028, 10, 24),
-      new T.MeshStandardMaterial({ color: 0xe9e2d4, roughness: 0.38, metalness: 0.02 })
-    ), 'muscle_so');
-    trochlea.position.copy(trochPos);
-    trochlea.rotation.set(0.5, 0.6, 0.25);
-    muscles.trochlea = trochlea;
 
     // 6. Inferior Oblique: arises with fleshy muscular origin anteromedially, sweeps posterolaterally UNDERNEATH Inferior Rectus to posterolateral sclera
     const ioPts = [
@@ -2263,16 +2256,6 @@
       new T.Vector3(0.84, -0.72, -0.58),
     ];
     muscles.io = tagAnatMesh(new T.Mesh(buildMuscleRibbonGeom(ioPts, [0.16, 0.17, 0.26], [0.044, 0.062, 0.024], 0.0), mkMat(true)), 'muscle_io');
-
-    // Common Tendinous Ring (Annulus of Zinn) around posterior optic nerve exit
-    const zinn = tagAnatMesh(new T.Mesh(
-      new T.TorusGeometry(0.25, 0.055, 12, 32),
-      new T.MeshStandardMaterial({ color: 0xded6c6, roughness: 0.48, metalness: 0.02 })
-    ), 'muscles');
-    zinn.position.copy(apexC);
-    const nDir = new T.Vector3(-Math.sin(15.5 * Math.PI / 180), 0.02, -Math.cos(15.5 * Math.PI / 180)).normalize();
-    zinn.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), nDir);
-    muscles.zinn = zinn;
 
     Object.values(muscles).forEach((m) => g.add(m));
     parent.add(g);
@@ -3265,15 +3248,10 @@
       }
       if (glbCustomAnatomy) {
         const { eom, irisMuscles, ciliaryZonules, chambers, blindSpotVessels } = glbCustomAnatomy;
-        // Keep all 6 extraocular muscles visible; gently fade temporal-crossing muscles in cutaway so internal anatomy stays crystal clear
+        // Hide cutaway-side muscles completely when cutaway is on so nothing floats across the cut half; show all 6 in intact view
         for (const key of ['lr', 'soTendon', 'io']) {
           const m = eom.muscles[key];
-          if (m && m.material) {
-            m.material.transparent = !front;
-            m.material.opacity = front ? 1.0 : (key === 'soTendon' ? 0.45 : 0.24);
-            m.material.depthWrite = front;
-            m.material.needsUpdate = true;
-          }
+          if (m) m.visible = front;
         }
         chambers.aqueous.visible = !front;
         chambers.vitreous.visible = !front;
