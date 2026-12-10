@@ -834,7 +834,7 @@
   const $ = (id) => document.getElementById(id);
 
   /* ---------------- Optical Model Constants (n' = 1.336, apex = +12.5 mm) ---------------- */
-  const OPT = { nPrime: 1.336, axial: 0.024, uObj: Infinity, pupil: 0.004, pupilP: 0.00315, apex: 12.5 };
+  const OPT = { nPrime: 1.336, axial: 0.024, uObj: 0.250, pupil: 0.004, pupilP: 0.00315, apex: 12.5 };
   const A_MAX = 15, LENS_D = 0.012;
   const P0 = OPT.nPrime / OPT.axial;
   const EYE_DEFS = {
@@ -853,8 +853,8 @@
   let bifocalOn = false;
   let s2ViewMode = 'lens';      // 'lens' | 'corr'
   let corrObjStyle = 'point';   // 'point' | 'arrow' (Correction 2D object style: textbook Point O vs Arrow)
-  let curU = 'far';             // 'near' | 'far' | 'custom'
-  let uMm = Infinity;
+  let curU = 'near';            // 'near' | 'far' | 'custom'
+  let uMm = 250.0;
   let objH = 14.5;
   let pupilMm = 4.0;
   let lightPreset = 'normal';   // 'bright' | 'normal' | 'dim'
@@ -871,7 +871,7 @@
   let cutawayMode = 'auto';     // 'auto' | 'cutaway' | 'intact'
   let bioCvdMode = 'normal';    // 'normal' | 'protanopia' | 'deuteranopia'
   let irisMusclesOn = true;     // Highlight circular & radial iris muscles in 3D
-  let labelsOn = false, theaterOn = false, sidePanelOn = false, stage2dOn = true, lensPipOn = false, pipMode = 'lens', pipOrient = 'brain';
+  let labelsOn = false, theaterOn = false, sidePanelOn = false, stage2dOn = true, lensPipOn = window.innerWidth > 767, pipMode = 'lens', pipOrient = 'brain';
   let customPanelW = null, customPipW = null, customPipPos = null, customS2Right = null;
   let s2Geom = null, s2Zoom = 1.0, ccvZoom = 1.0, s2SplitFrac = 0.44;
   const isStage2dOpen = () => !theaterOn && stage2dOn && (curMode === 'full' || curMode === 'physics' || curMode === 'biology');
@@ -3348,6 +3348,7 @@
       s2.style.removeProperty('--s2-r');
       s2.classList.remove('custom-w');
     }
+    positionLensPip();
     if (forceRedraw) {
       drawS3Imaging(); updateCameraOffset(); place();
       if (labelsOn) layoutLabels();
@@ -3368,6 +3369,26 @@
     if (w <= 900) return { ty: 0, scale: theaterOn ? 0.96 : 1.12 };
     return { ty: 0, scale: theaterOn ? 0.96 : 1.04 };
   }
+  function positionLensPip() {
+    const pip = $('lensPip');
+    if (!pip || pip.hidden) return;
+    const w = window.innerWidth, h = window.innerHeight;
+    if (w <= 767) { pip.style.removeProperty('left'); pip.style.removeProperty('top'); return; }
+    const pw = pip.offsetWidth || 270, ph = pip.offsetHeight || 212;
+    if (customPipPos) {
+      const cl = Math.round(Math.max(8, Math.min(w - Math.min(pw, w - 16) - 8, customPipPos.left)));
+      const ct = Math.round(Math.max(54, Math.min(h - Math.min(ph, h - 62) - 8, customPipPos.top)));
+      pip.style.left = cl + 'px'; pip.style.top = ct + 'px';
+      return;
+    }
+    pip.style.left = '14px';
+    if (isStage2dOpen() && $('stage2d')) {
+      const s2Top = $('stage2d').getBoundingClientRect().top || Math.round(h * 0.56);
+      pip.style.top = Math.round(Math.max(58, s2Top - ph - 8)) + 'px';
+    } else {
+      pip.style.top = '60px';
+    }
+  }
   function applyPanelSizes(forceRedraw = false) {
     const rootStyle = document.documentElement.style;
     const w = window.innerWidth, h = window.innerHeight;
@@ -3377,7 +3398,6 @@
       const clampedW = Math.round(Math.max(240, Math.min(Math.round(w * 0.85), customPanelW)));
       rootStyle.setProperty('--panel-w', clampedW + 'px');
     }
-    const pip = $('lensPip');
     if (customPipW == null) {
       rootStyle.removeProperty('--pip-w');
     } else {
@@ -3385,16 +3405,7 @@
       const clampedPip = Math.round(Math.max(220, Math.min(maxPip, customPipW)));
       rootStyle.setProperty('--pip-w', clampedPip + 'px');
     }
-    if (pip) {
-      if (customPipPos && w > 767) {
-        const pw = pip.offsetWidth || 270, ph = pip.offsetHeight || 220;
-        const cl = Math.round(Math.max(8, Math.min(w - Math.min(pw, w - 16) - 8, customPipPos.left)));
-        const ct = Math.round(Math.max(54, Math.min(h - Math.min(ph, h - 62) - 8, customPipPos.top)));
-        pip.style.left = cl + 'px'; pip.style.top = ct + 'px';
-      } else {
-        pip.style.removeProperty('left'); pip.style.removeProperty('top');
-      }
-    }
+    positionLensPip();
     if (forceRedraw) {
       applyStage2dHeight(false);
       updateCameraOffset(); place();
@@ -4465,7 +4476,13 @@
     const objLabel = isInf ? '∞' : (isScaledU ? `u=${m.u_mm.toFixed(0)} (${t.uCompressedTag})` : `u=${uPhys.toFixed(0)}`);
     if (!isInf) {
       const objLblY = objY < 42 ? Math.max(40, Math.min(oy - 10, objY + 14)) : (objY - 9);
-      draw2DArrow(ctx, objX, oy, objY, '#5ce08a', false, objLabel, objLblY);
+      draw2DArrow(ctx, objX, oy, objY, '#5ce08a', false, '');
+      ctx.save(); ctx.font = W >= 540 ? '600 10.5px system-ui,sans-serif' : '600 9.5px system-ui,sans-serif';
+      const oLw = Math.round(ctx.measureText(objLabel).width);
+      const oLx = Math.max(Math.round(oLw / 2) + 6, Math.min(W - Math.round(oLw / 2) - 6, objX));
+      ctx.fillStyle = '#5ce08a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(objLabel, oLx, objLblY);
+      ctx.restore();
       // Interactive glowing drag knob on object arrow tip
       ctx.save();
       ctx.fillStyle = 'rgba(92,224,138,0.28)'; ctx.beginPath(); ctx.arc(objX, objY, 8.5, 0, Math.PI * 2); ctx.fill();
@@ -5110,8 +5127,8 @@
       : (pipMode === 'pupil' ? t.pipPupilNote : (isBio ? t.pipExagNoteBio : t.pipExagNote));
 
     const cv = $('lensPipCanvas'), W = 240, H = 136, ctx = prepCanvas(cv, W, H);
-    if (pipMode === 'view') { drawClarityPip(ctx, cv, W, H, state.m, t); return; }
-    if (pipMode === 'pupil') { drawPupilPip(ctx, W, H, t); return; }
+    if (pipMode === 'view') { drawClarityPip(ctx, cv, W, H, state.m, t); positionLensPip(); return; }
+    if (pipMode === 'pupil') { drawPupilPip(ctx, W, H, t); positionLensPip(); return; }
 
     const A = state.A, tVis = lensVisT(A), thick = lensThicknessMm(A);
     $('pipABadge').textContent = isBio
@@ -5250,6 +5267,7 @@
     ctx.beginPath(); ctx.moveTo(6 + irisTxtW + 3, irisLblY); ctx.lineTo(irisTargetX, irisLblY); ctx.stroke();
     ctx.restore();
     ctx.fillStyle = 'rgba(158,197,255,0.82)'; ctx.fillText(isBio ? t.pipGhostLblBio : t.pipGhostLbl, 6, H - 7);
+    positionLensPip();
   }
 
   function updateDock() {
@@ -5846,7 +5864,7 @@
     if (leavingIsolated) {
       autoAcc = false; accAnim.active = false; bifocalOn = false; presbyCase = 'only';
       s2ViewMode = 'lens'; rayDisplayMode = 'object';
-      curEye = 'normal'; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; FL = 0;
+      curEye = 'normal'; curU = 'near'; uMm = 250.0; OPT.uObj = 0.250; state.A = 0; FL = 0; objH = 14.5;
       buildEyeGeom();
     }
     if (mode === 'full') {
@@ -5869,15 +5887,15 @@
     tween.active = false; quizHighlight = null; inspectOrganId = null; closeInspectCard(); closeLabCard();
     const isBio = curMode === 'biology', needPanel = isBio || curMode === 'quiz' || curMode === 'concave';
     curEye = 'normal'; bioDefectCause = 'eyeball'; presbyCase = 'only'; bifocalOn = false; s2ViewMode = isBio ? 'corr' : 'lens';
-    curU = 'far'; uMm = Infinity; OPT.uObj = Infinity;
-    objH = isBio ? 8.0 : 14.5; rayDisplayMode = isBio ? 'beam' : 'object';
+    if (isBio) { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; objH = 8.0; rayDisplayMode = 'beam'; lensPipOn = false; }
+    else { curU = 'near'; uMm = 250.0; OPT.uObj = 0.250; objH = 14.5; rayDisplayMode = 'object'; lensPipOn = window.innerWidth > 767; }
     pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
     FL = 0; autoAcc = false; accAnim.active = false; stopGlassAnim(); accSpeed = 1.0;
     ccvU = 36; ccvIsInf = false; ccvF = 18; ccvHo = 10; ccvFlags.r1 = ccvFlags.r2 = ccvFlags.r3 = ccvFlags.bundle = true;
     bioCvdMode = 'normal'; cutawayMode = 'auto'; qType = 'click3d';
     rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true; state.A = 0;
     theaterOn = false; sidePanelOn = needPanel; stage2dOn = true; customPanelW = null; customPipW = null; customPipPos = null; customS2Right = null;
-    lensPipOn = false; pipMode = 'lens'; pipOrient = 'brain'; s2Zoom = 1.0; ccvZoom = 1.0; s2SplitFrac = 0.44;
+    pipMode = 'lens'; pipOrient = 'brain'; s2Zoom = 1.0; ccvZoom = 1.0; s2SplitFrac = 0.44;
     applyPanelSizes(false);
     applyStage2dHeight(false);
     buildEyeGeom(); syncPupilGeometry();
@@ -6548,6 +6566,7 @@
   resize(); buildEyeGeom();
   setModeCore(curMode, { view: initView, instant: true });
   applyLang(lang);
+  positionLensPip();
   if ($('bioColorWrap').open) drawBioPlate(true);
   if (curMode === 'quiz') loadQuizQuestion();
   updateCameraOffset();

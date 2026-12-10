@@ -20,19 +20,38 @@ with sync_playwright() as p:
     page.goto(V2_HTTP, wait_until="networkidle")
     page.wait_for_function("window.__ready === true", timeout=20000)
 
-    # 1. Default Full Mode (6A Crisp Distant Default u=inf, A=0, sidePanel & lensPip hidden) + Auto-Acc & 3D Iso F' alignment
+    # 1. Default Full Mode (250 mm near preset + A=0 + Lens Zoom open at lower-left above #stage2d + #sidePanel hidden)
     assert_true(page.evaluate("window.__v2.mode") == "full", "Expected default mode to be full")
     assert_true(not page.locator("#stage2d").is_hidden(), "Docked #stage2d should be visible in Full Mode")
     assert_true(page.locator("#concaveStage").is_hidden(), "Dedicated #concaveStage should be hidden in Full Mode")
-    assert_true(page.locator("#sidePanel").is_hidden() and page.locator("#btnShowSideFloat").is_visible() and page.locator("#lensPip").is_hidden(),
-                "Expected simplified default landing: #sidePanel & #lensPip hidden, #btnShowSideFloat visible")
-    def_opt = page.evaluate("({ u: window.__v2.state.m.u_mm, A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm, h: window.__v2.objH, regInf: document.querySelector('#uRegimes button[data-reg=\"inf\"]')?.classList.contains('on'), pill: document.getElementById('focusStatusPill').className })")
-    assert_true(def_opt["u"] == float("inf") and def_opt["A"] == 0 and abs(def_opt["def"]) < 0.05 and abs(def_opt["h"] - 14.5) < 0.1 and def_opt["regInf"] and "sharp" in def_opt["pill"],
-                f"Expected 6A crisp distant default u=inf, A=0, sharp on retina: {def_opt}")
+    assert_true(page.locator("#sidePanel").is_hidden() and page.locator("#btnShowSideFloat").is_visible() and page.locator("#lensPip").is_visible(),
+                "Expected default landing: #sidePanel hidden, #btnShowSideFloat & lower-left #lensPip visible")
+    def_opt = page.evaluate("""() => {
+      const pip = document.getElementById('lensPip').getBoundingClientRect();
+      const s2 = document.getElementById('stage2d').getBoundingClientRect();
+      return {
+        u: window.__v2.state.m.u_mm, A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm,
+        h: window.__v2.objH, uVal: document.getElementById('uValOut').innerText,
+        regNear25: document.querySelector('#uRegimes button[data-reg="near25"]')?.classList.contains('on'),
+        pill: document.getElementById('focusStatusPill').innerText,
+        pipTop: pip.top, pipBot: pip.bottom, s2Top: s2.top
+      };
+    }""")
+    assert_true(abs(def_opt["u"] - 250.0) < 0.2 and def_opt["A"] == 0 and abs(def_opt["def"] - 1.9) < 0.2 and abs(def_opt["h"] - 14.5) < 0.1 and
+                "25 cm" in def_opt["uVal"] and def_opt["regNear25"] and "+1.9" in def_opt["pill"] and
+                def_opt["pipTop"] >= 180 and def_opt["pipBot"] <= def_opt["s2Top"] + 4,
+                f"Expected screenshot-matched default landing (250 mm, h0=14.5, lower-left Lens PiP): {def_opt}")
     page.locator("#btnShowSideFloat").click()
-    page.locator("#btnLensPip").click()
     page.wait_for_timeout(80)
-    # Item #1: 3D Iso F' label aligns tightly with projected retinal focal point (no 1-frame camera lag)
+    # Default Auto-Acc right from 250 mm landing smoothly focuses A=4.0 D on retina
+    page.evaluate("window.__v2.setAccSpeed(2.0)")
+    page.locator("#btnAutoAcc").click()
+    page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
+    near_def_ac = page.evaluate("({ A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm, blur: window.__v2.state.m.blur_mm, pill: document.getElementById('focusStatusPill').className })")
+    assert_true(abs(near_def_ac["def"]) < 0.05 and abs(near_def_ac["A"] - 4.0) < 0.1 and near_def_ac["blur"] < 0.02 and "sharp" in near_def_ac["pill"],
+                f"Expected landing Auto-Acc at 250mm sharp on retina (A=4.0D): {near_def_ac}")
+    page.evaluate("window.__v2.setAutoAcc(false, false); window.__v2.setA(0); window.__v2.setU('far')")
+    # Item #1: 3D Iso F' label aligns tightly with projected retinal focal point at u=far (no 1-frame camera lag)
     page.locator('#viewSeg button[data-view="iso"]').click()
     page.wait_for_timeout(1200)
     iso_fp = page.evaluate("""() => {
@@ -58,7 +77,7 @@ with sync_playwright() as p:
                 f"Expected Normal Auto-Acc sharp on retina (u=80mm): {def_ac}")
     # Also from ultra-close 2f preset (<66.7mm near point), clicking Play Accomm. recovers to u=80mm sharp on retina!
     page.locator('#uRegimes button[data-reg="2f"]').click()
-    page.wait_for_timeout(40)
+    page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
     page.locator("#btnAutoAcc").click()
     page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
     rec_ac = page.evaluate("({ u: window.__v2.state.m.u_mm, A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm, blur: window.__v2.state.m.blur_mm, pill: document.getElementById('focusStatusPill').className })")
@@ -564,9 +583,9 @@ with sync_playwright() as p:
     assert_true(page.evaluate("window.__v2.bioDefectCause") == "lens", "Expected bioDefectCause switch to 'lens'")
     page.locator('#modeTabs button[data-mode="full"]').click()
     page.wait_for_timeout(120)
-    reset_from_bio = page.evaluate("({ mode: window.__v2.mode, eye: window.__v2.eye, fl: window.__v2.FL, uInf: !Number.isFinite(window.__v2.state.m.u_mm), def: window.__v2.state.m.defocus_mm })")
-    assert_true(reset_from_bio["mode"] == "full" and reset_from_bio["eye"] == "normal" and reset_from_bio["fl"] == 0 and reset_from_bio["uInf"] and abs(reset_from_bio["def"]) < 0.05,
-                f"Expected Item #3 switching Biology Myopia -> Full resets to crisp normal eye: {reset_from_bio}")
+    reset_from_bio = page.evaluate("({ mode: window.__v2.mode, eye: window.__v2.eye, fl: window.__v2.FL, u: window.__v2.state.m.u_mm, A: window.__v2.state.A })")
+    assert_true(reset_from_bio["mode"] == "full" and reset_from_bio["eye"] == "normal" and reset_from_bio["fl"] == 0 and abs(reset_from_bio["u"] - 250.0) < 0.2 and reset_from_bio["A"] == 0,
+                f"Expected Item #3 switching Biology Myopia -> Full resets to normal eye at 250 mm: {reset_from_bio}")
     page.locator('#modeTabs button[data-mode="biology"]').click()
     page.locator('#physEyeSeg button[data-eye="myopia"]').click()
     page.wait_for_timeout(120)
@@ -619,7 +638,7 @@ with sync_playwright() as p:
     page.locator('#langSeg button[data-lang="zh"]').click()
     page.locator('#modeTabs button[data-mode="full"]').click()
     page.locator('#btnReset').click()
-    assert_true(page.evaluate("window.__v2.eye === 'normal' && window.__v2.state.A === 0 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object' && !window.__v2.sidePanelOn && !window.__v2.lensPipOn && !Number.isFinite(window.__v2.state.m.u_mm) && Math.abs(window.__v2.objH - 14.5) < 0.1"), "Reset failed")
+    assert_true(page.evaluate("window.__v2.eye === 'normal' && window.__v2.state.A === 0 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object' && !window.__v2.sidePanelOn && window.__v2.lensPipOn && Math.abs(window.__v2.state.m.u_mm - 250.0) < 0.2 && Math.abs(window.__v2.objH - 14.5) < 0.1"), "Reset failed")
 
     # ?u=36 query param & B2 iPad 1180x820 #stage2d scrollH <= clientH check
     u_page = ctx.new_page()
