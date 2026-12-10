@@ -242,8 +242,9 @@
   .s2HeightGrp.muted{opacity:.42}
   .s2SliderGrp span.lbl,.s2HeightGrp span.lbl{font-size:11px;color:var(--ink3);white-space:nowrap}
   .s2SliderGrp input[type=range],.s2HeightGrp input[type=range]{flex:1;min-width:70px;accent-color:var(--acc);cursor:pointer;height:16px}
-  .s2SliderGrp span.val,.s2HeightGrp span.val{min-width:50px;text-align:right;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  .s2SliderGrp span.val,.s2HeightGrp span.val{min-width:50px;text-align:right;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
   #stage2d .regBtns{margin-top:0;flex:0 0 auto;min-width:210px}
+  .regSep{width:1px;height:14px;background:rgba(130,165,220,.34);margin:0 2px;align-self:center;flex:0 0 1px}
   .d2Head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
   .dragTip{font-size:10.5px;color:#8ee8b3;background:rgba(20,56,43,.65);border:1px solid #2d6f56;
     padding:2px 7px;border-radius:999px;white-space:nowrap}
@@ -692,6 +693,8 @@
     </div>
     <div class="regBtns" id="uRegimes">
       <button type="button" data-reg="inf">∞</button>
+      <button type="button" data-reg="near25" data-i18n="regNear25">25cm</button>
+      <span class="regSep" aria-hidden="true"></span>
       <button type="button" data-reg="3f">&gt;2f</button>
       <button type="button" data-reg="2f">2f</button>
       <button type="button" data-reg="1.5f">1.5f</button>
@@ -1173,10 +1176,11 @@
       optNearPtLbl: (cm) => `虛像 @ 未矯正近點 (${cm} cm)`,
       optNormalNearLbl: '正常近點 (25 cm)',
       bfZoneFar: '雙焦上區：發散凹透鏡（看遠）', bfZoneNear: '雙焦下區：會聚凸透鏡（看近）',
+      regNear25: '25cm',
       focusSharpTxt: '✓ 視網膜清晰成像', focusMaxCapTxt: (a) => `⚠ 已達調節上限 (${a.toFixed(0)} D)`,
       focusFrontTxt: '⚠ 焦點在視網膜前（需凹透鏡）', focusDefocusTxt: (d) => `離焦 ${d >= 0 ? '+' : ''}${d.toFixed(1)} mm`,
-      focusVirtualTxt: '⚠ 虛像（無法落在視網膜）', focusParallelTxt: '⚠ 平行光出射（未會聚）',
-      natRetinaSharp: '（視網膜清晰）', natRetinaDefocus: '（人眼未對焦）', natRetinaVirtual: '（無法成實像於視網膜）',
+      focusVirtualTxt: (uCm) => `⚠ 虛像 · 距眼僅 ${uCm}（極模糊）`, focusParallelTxt: '⚠ 平行光出射（未會聚）',
+      natRetinaSharp: '（視網膜清晰）', natRetinaDefocus: '（人眼未對焦）', natRetinaVirtual: '（放大鏡虛像；無法成實像於視網膜 → 實視極模糊）',
       ccvStageTitle: '🔍 獨立凹透鏡（發散透鏡）實驗室 — 不含 3D 眼球（人眼屬凸透鏡系統）',
       ccvFLbl: '焦距 f', ccvMetricsCard: '凹透鏡光學數據', ccvDseCard: 'DSE 考點與近視眼鏡連結',
       ccvDseBody: '人眼角膜＋晶狀體本身為凸透鏡匯聚系統，不含凹透鏡；單獨凹透鏡對有限遠實物成正立、縮小、同側虛像（|v| < |f|），對遠物平行光（u = ∞）則於焦點 F 成虛點像（|v| = |f|，統稱 |v| ≤ |f|）。近視矯正時凹透鏡先把平行光略微發散，使像後移回視網膜。',
@@ -1214,7 +1218,9 @@
       pipTagBrain: '大腦所見（正立）', pipTagRetina: '視網膜實像（上下左右倒立）', pipTagCvd: '紅綠色盲',
       pipPupilNote: '內圈橙色＝環狀肌（強光收縮）；外圈青綠＝放射狀肌（弱光收縮）',
       pipCircLbl: '環狀肌', pipRadLbl: '放射狀肌', pipPupilLbl: '瞳孔',
-      pipBlurLbl: '模糊圈 b', pipSharp: '✓ 清晰對焦', pipMildBlur: '△ 輕微模糊', pipBlurFront: '✕ 模糊（視網膜前）', pipBlurBehind: '✕ 模糊（視網膜後）', pipNoFocus: '無法聚焦視網膜',
+      pipBlurLbl: '模糊圈 b', pipSharp: '✓ 清晰對焦', pipMildBlur: '△ 輕微模糊', pipBlurFront: '✕ 模糊（視網膜前）', pipBlurBehind: '✕ 模糊（視網膜後）', pipNoFocus: '過近 · 極度模糊',
+      pipTooCloseTitle: (uCm) => `物體貼太近 (${uCm}) → 極度模糊`,
+      pipTooCloseSub: '低於焦距 f（遠近於 25 cm 近點），眼內光線仍發散',
       pipViewNote: '清晰度隨離焦距離與瞳孔大小（景深）即時變化', pipViewNoteBio: '視網膜成像：實像、上下及左右倒立、縮小；大腦視覺中心詮釋為正立', farObjTag: '遠物 (∞)',
       pipThin: '較薄／較扁平（看遠）', pipMid: '調節中', pipThick: '更凸／較厚（看近）',
       pipGhostLbl: '虛線：看遠 0 D', pipGhostLblBio: '虛線：看遠（較薄）', pipCiliary: '睫狀體', pipZonule: '懸韌帶', pipIris: '虹膜',
@@ -1332,10 +1338,11 @@
       optNearPtLbl: (cm) => `Virtual @ uncorrected near pt (${cm} cm)`,
       optNormalNearLbl: 'Normal near pt (25 cm)',
       bfZoneFar: 'Bifocal Upper: Diverging (Far)', bfZoneNear: 'Bifocal Lower: Converging (Near)',
+      regNear25: '25cm',
       focusSharpTxt: '✓ Sharp on Retina', focusMaxCapTxt: (a) => `⚠ At max A (${a.toFixed(0)} D)`,
       focusFrontTxt: '⚠ Focus before retina (concave needed)', focusDefocusTxt: (d) => `Defocus ${d >= 0 ? '+' : ''}${d.toFixed(1)} mm`,
-      focusVirtualTxt: '⚠ Virtual (cannot focus on retina)', focusParallelTxt: '⚠ Parallel rays (no focus)',
-      natRetinaSharp: ' (Sharp on retina)', natRetinaDefocus: ' (Eye defocused)', natRetinaVirtual: ' (Cannot focus on retina)',
+      focusVirtualTxt: (uCm) => `⚠ Virtual · Only ${uCm} away (extreme blur)`, focusParallelTxt: '⚠ Parallel rays (no focus)',
+      natRetinaSharp: ' (Sharp on retina)', natRetinaDefocus: ' (Eye defocused)', natRetinaVirtual: ' (Magnifier virtual; cannot focus on retina → extreme blur)',
       ccvStageTitle: '🔍 Dedicated Concave (Diverging) Lens Lab — No 3D Eye',
       ccvFLbl: 'Focal f', ccvMetricsCard: 'Concave Lens Metrics', ccvDseCard: 'HKDSE Exam Link & Short-sightedness',
       ccvDseBody: 'The human eye is a converging convex system (no concave eyeball mode). A concave lens forms an erect, diminished virtual image on the same side for finite real objects (|v| < |f|), and a virtual point image at F for distant light (u = ∞, |v| = |f|; overall |v| ≤ |f|). In short-sightedness glasses, it diverges light slightly before entering the eye.',
@@ -1373,7 +1380,9 @@
       pipTagBrain: 'Perceived (Upright)', pipTagRetina: 'Retinal (Inverted & Lat. Reversed)', pipTagCvd: 'RG Deficient',
       pipPupilNote: 'Inner orange = Circular (bright constrict); Outer teal = Radial (dim dilate)',
       pipCircLbl: 'Circular m.', pipRadLbl: 'Radial m.', pipPupilLbl: 'Pupil',
-      pipBlurLbl: 'Blur b', pipSharp: '✓ Sharp focus', pipMildBlur: '△ Slight blur', pipBlurFront: '✕ Blurred (in front)', pipBlurBehind: '✕ Blurred (behind)', pipNoFocus: 'Cannot focus on retina',
+      pipBlurLbl: 'Blur b', pipSharp: '✓ Sharp focus', pipMildBlur: '△ Slight blur', pipBlurFront: '✕ Blurred (in front)', pipBlurBehind: '✕ Blurred (behind)', pipNoFocus: 'Too close · Extreme blur',
+      pipTooCloseTitle: (uCm) => `Too close (${uCm}) → Extreme blur`,
+      pipTooCloseSub: 'Inside f (< 25 cm near pt) — rays still diverge',
       pipViewNote: 'Sharpness responds live to defocus & pupil size (DOF)', pipViewNoteBio: 'Retinal image: real, upside down, laterally inverted & smaller; visual centre in cerebrum interprets as upright', farObjTag: 'Distant (∞)',
       pipThin: 'Thinner / Less convex (Far)', pipMid: 'Accommodating', pipThick: 'Thicker / More convex (Near)',
       pipGhostLbl: 'Dashed: Far 0 D', pipGhostLblBio: 'Dashed: Distant (thinner)', pipCiliary: 'Ciliary body', pipZonule: 'Suspensory ligaments', pipIris: 'Iris',
@@ -1522,19 +1531,26 @@
     if (im.size === 'point') return `${t.sizeTxt.point} · ${t.natTxt[im.nature]}`;
     return `${t.orientTxt[im.orient]} · ${t.sizeTxt[im.size]} · ${t.natTxt[im.nature]}`;
   }
+  function uCmStr(mm) {
+    if (!Number.isFinite(mm)) return '∞';
+    const cm = mm / 10;
+    return (cm < 1 ? cm.toFixed(2) : (cm >= 10 ? cm.toFixed(0) : cm.toFixed(1))) + ' cm';
+  }
   function model(A) {
     const fUse = activeSpecPower();
     const d0 = baseEyeP0();
     const main = meridianModel(d0, fUse, A);
     const u_mm = curU === 'far' ? Infinity : OPT.uObj * 1000;
     const uTxt = curU === 'far' ? '∞' : (u_mm >= 100 ? u_mm.toFixed(0) : u_mm.toFixed(1)) + ' mm';
+    const uCm = uCmStr(u_mm);
+    const uTxtCm = curU === 'far' ? '∞' : `${uTxt} (${uCm})`;
     const f_mm = main.f * 1000, fPrime_mm = main.fPrime * 1000;
     const v_mm = main.isParallel ? Infinity : main.v * 1000;
     const imaging = classifyImaging(main.P, main.Lin, v_mm, f_mm, main.isParallel, objH);
     const zNodal = OPT.apex - (fPrime_mm - f_mm);
     const L_m = eyeL() / 1000;
     return {
-      A, uTxt, u_mm, objH_mm: objH, pupil_mm: pupilMm,
+      A, uTxt, uCm, uTxtCm, u_mm, objH_mm: objH, pupil_mm: pupilMm,
       D0: d0, L: eyeL(), R: main.R, P: main.P, Lin: main.Lin, f_mm, fPrime_mm, zNodal, v_mm,
       isParallel: main.isParallel, defocus_mm: main.isParallel ? Infinity : main.d * 1000,
       blur_mm: main.b * 1000, zImg: main.isParallel ? Infinity : OPT.apex - v_mm,
@@ -3104,7 +3120,7 @@
     lastOptPts.z2F = OPT.apex + 2 * fFront; lastOptPts.zF = OPT.apex + fFront; lastOptPts.zN = zNodalEff;
     lastOptPts.zFp = OPT.apex - fBack; lastOptPts.z2Fp = OPT.apex - 2 * fBack;
     lastOptPts.hasObj = !infU; lastOptPts.zObj = zObjDraw; lastOptPts.yObj = hObjDraw;
-    lastOptPts.hasImg = hasImgArrow; lastOptPts.zImg = zImgShow; lastOptPts.yImg = yImgClamp; lastOptPts.uTxt = m.uTxt;
+    lastOptPts.hasImg = hasImgArrow; lastOptPts.zImg = zImgShow; lastOptPts.yImg = yImgClamp; lastOptPts.uTxt = m.uTxtCm;
     lastOptPts.hasSpecVirt = showDefectVirt && rayDisplayMode === 'beam';
     lastOptPts.virtKind = dp.activeVirtKind;
     lastOptPts.zSpecVirt = zVirtTop; lastOptPts.ySpecVirt = yVirtTop;
@@ -3663,8 +3679,8 @@
     ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x - 4.2, y1 - dir * 7.5); ctx.lineTo(x + 4.2, y1 - dir * 7.5); ctx.closePath();
     if (dashed) ctx.stroke(); else ctx.fill();
     if (label) {
-      const ly = Number.isFinite(labelYOverride) ? labelYOverride : (y1 < y0 ? y1 - 7 : y1 + 12);
-      ctx.font = '600 10.5px system-ui,sans-serif'; ctx.textAlign = 'center';
+      const ly = Number.isFinite(labelYOverride) ? labelYOverride : (y1 < y0 ? y1 - 9 : y1 + 11);
+      ctx.font = '600 10.5px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(label, x, ly);
     }
     ctx.restore();
@@ -4252,7 +4268,7 @@
     const eyeFocusTag = sharpNow
       ? (lang === 'zh' ? '對焦視網膜清晰' : 'Sharp on retina')
       : (im.nature === 'virtual'
-        ? (lang === 'zh' ? '虛像・無法在視網膜成像' : 'Virtual · cannot focus on retina')
+        ? (lang === 'zh' ? `距眼僅 ${m.uCm}，人眼無法對焦（極模糊）` : `only ${m.uCm} from eye — cannot focus (extreme blur)`)
         : (im.isParallel
           ? (lang === 'zh' ? '平行光未會聚' : 'Parallel · no focus')
           : (lang === 'zh' ? `離焦 ${m.defocus_mm >= 0 ? '+' : ''}${m.defocus_mm.toFixed(1)} mm（未對焦）` : `Defocused ${m.defocus_mm >= 0 ? '+' : ''}${m.defocus_mm.toFixed(1)} mm`)));
@@ -4307,6 +4323,28 @@
     ctx.strokeStyle = '#607da8'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(8, oy); ctx.lineTo(W - 8, oy); ctx.stroke();
     ctx.save(); ctx.strokeStyle = '#334c78'; ctx.setLineDash([4, 3]);
     for (const fx of [ox - fPx, ox + fPx]) { ctx.beginPath(); ctx.moveTo(fx, 12); ctx.lineTo(fx, H - 12); ctx.stroke(); }
+    ctx.restore();
+    // Shade u < f magnifier zone (0..F) so users clearly distinguish standalone magnifier optics from human-eye focus range
+    const isVirtZone = m.imaging.nature === 'virtual' || m.imaging.isParallel;
+    ctx.save();
+    ctx.fillStyle = isVirtZone ? 'rgba(154, 140, 255, 0.11)' : 'rgba(154, 140, 255, 0.045)';
+    ctx.fillRect(ox - fPx, 22, fPx, H - 24);
+    const zLbl = isVirtZone
+      ? (lang === 'zh' ? `u < f 放大鏡示意區（<${(fAbs / 10).toFixed(1)} cm · 人眼極模糊）` : `u < f Magnifier zone (<${(fAbs / 10).toFixed(1)} cm · eye blurs)`)
+      : (fPx >= 56 ? (lang === 'zh' ? 'u < f 放大鏡區' : 'u < f Magnifier') : 'u < f');
+    ctx.font = isVirtZone ? '700 9px system-ui,sans-serif' : '600 8.5px system-ui,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (isVirtZone) {
+      const zw = Math.min(W - 130, Math.round(ctx.measureText(zLbl).width + 12));
+      const zx = Math.max(122, Math.min(W - zw - 6, ox - fPx * 0.5 - zw / 2));
+      const zy = H - 20;
+      ctx.fillStyle = 'rgba(22, 16, 44, 0.92)'; ctx.strokeStyle = 'rgba(196, 181, 253, 0.72)'; ctx.lineWidth = 1;
+      ctx.fillRect(zx, zy, zw, 16); ctx.strokeRect(zx, zy, zw, 16);
+      ctx.fillStyle = '#e0d2ff'; ctx.fillText(zLbl, zx + zw / 2, zy + 8, zw - 8);
+    } else if (fPx >= 26) {
+      ctx.fillStyle = 'rgba(196, 181, 253, 0.55)';
+      ctx.fillText(zLbl, ox - fPx * 0.5, H - 11, Math.max(22, fPx - 4));
+    }
     ctx.restore();
 
     ctx.save();
@@ -4412,10 +4450,13 @@
           const xTop = objX + (ox - objX) * ((objY - 14) / Math.max(1, objY - y3L));
           draw2DRay(ctx, [[ox - fPx, oy], [objX, objY], [Math.min(ox, xTop), 14]], 'rgba(255,179,71,0.52)', true, false);
           ctx.save(); ctx.font = W >= 540 ? '600 9.5px system-ui,sans-serif' : '600 8.5px system-ui,sans-serif';
-          const tw = ctx.measureText(t.r3OffCanvas).width + 12, px = Math.min(W - tw - 8, Math.max(8, xTop + 8));
+          const tw = Math.min(Math.max(90, W - (ox + pillW / 2 + 16)), Math.round(ctx.measureText(t.r3OffCanvas).width + 12));
+          const px = Math.min(W - tw - 6, Math.max(ox + pillW / 2 + 8, xTop + 8));
+          const py = 24;
           ctx.fillStyle = 'rgba(42,29,12,0.88)'; ctx.strokeStyle = 'rgba(255,179,71,0.65)'; ctx.lineWidth = 1;
-          ctx.fillRect(px, 8, tw, 16); ctx.strokeRect(px, 8, tw, 16);
-          ctx.fillStyle = '#ffd591'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t.r3OffCanvas, px + 6, 16);
+          ctx.fillRect(px, py, tw, 16); ctx.strokeRect(px, py, tw, 16);
+          ctx.fillStyle = '#ffd591'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(t.r3OffCanvas, px + 6, py + 8, tw - 12);
           ctx.restore();
         }
       }
@@ -4423,7 +4464,8 @@
     const isScaledU = !isInf && m.u_mm > uMaxDraw + 0.05;
     const objLabel = isInf ? '∞' : (isScaledU ? `u=${m.u_mm.toFixed(0)} (${t.uCompressedTag})` : `u=${uPhys.toFixed(0)}`);
     if (!isInf) {
-      draw2DArrow(ctx, objX, oy, objY, '#5ce08a', false, objLabel);
+      const objLblY = objY < 42 ? Math.max(40, Math.min(oy - 10, objY + 14)) : (objY - 9);
+      draw2DArrow(ctx, objX, oy, objY, '#5ce08a', false, objLabel, objLblY);
       // Interactive glowing drag knob on object arrow tip
       ctx.save();
       ctx.fillStyle = 'rgba(92,224,138,0.28)'; ctx.beginPath(); ctx.arc(objX, objY, 8.5, 0, Math.PI * 2); ctx.fill();
@@ -4441,8 +4483,13 @@
         const tipY = Math.max(18, Math.min(H - 18, imgY));
         const baseImgLbl = (v2d > 0 && isScaledU) ? 'f<v₂D<2f' : `v₂D=${v2d.toFixed(1)}`;
         imgLabel = vClipped ? `${baseImgLbl} (${t.imgClippedTag})` : baseImgLbl;
-        const lblY = v2d < 0 ? Math.max(12, tipY - 6) : (oy - 10);
-        draw2DArrow(ctx, imgX, oy, tipY, v2d < 0 ? '#b388ff' : '#38bdf8', v2d < 0 || vClipped, imgLabel, lblY);
+        const lblY = v2d < 0 ? (vClipped ? Math.max(36, Math.round(oy * 0.48)) : Math.max(30, tipY - 9)) : (oy - 10);
+        const lblXClamp = v2d < 0 ? Math.max(66, Math.min(ox - pillW / 2 - 44, imgX)) : imgX;
+        draw2DArrow(ctx, imgX, oy, tipY, v2d < 0 ? '#b388ff' : '#38bdf8', v2d < 0 || vClipped, '');
+        ctx.save(); ctx.font = W >= 540 ? '600 10.5px system-ui,sans-serif' : '600 9.5px system-ui,sans-serif';
+        ctx.fillStyle = v2d < 0 ? '#b388ff' : '#38bdf8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(imgLabel, v2d < 0 ? lblXClamp : imgX, lblY);
+        ctx.restore();
       } else {
         imgLabel = imgX > W - 12 ? t.imgOffRight : t.imgOffLeft;
         ctx.save(); ctx.font = '600 9px system-ui,sans-serif';
@@ -4921,12 +4968,23 @@
     ctx.fillStyle = 'rgba(7,14,29,0.82)'; ctx.fillRect(5, H - 19, tw, 14);
     ctx.fillStyle = '#cbe2ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(tagTxt, 10, H - 12);
     if (noFocus) {
-      const msg = t.pipNoFocus;
-      ctx.font = '700 10px system-ui,sans-serif';
-      const mw = Math.round(ctx.measureText(msg).width + 16);
-      ctx.fillStyle = 'rgba(32,12,18,0.88)'; ctx.strokeStyle = '#ff8a8a'; ctx.lineWidth = 1;
-      ctx.fillRect((W - mw) / 2, H * 0.44, mw, 20); ctx.strokeRect((W - mw) / 2, H * 0.44, mw, 20);
-      ctx.fillStyle = '#ffb4b4'; ctx.textAlign = 'center'; ctx.fillText(msg, W / 2, H * 0.44 + 10);
+      const l1 = t.pipTooCloseTitle(m.uCm);
+      const l2 = t.pipTooCloseSub;
+      ctx.font = '700 9.5px system-ui,sans-serif';
+      const w1 = ctx.measureText(l1).width;
+      ctx.font = '600 8px system-ui,sans-serif';
+      const w2 = ctx.measureText(l2).width;
+      const mw = Math.min(W - 12, Math.max(120, Math.round(Math.max(w1, w2) + 16)));
+      const mh = 32, bx = (W - mw) / 2, by = Math.max(22, Math.min(H - 54, H * 0.38));
+      ctx.fillStyle = 'rgba(28,12,20,0.90)'; ctx.strokeStyle = '#ff8a8a'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, mw, mh, 5); else ctx.rect(bx, by, mw, mh);
+      ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffd0d0'; ctx.font = '700 9.5px system-ui,sans-serif';
+      ctx.fillText(l1, W / 2, by + 11, mw - 12);
+      ctx.fillStyle = '#f8a8b4'; ctx.font = '600 8px system-ui,sans-serif';
+      ctx.fillText(l2, W / 2, by + 23, mw - 12);
     }
     ctx.restore();
 
@@ -5250,7 +5308,7 @@
             : `<b>HKDSE Physics &amp; Bio:</b> ${t.regNames[im.regime] || m.uTxt} · Eye P = ${m.P.toFixed(1)} D → sharp focus on retina (L = 24.0 mm).`;
         } else {
           const noteTail = im.nature === 'virtual'
-            ? (lang === 'zh' ? '物體在焦點內，形成虛像，無法落在視網膜' : 'object inside F forms a virtual image, cannot focus on retina')
+            ? (lang === 'zh' ? `物體距眼僅 ${m.uCm}（在焦點內），單獨薄透鏡如放大鏡成虛像；人眼實視則光線仍發散，無法對焦（極度模糊）` : `only ${m.uCm} from eye (inside F): standalone lens acts as magnifier (virtual image), whereas the eye sees extreme blur`)
             : (m.isParallel
               ? (lang === 'zh' ? '平行光出射，未在視網膜會聚' : 'parallel rays exit without focusing on retina')
               : (lang === 'zh' ? `人眼 L=24mm 固定，目前未對焦於視網膜，離焦 ${m.defocus_mm >= 0 ? '+' : ''}${m.defocus_mm.toFixed(1)} mm` : `fixed eye L=24mm is defocused by ${m.defocus_mm >= 0 ? '+' : ''}${m.defocus_mm.toFixed(1)} mm`));
@@ -5428,14 +5486,16 @@
     }
 
     // Imaging & DSE metrics
-    $('uValOut').textContent = m.uTxt; $('uBadge').textContent = m.uTxt;
-    $('uSlider').value = String(uToSlider(m.u_mm)); $('uSlider').setAttribute('aria-valuetext', m.uTxt);
+    $('uValOut').textContent = m.uTxtCm; $('uBadge').textContent = m.uTxtCm;
+    $('uSlider').value = String(uToSlider(m.u_mm)); $('uSlider').setAttribute('aria-valuetext', m.uTxtCm);
     $('hoSlider').value = String(objH); $('hoSlider').setAttribute('aria-valuetext', objH.toFixed(1) + ' mm'); $('hoOut').textContent = objH.toFixed(1) + ' mm';
     const regMap = { inf: 'inf', gt_2f: '3f', eq_2f: '2f', between_f_2f: '1.5f', eq_f: 'eq_f', lt_f: 'lt_f' };
-    const regKey = curU === 'far' ? 'inf' : (regMap[m.imaging.regime] || m.imaging.regime);
+    const regKey = curU === 'far'
+      ? 'inf'
+      : ((Number.isFinite(m.u_mm) && Math.abs(m.u_mm - 250) <= 5) ? 'near25' : (regMap[m.imaging.regime] || m.imaging.regime));
     document.querySelectorAll('#uRegimes button').forEach((b) => b.classList.toggle('on', b.dataset.reg === regKey));
 
-    $('mU').textContent = m.uTxt;
+    $('mU').textContent = m.uTxtCm;
     $('mV').textContent = m.isParallel ? '∞' : m.v_mm.toFixed(1) + ' mm';
     $('mF').textContent = `${m.f_mm.toFixed(1)} / ${m.fPrime_mm.toFixed(1)} mm`;
     $('mP').textContent = `${m.P.toFixed(2)} D`;
@@ -5500,7 +5560,7 @@
       const isVirt = m.imaging.nature === 'virtual';
       fp.className = 'focusPill ' + (sharpNow ? 'sharp' : ((autoAcc || isVirt || m.isParallel || Math.abs(m.defocus_mm) > 0.4) ? 'warn' : ''));
       if (sharpNow) fp.textContent = t.focusSharpTxt;
-      else if (isVirt) fp.textContent = t.focusVirtualTxt;
+      else if (isVirt) fp.textContent = t.focusVirtualTxt(m.uCm);
       else if (m.isParallel) fp.textContent = t.focusParallelTxt;
       else if (autoAcc && ac.limitedHigh) fp.textContent = t.focusMaxCapTxt(aMax());
       else if (autoAcc && ac.limitedLow) fp.textContent = t.focusFrontTxt;
@@ -5874,6 +5934,8 @@
     const r = b.dataset.reg;
     if (r === 'inf') {
       curU = 'far'; uMm = Infinity; OPT.uObj = Infinity;
+    } else if (r === 'near25') {
+      curU = 'near'; uMm = 250; OPT.uObj = 0.250;
     } else {
       const mult = { lt_f: 0.6, eq_f: 1.0, '1.5f': 1.5, '2f': 2.0, '3f': 4.5 }[r] || 4.5;
       const val = r === '3f'

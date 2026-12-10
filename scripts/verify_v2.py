@@ -191,14 +191,31 @@ with sync_playwright() as p:
     assert_true("離焦" in exam_2f and "僅示意" in exam_2f, f"Expected #s3ExamLine schematic/defocus clarification at u=2f: {exam_2f}")
     assert_true(badge_fit["sw"] <= badge_fit["cw"] + 1 and "n′=1.336" in badge_fit["txt"], f"Expected untruncated #s3ThinBadge: {badge_fit}")
 
-    # 1d. Virtual image (u < f) focus pill, nature, and exam line
+    # 1d. 25 cm physiological near-point button + Virtual image (u < f) cm readout, dual-context text, & Clarity PiP UX
+    page.locator('#uRegimes button[data-reg="near25"]').click()
+    near25_chk = page.evaluate("({ u: window.__v2.state.m.u_mm, out: document.getElementById('uValOut').innerText, on: document.querySelector('#uRegimes button[data-reg=\"near25\"]').classList.contains('on') })")
+    assert_true(abs(near25_chk["u"] - 250) < 0.2 and "25 cm" in near25_chk["out"] and near25_chk["on"],
+                f"Expected #uRegimes near25 preset to set u=250 mm (25 cm): {near25_chk}")
+
     page.evaluate("window.__v2.setUValue(10.8)")
     virt_pill = page.locator("#focusStatusPill").inner_text()
     virt_nat = page.locator("#mNat").inner_text()
     virt_exam = page.locator("#s3ExamLine").inner_text()
+    virt_u_out = page.locator("#uValOut").inner_text()
+    virt_m_u = page.locator("#mU").inner_text()
     reg_ltf_on = page.locator('#uRegimes button[data-reg="lt_f"]').evaluate("el => el.classList.contains('on')")
-    assert_true(reg_ltf_on and "虛像" in virt_pill and "離焦" not in virt_pill, f"Expected virtual focus pill (no defocus mm) at u=10.8: pill={virt_pill}")
-    assert_true("無法成實像於視網膜" in virt_nat and "虛像" in virt_exam and "離焦" not in virt_exam, f"Expected virtual retina notes at u=10.8: nat={virt_nat}, exam={virt_exam}")
+    assert_true("1.1 cm" in virt_u_out and "1.1 cm" in virt_m_u, f"Expected cm scale on u=10.8: uValOut={virt_u_out}, mU={virt_m_u}")
+    assert_true(reg_ltf_on and "虛像" in virt_pill and "cm" in virt_pill and "極模糊" in virt_pill and "離焦" not in virt_pill,
+                f"Expected virtual focus pill with cm & blur cue (no defocus mm) at u=10.8: pill={virt_pill}")
+    assert_true("放大鏡虛像" in virt_nat and "無法成實像於視網膜" in virt_nat and "放大鏡" in virt_exam and "極度模糊" in virt_exam and "離焦" not in virt_exam,
+                f"Expected dual-context magnifier vs human-eye notes at u=10.8: nat={virt_nat}, exam={virt_exam}")
+    page.evaluate("window.__v2.setPipMode('view')")
+    pip_zh = page.locator("#pipStateTxt").inner_text()
+    page.evaluate("window.__v2.applyLang('en')")
+    pip_en = page.locator("#pipStateTxt").inner_text()
+    page.evaluate("window.__v2.applyLang('zh'); window.__v2.setPipMode('lens')")
+    assert_true("過近" in pip_zh and "極度模糊" in pip_zh and "Too close" in pip_en and "Extreme blur" in pip_en,
+                f"Expected intuitive Clarity PiP status text at u<f: zh={pip_zh}, en={pip_en}")
     page.evaluate("window.__v2.setA(4.0); window.__v2.setFL(4.0); window.__v2.setUValue(15.2);")
     r3_152 = page.evaluate("() => ({ vis: window.__v2.rayGroups.pRay3Vis })")
     assert_true(not r3_152["vis"], f"Expected out-of-aperture 3D Rule 3 ray hidden (no lightning zigzag) at u=15.2, A=4, FL=+4: {r3_152}")
