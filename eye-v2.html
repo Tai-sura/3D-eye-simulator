@@ -825,7 +825,7 @@
   const $ = (id) => document.getElementById(id);
 
   /* ---------------- Optical Model Constants (n' = 1.336, apex = +12.5 mm) ---------------- */
-  const OPT = { nPrime: 1.336, axial: 0.024, uObj: 0.055, pupil: 0.004, pupilP: 0.00315, apex: 12.5 };
+  const OPT = { nPrime: 1.336, axial: 0.024, uObj: 0.080, pupil: 0.004, pupilP: 0.00315, apex: 12.5 };
   const A_MAX = 15, LENS_D = 0.012;
   const P0 = OPT.nPrime / OPT.axial;
   const EYE_DEFS = {
@@ -844,7 +844,7 @@
   let bifocalOn = false;
   let s2ViewMode = 'lens';      // 'lens' | 'corr'
   let curU = 'custom';          // 'near' | 'far' | 'custom'
-  let uMm = 55.0;
+  let uMm = 80.0;
   let objH = 14.5;
   let pupilMm = 4.0;
   let lightPreset = 'normal';   // 'bright' | 'normal' | 'dim'
@@ -4098,8 +4098,8 @@
     document.querySelectorAll('#s2ModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.s2mode === s2ViewMode));
     const t = I18N[lang], m = state.m, fAbs = m.f_mm, isInf = !Number.isFinite(m.u_mm);
     const z = Math.max(0.45, Math.min(2.8, s2Zoom));
-    const uMaxDraw = (3.5 * fAbs) / Math.min(1, z);
-    const uPhys = isInf ? 3.5 * fAbs : Math.max(0.45 * fAbs, Math.min(uMaxDraw, m.u_mm));
+    const uMaxDraw = (4.6 * fAbs) / Math.min(1, z);
+    const uPhys = isInf ? 4.6 * fAbs : Math.max(0.45 * fAbs, Math.min(uMaxDraw, m.u_mm));
     const fSigned = fAbs, denom = uPhys - fSigned;
     const isPar = Math.abs(denom) < fAbs * 0.022;
     const v2d = isInf ? fSigned : (isPar ? Infinity : (uPhys * fSigned) / denom);
@@ -4155,7 +4155,7 @@
     const { ctx, W, H } = prepFluidCanvas(cv, 960, 210);
     if (s2ViewMode === 'corr' || curMode === 'biology') { drawCorrection2D(ctx, W, H, m, t); return; }
     const ox = W * 0.5, oy = H * 0.52;
-    const baseFpx = Math.max(34, Math.min(W * 0.114, H * 0.52));
+    const baseFpx = Math.max(28, Math.min(W * 0.095, H * 0.50));
     const baseRy = Math.max(36, Math.min(H * 0.41, 155));
     const baseHoScale = (baseRy * 0.78) / 20;
     const pxPerMm = (baseFpx / fAbs) * z, hoScale = baseHoScale * z, uPx = uPhys * pxPerMm, fPx = fAbs * pxPerMm;
@@ -5480,22 +5480,14 @@
   }
   function triggerAutoAccPlay() {
     if (curMode === 'biology' && curEye !== 'normal') return;
-    if (glassAnim.active) {
-      glassAnim.progress = Math.min(1, glassAnim.progress + (animDt * accSpeed) / glassAnim.duration);
-      if (glassAnim.progress < 0.22) {
-        FL = 0;
-      } else if (glassAnim.progress < 0.88) {
-        const u = (glassAnim.progress - 0.22) / 0.66;
-        FL = +(glassAnim.targetFL * easeInOutCubic(u)).toFixed(3);
-      } else {
-        FL = glassAnim.targetFL;
-      }
-      if (glassAnim.progress >= 1) { FL = glassAnim.targetFL; glassAnim.active = false; specLensGroup.position.y = 0; }
-      state.m = model(state.A);
-      paint();
-    } else if (accAnim.active) {
+    if (glassAnim.active) stopGlassAnim();
+    if (accAnim.active) {
       accAnim.active = false;
       state.m = model(state.A); paint(); return;
+    }
+    const autoInfo = computeAutoA();
+    if (curEye === 'normal' && Math.abs(activeSpecPower()) < 0.05 && autoInfo.limitedHigh) {
+      curU = 'custom'; uMm = 80.0; OPT.uObj = 0.080;
     }
     const targetA = computeAutoA().clamped;
     if (Math.abs(targetA - state.A) < 0.08) {
@@ -5668,7 +5660,7 @@
     const isBio = curMode === 'biology', needPanel = isBio || curMode === 'quiz' || curMode === 'concave';
     curEye = 'normal'; bioDefectCause = 'eyeball'; presbyCase = 'only'; bifocalOn = false; s2ViewMode = isBio ? 'corr' : 'lens';
     if (isBio) { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; objH = 8.0; rayDisplayMode = 'beam'; }
-    else { curU = 'custom'; uMm = 55.0; OPT.uObj = 0.055; objH = 14.5; rayDisplayMode = 'object'; }
+    else { curU = 'custom'; uMm = 80.0; OPT.uObj = 0.080; objH = 14.5; rayDisplayMode = 'object'; }
     pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
     FL = 0; autoAcc = false; accAnim.active = false; stopGlassAnim(); accSpeed = 1.0;
     ccvU = 36; ccvIsInf = false; ccvF = 18; ccvHo = 10; ccvFlags.r1 = ccvFlags.r2 = ccvFlags.r3 = ccvFlags.bundle = true;
@@ -5733,8 +5725,10 @@
     if (r === 'inf') {
       curU = 'far'; uMm = Infinity; OPT.uObj = Infinity;
     } else {
-      const mult = { lt_f: 0.6, eq_f: 1.0, '1.5f': 1.5, '2f': 2.0, '3f': 3.0 }[r] || 3.0;
-      const val = Math.max(8, Math.min(1000, +(state.m.f_mm * mult).toFixed(1)));
+      const mult = { lt_f: 0.6, eq_f: 1.0, '1.5f': 1.5, '2f': 2.0, '3f': 4.5 }[r] || 4.5;
+      const val = r === '3f'
+        ? Math.max(80.0, Math.min(1000, +(state.m.f_mm * mult).toFixed(1)))
+        : Math.max(8, Math.min(1000, +(state.m.f_mm * mult).toFixed(1)));
       curU = Math.abs(val - 250) < 0.5 ? 'near' : 'custom'; uMm = val; OPT.uObj = val / 1000;
     }
     syncBifocalZoneForU();
@@ -5895,7 +5889,7 @@
       const hoNew = Math.max(2, Math.min(20, (s2Geom.oy - ly) / (s2Geom.hoScale || 3.0)));
       if (lx <= 18) { setObjectParams(Infinity, hoNew); return; }
       const uRaw = (s2Geom.ox - lx) / s2Geom.pxPerMm;
-      const uClamped = Math.max(0.45 * s2Geom.fAbs, Math.min(s2Geom.uMaxDraw || 3.5 * s2Geom.fAbs, uRaw));
+      const uClamped = Math.max(0.45 * s2Geom.fAbs, Math.min(s2Geom.uMaxDraw || 4.6 * s2Geom.fAbs, uRaw));
       setObjectParams(+uClamped.toFixed(1), hoNew);
     };
     cv2.addEventListener('pointerdown', (e) => {

@@ -26,11 +26,27 @@ with sync_playwright() as p:
     assert_true(page.locator("#sidePanel").is_hidden() and page.locator("#btnShowSideFloat").is_visible() and page.locator("#lensPip").is_hidden(),
                 "Expected simplified default landing: #sidePanel & #lensPip hidden, #btnShowSideFloat visible")
     def_opt = page.evaluate("({ u: window.__v2.state.m.u_mm, h: window.__v2.objH, scaled: window.__v2.s2Geom?.isScaledU, reg2f: document.querySelector('#uRegimes button[data-reg=\"3f\"]')?.classList.contains('on') })")
-    assert_true(abs(def_opt["u"] - 55.0) < 0.2 and abs(def_opt["h"] - 14.5) < 0.1 and not def_opt["scaled"] and def_opt["reg2f"],
-                f"Expected default textbook object u=55.0 mm, h0=14.5 mm (>2f): {def_opt}")
+    assert_true(abs(def_opt["u"] - 80.0) < 0.2 and abs(def_opt["h"] - 14.5) < 0.1 and not def_opt["scaled"] and def_opt["reg2f"],
+                f"Expected default textbook object u=80.0 mm, h0=14.5 mm (>2f): {def_opt}")
     page.locator("#btnShowSideFloat").click()
     page.locator("#btnLensPip").click()
     page.wait_for_timeout(80)
+    # Normal-eye default Auto-Accommodation focuses sharply on retina (u=80.0mm -> A=12.5D, defocus=0, blur=0)
+    page.evaluate("window.__v2.setAccSpeed(2.0)")
+    page.locator("#btnAutoAcc").click()
+    page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
+    def_ac = page.evaluate("({ A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm, blur: window.__v2.state.m.blur_mm, pill: document.getElementById('focusStatusPill').className })")
+    assert_true(abs(def_ac["def"]) < 0.05 and abs(def_ac["A"] - 12.5) < 0.1 and def_ac["blur"] < 0.02 and "sharp" in def_ac["pill"],
+                f"Expected Normal default Auto-Acc sharp on retina (u=80mm): {def_ac}")
+    # Also from ultra-close 2f preset (<66.7mm near point), clicking Play Accomm. recovers to u=80mm sharp on retina!
+    page.locator('#uRegimes button[data-reg="2f"]').click()
+    page.wait_for_timeout(40)
+    page.locator("#btnAutoAcc").click()
+    page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
+    rec_ac = page.evaluate("({ u: window.__v2.state.m.u_mm, A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm, blur: window.__v2.state.m.blur_mm, pill: document.getElementById('focusStatusPill').className })")
+    assert_true(abs(rec_ac["u"] - 80.0) < 0.2 and abs(rec_ac["def"]) < 0.05 and rec_ac["blur"] < 0.02 and "sharp" in rec_ac["pill"],
+                f"Expected Normal Auto-Acc from ultra-close 2f to focus sharply on retina at u=80mm: {rec_ac}")
+    page.evaluate("window.__v2.setAutoAcc(false, false); window.__v2.setA(0); window.__v2.setAccSpeed(1.0); window.__v2.setObjectParams(80, 14.5)")
     assert_true(page.locator("#s3ThinBadge").is_visible() and "n=1" in page.locator("#s3ThinBadge").inner_text(),
                 f"Expected #s3ThinBadge visible with n=1 model note: {page.locator('#s3ThinBadge').inner_text()}")
     assert_true(page.locator("#accCapNote").is_visible() and "15 D" in page.locator("#accCapNote").inner_text(),
@@ -475,7 +491,7 @@ with sync_playwright() as p:
     page.locator('#langSeg button[data-lang="zh"]').click()
     page.locator('#modeTabs button[data-mode="full"]').click()
     page.locator('#btnReset').click()
-    assert_true(page.evaluate("window.__v2.eye === 'normal' && window.__v2.state.A === 0 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object' && !window.__v2.sidePanelOn && !window.__v2.lensPipOn && Math.abs(window.__v2.state.m.u_mm - 55) < 0.2 && Math.abs(window.__v2.objH - 14.5) < 0.1"), "Reset failed")
+    assert_true(page.evaluate("window.__v2.eye === 'normal' && window.__v2.state.A === 0 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object' && !window.__v2.sidePanelOn && !window.__v2.lensPipOn && Math.abs(window.__v2.state.m.u_mm - 80) < 0.2 && Math.abs(window.__v2.objH - 14.5) < 0.1"), "Reset failed")
 
     # ?u=36 query param & B2 iPad 1180x820 #stage2d scrollH <= clientH check
     u_page = ctx.new_page()

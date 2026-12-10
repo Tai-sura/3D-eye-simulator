@@ -25,21 +25,21 @@ python -m http.server 8080               # 本機 HTTP，開 http://127.0.0.1:80
 start eye-v2.html                        # 或直接雙擊以 file:// 開啟（自動使用程序幾何眼球模型）
 ```
 
-**常用 URL 參數（`eye-v2.html`）**：`?lang=zh|en`、`?mode=full|physics|concave|biology|quiz`、`?eye=normal|myopia|hyperopia|presbyopia`、`?pcase=only|bifocal`、`?u=near|far|inf|55`（亦支援 `?u_mm=55`）、`?ho=2..20`、`?a=0..15`、`?pupil=2..7`、`?light=bright|normal|dim`、`?corr=1`、`?auto_acc=1`、`?labels=1`、`?panel=1|0`、`?pip=1|0`、`?pipmode=lens|pupil|view`、`?piporient=brain|retina`、`?view=side|iso|lens|front`。  
-預設開啟介面：置中全幅 3D 剖視眼球＋下方 2D 薄透鏡光線圖（`u = 55.0 mm`、`h₀ = 14.5 mm`），右側控制面板與左上放大視窗預設隱藏（可點右上角「顯示面板」或底欄按鈕隨時開啟）；三大面板皆可獨立隱藏／還原與拖拉邊界自由縮放（雙擊還原）。操作：3D 畫面拖動旋轉、滾輪縮放、雙擊重設；2D 畫布可直接拖曳物體箭嘴、滾輪縮放。
+**常用 URL 參數（`eye-v2.html`）**：`?lang=zh|en`、`?mode=full|physics|concave|biology|quiz`、`?eye=normal|myopia|hyperopia|presbyopia`、`?pcase=only|bifocal`、`?u=near|far|inf|80`（亦支援 `?u_mm=80`）、`?ho=2..20`、`?a=0..15`、`?pupil=2..7`、`?light=bright|normal|dim`、`?corr=1`、`?auto_acc=1`、`?labels=1`、`?panel=1|0`、`?pip=1|0`、`?pipmode=lens|pupil|view`、`?piporient=brain|retina`、`?view=side|iso|lens|front`。  
+預設開啟介面：置中全幅 3D 剖視眼球＋下方 2D 薄透鏡光線圖（`u = 80.0 mm`、`h₀ = 14.5 mm`，處於正常眼生理調節極限 $66.7\text{ mm}$ 以外，點按自動調節即自然調節至 `12.5 D` 清晰成像於視網膜），右側控制面板與左上放大視窗預設隱藏（可點右上角「顯示面板」或底欄按鈕隨時開啟）；三大面板皆可獨立隱藏／還原與拖拉邊界自由縮放（雙擊還原）。操作：3D 畫面拖動旋轉、滾輪縮放、雙擊重設；2D 畫布可直接拖曳物體箭嘴、滾輪縮放。
 
 ## 檔案
 
 | 檔 | bytes／行數 | 說明 |
 |---|---|---|
-| `eye-v2.html` | **422,576 B（6,411 行）** | **正式入口**：與 `UniPlusEducation/promotion-tools` (`biology/3d-eye-simulator/eye-v2.html`) 同步，含 HKDSE 生物 6 眼外肌＋24 可點擊構造＋零計算生物 2D／戴鏡動畫＋物理雙焦／未矯正遠近點＋三頁簽放大窗＋自由縮放面板＋10 題測驗 |
+| `eye-v2.html` | **422,316 B（6,405 行）** | **正式入口**：與 `UniPlusEducation/promotion-tools` (`biology/3d-eye-simulator/eye-v2.html`) 同步，含 HKDSE 生物 6 眼外肌＋24 可點擊構造＋零計算生物 2D／戴鏡動畫＋物理雙焦／未矯正遠近點＋三頁簽放大窗＋自由縮放面板＋10 題測驗 |
 | `index.html` | 631 B（15 行） | 根目錄導向頁，自動跳轉 `./eye-v2.html` 並保留 query／hash |
 | `assets/human_eye.glb` | 864,112 B | 16 部件解剖級 3D 眼球 GLB（Draco 壓縮，左眼模型 `+X` 顳側，矢狀剖視沿 `x=0` 切開） |
 | `eye-spike.html` | **211,930 B（3,662 行）** | **V1 原型封存**：早期階段 1–5 單檔實驗版（非對外正式入口） |
 | `vendor/three/three.js` | 1,315,715 B（54,575 行） | three.js **r169**，CommonJS build（由原 `three.cjs` 更名，內容未改），MIT 授權 |
 | `vendor/three/three-addons.js` | — | OrbitControls / GLTFLoader / DRACOLoader / RoomEnvironment bundle |
 | `vendor/three/LICENSE` | 1,081 B | three.js MIT 授權原文 |
-| `scripts/verify_v2.py` | **43,369 B（544 行）** | Playwright 端到端物理／生物／雙焦／三頁簽 PiP／戴鏡動畫／標籤／無障礙與雙語回歸驗證腳本 |
+| `scripts/verify_v2.py` | **44,987 B（560 行）** | Playwright 端到端物理／生物／雙焦／三頁簽 PiP／戴鏡動畫／標籤／無障礙與雙語回歸驗證腳本 |
 | `_check/` | — | 本地驗收輸出（`.gitignore` 排除，不作 git 追蹤） |
 
 three.js 來源：`npm pack three@0.169.0` → `package/build/three.cjs`（MIT，見 LICENSE），為確保靜態伺服器以 `application/javascript` MIME 回傳與啟用傳輸壓縮而更名為 `vendor/three/three.js`，內容 **byte-identical**（1,315,715 B），頁面以兩行 CommonJS shim 載入，無 import map／外部 CDN。
