@@ -336,6 +336,62 @@ with sync_playwright() as p:
     assert_true(bf_near["spec"]["virtInViewport"] and bf_near["spec"]["specVirtTagVis"] and bf_near["spec"]["specVirtClearOfPip"] and bf_near["spec"]["virtArrowVis"] and bf_near["spec"]["nearObjArrowVis"],
                 f"Expected Bifocal iso 3D virtual & near object arrows inside 1440px viewport & clear of lensPip: {bf_near['spec']}")
 
+    # 4b-bis. Option C: Correction 2D Point O vs Arrow toggle + Near 25cm button u-proximity highlight
+    page.evaluate("window.__v2.setView('side', false)")
+    page.locator('#physEyeSeg button[data-eye="normal"]').click()
+    page.locator('#s2ModeSeg button[data-s2mode="lens"]').click()
+    assert_true(page.locator('#corrObjSeg').is_hidden() and not page.locator('#stage2d .s2HeightGrp').evaluate("el => el.classList.contains('muted')"),
+                "Expected #corrObjSeg hidden and Height h0 unmuted in Thin Lens mode")
+    page.locator('#btnBioNear').click()
+    page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
+    near_ok = page.evaluate("""() => ({
+      u: window.__v2.state.m.u_mm,
+      def: window.__v2.state.m.defocus_mm,
+      nearOn: document.getElementById('btnBioNear').classList.contains('bio-on'),
+      farOn: document.getElementById('btnBioFar').classList.contains('bio-on')
+    })""")
+    assert_true(abs(near_ok["u"] - 250) < 0.2 and abs(near_ok["def"]) < 0.15 and near_ok["nearOn"] and not near_ok["farOn"],
+                f"Expected #btnBioNear click -> u=250mm sharp + bio-on highlight: {near_ok}")
+    page.evaluate("window.__v2.setUValue(46.4)")
+    assert_true(not page.locator('#btnBioNear').evaluate("el => el.classList.contains('bio-on')"),
+                "Expected #btnBioNear NOT highlighted when u moved to 46.4 mm away from 250 mm")
+
+    page.locator('#s2ModeSeg button[data-s2mode="corr"]').click()
+    page.wait_for_timeout(80)
+    corr_pt = page.evaluate("""() => ({
+      segVis: !document.getElementById('corrObjSeg').hidden,
+      style: window.__v2.corrObjStyle,
+      geom: window.__v2.s2Geom,
+      hoMuted: document.querySelector('#stage2d .s2HeightGrp').classList.contains('muted'),
+      tip: document.getElementById('s2DragTip').innerText
+    })""")
+    assert_true(corr_pt["segVis"] and corr_pt["style"] == "point" and corr_pt["geom"]["corrObjStyle"] == "point" and
+                abs(corr_pt["geom"]["rayOriginY"] - corr_pt["geom"]["oy"]) < 0.01 and corr_pt["hoMuted"] and
+                ("拖曳綠色箭咀" not in corr_pt["tip"] and "Drag green arrow" not in corr_pt["tip"]),
+                f"Expected Correction Point O mode defaults with axis origin & muted Height h0: {corr_pt}")
+
+    page.locator('#corrObjSeg button[data-corrobj="arrow"]').click()
+    page.evaluate("window.__v2.setObjHeight(4)")
+    arr_low = page.evaluate("() => ({ style: window.__v2.corrObjStyle, geom: window.__v2.s2Geom, hoMuted: document.querySelector('#stage2d .s2HeightGrp').classList.contains('muted') })")
+    page.evaluate("window.__v2.setObjHeight(18)")
+    arr_hi = page.evaluate("window.__v2.s2Geom")
+    assert_true(arr_low["style"] == "arrow" and arr_low["geom"]["corrObjStyle"] == "arrow" and not arr_low["hoMuted"] and
+                arr_low["geom"]["rayOriginY"] < arr_low["geom"]["oy"] - 8 and arr_low["geom"]["imgTipY"] > arr_low["geom"]["oy"] + 6 and
+                arr_hi["rayOriginY"] < arr_low["geom"]["rayOriginY"] - 4,
+                f"Expected Correction Arrow mode ray origin at green tip scaling with h0 & inverted real image: low={arr_low}, hi={arr_hi}")
+
+    for sc_cmd in [
+        "window.__v2.setEye('hyperopia'); window.__v2.applyOneClickCorrection();",
+        "window.__v2.setEye('myopia'); window.__v2.applyOneClickCorrection();",
+        "window.__v2.setEye('presbyopia'); window.__v2.setPresbyCase('bifocal'); window.__v2.applyOneClickCorrection(); window.__v2.setU('far');",
+        "window.__v2.setU('near');"
+    ]:
+        page.evaluate(sc_cmd)
+        page.wait_for_timeout(40)
+        g_sc = page.evaluate("window.__v2.s2Geom")
+        assert_true(g_sc["corrObjStyle"] == "arrow" and g_sc["imgTipY"] > g_sc["oy"] + 6, f"Arrow mode scenario failed after '{sc_cmd}': {g_sc}")
+    page.locator('#corrObjSeg button[data-corrobj="point"]').click()
+
     # 4c. Lens Zoom Clarity Preview toggle, orientation flip, and pupil DOF blur check
     page.locator('#pipModeSeg button[data-pip="view"]').click()
     assert_true(page.evaluate("window.__v2.pipMode") == "view" and page.locator('#pipOrientBtn').is_visible(),
@@ -428,6 +484,8 @@ with sync_playwright() as p:
     }""")
     assert_true(bio_state["s2Vis"] and bio_state["bio2dBarVis"] and bio_state["cVis"] and not bio_state["hasDiopter"] and not bio_state["hasMm"],
                 f"Expected zero-maths Biology mode with Bio 2D Ray Stage visible: {bio_state}")
+    assert_true(page.locator('#corrObjSeg').is_hidden() and page.evaluate("window.__v2.s2Geom?.corrObjStyle === 'point'"),
+                "Expected #corrObjSeg hidden and Point O diagram forced in Biology mode")
     assert_true(bio_state["organCount"] >= 23 and bio_state["pipTabs"] == ["lens", "pupil", "view"],
                 f"Expected 23 anatomical pickable organIds (post-568cd4c) & 3 PiP tabs: {bio_state}")
     page.evaluate("window.__v2.setU('near')")

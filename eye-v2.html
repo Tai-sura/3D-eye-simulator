@@ -238,7 +238,8 @@
   body.theater #stage2d{display:none}
   .s2CtrlBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
   .s2SliderGrp{display:flex;align-items:center;gap:6px;flex:1.15;min-width:190px}
-  .s2HeightGrp{display:flex;align-items:center;gap:6px;flex:0.85;min-width:160px}
+  .s2HeightGrp{display:flex;align-items:center;gap:6px;flex:0.85;min-width:160px;transition:opacity .15s ease}
+  .s2HeightGrp.muted{opacity:.42}
   .s2SliderGrp span.lbl,.s2HeightGrp span.lbl{font-size:11px;color:var(--ink3);white-space:nowrap}
   .s2SliderGrp input[type=range],.s2HeightGrp input[type=range]{flex:1;min-width:70px;accent-color:var(--acc);cursor:pointer;height:16px}
   .s2SliderGrp span.val,.s2HeightGrp span.val{min-width:50px;text-align:right;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -251,6 +252,7 @@
   .focusPill.sharp{background:rgba(16,66,52,.88);border-color:#4fd1a5;color:#a7f3d0}
   .focusPill.warn{background:rgba(66,44,16,.88);border-color:#f5b04f;color:#ffe6bf}
   .miniSeg{display:inline-flex;gap:3px;padding:2px;border-radius:7px;background:#0c1426;border:1px solid var(--line)}
+  .miniSeg[hidden]{display:none}
   .miniSeg button{border:0;background:transparent;color:var(--ink3);border-radius:5px;padding:3px 7px;
     font-size:10.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .14s}
   .miniSeg button.on{background:#182e52;color:#fff;box-shadow:inset 0 0 0 1px #6196ef}
@@ -726,7 +728,11 @@
         <button type="button" data-s2mode="lens" class="on" data-i18n="s2ModeLens"></button>
         <button type="button" data-s2mode="corr" data-i18n="s2ModeCorr"></button>
       </div>
-      <span class="dragTip" data-i18n="dragHintBadge"></span>
+      <div class="miniSeg" id="corrObjSeg" hidden>
+        <button type="button" data-corrobj="point" class="on" data-i18n="corrObjPoint"></button>
+        <button type="button" data-corrobj="arrow" data-i18n="corrObjArrow"></button>
+      </div>
+      <span class="dragTip" id="s2DragTip" data-i18n="dragHintBadge"></span>
     </div>
   </div>
   <div class="d2Grid">
@@ -843,6 +849,7 @@
   let presbyCase = 'only';      // 'only' | 'bifocal'
   let bifocalOn = false;
   let s2ViewMode = 'lens';      // 'lens' | 'corr'
+  let corrObjStyle = 'point';   // 'point' | 'arrow' (Correction 2D object style: textbook Point O vs Arrow)
   let curU = 'custom';          // 'near' | 'far' | 'custom'
   let uMm = 80.0;
   let objH = 14.5;
@@ -1150,6 +1157,10 @@
       bioAutoBtn: '▶ 慢速對焦', bioAutoPause: '⏸ 暫停', bioAutoReplay: '↻ 重播對焦',
       rayModeObj: '🟢 綠色物體光線', rayModeBeam: '〰 平行/軸上光束',
       s2ModeLens: '薄透鏡', s2ModeCorr: '矯正虛像',
+      corrObjPoint: '\u25cf 點物 O', corrObjArrow: '\u2191 箭咀物',
+      corrPointHint: '\u25cf 軸上點光源矯正 \u00b7 滾輪縮放',
+      corrArrowHint: '\u2191 箭尖成像矯正（調 h\u2080）\u00b7 滾輪縮放',
+      hoMutedTip: '目前為「\u25cf 點物 O」軸上光路；切至「薄透鏡」或「\u2191 箭咀物」可調整物高 h\u2080',
       bScFarOk: '🏔️ 遠物', bScNearOk: '📖 近物', bScNearUnacc: '⚠ 未調節',
       bScMyopiaRaw: '近視', bScMyopiaFix: '👓 配戴凹透鏡', bScMyopiaOn: '✓ 已戴凹透鏡',
       bScHyperRaw: '遠視', bScHyperFix: '👓 配戴凸透鏡', bScHyperOn: '✓ 已戴凸透鏡',
@@ -1305,6 +1316,10 @@
       bioAutoBtn: '▶ Play', bioAutoPause: '⏸ Pause', bioAutoReplay: '↻ Replay',
       rayModeObj: '🟢 Object Rays', rayModeBeam: '〰 Axial Beam',
       s2ModeLens: 'Thin Lens', s2ModeCorr: 'Correction',
+      corrObjPoint: '\u25cf Point O', corrObjArrow: '\u2191 Arrow',
+      corrPointHint: '\u25cf Axial point-object \u00b7 Wheel zoom',
+      corrArrowHint: '\u2191 Arrow rays (uses h0) \u00b7 Wheel zoom',
+      hoMutedTip: 'Point-object diagram active; switch to Thin Lens or Arrow to adjust Height h0',
       bScFarOk: '🏔️ Far', bScNearOk: '📖 Near', bScNearUnacc: '⚠ Unaccomm.',
       bScMyopiaRaw: 'Short-sight', bScMyopiaFix: '👓 Wear Concave', bScMyopiaOn: '✓ Concave On',
       bScHyperRaw: 'Long-sight', bScHyperFix: '👓 Wear Convex', bScHyperOn: '✓ Convex On',
@@ -3826,121 +3841,223 @@
     const yMidBeam = isBf ? (isInf ? oy - halfH * 0.42 : oy + halfH * 0.50) : oy;
     const beamH = isBf ? halfH * 0.34 : Math.min(halfH * 0.48, rGlobe * 0.44);
     const botPillY = H - 21;
+    const isBioMode = curMode === 'biology';
+    const useArrow = !isBioMode && corrObjStyle === 'arrow';
     let focusPillLeft = W;
-    const drawPtLabel = (px, py, col, lbl, below = true) => {
-      ctx.save(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, 4.0, 0, Math.PI * 2); ctx.fill();
+    let specPillLeft = W;
+    const drawPillTag = (px, pyDot, col, lbl, below = true, clampFocus = false) => {
+      ctx.save();
       ctx.font = '700 10px system-ui,sans-serif'; ctx.textAlign = 'center';
       const wTxt = Math.round(ctx.measureText(lbl).width + 12);
-      const bx = Math.max(6, Math.min(W - wTxt - 6, px - wTxt / 2));
+      const topMaxRight = (!below && clampFocus && specPillLeft > 80) ? Math.min(W - 6, specPillLeft - 6) : (W - 6);
+      const maxRight = (below && clampFocus) ? Math.max(wTxt + 12, focusPillLeft - 10) : topMaxRight;
+      const wBox = (!below && clampFocus) ? Math.min(wTxt, Math.max(56, maxRight - 6)) : wTxt;
+      const bx = Math.max(6, Math.min(maxRight - wBox, px - wBox / 2));
       const by = below ? botPillY : 4;
-      focusPillLeft = bx;
-      // Subtle vertical dashed leader connecting focus dot cleanly to bottom-margin pill (zero ray/eyeball obstruction)
-      ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
-      ctx.beginPath(); ctx.moveTo(px, py + (below ? 5 : -5)); ctx.lineTo(Math.max(bx + 8, Math.min(bx + wTxt - 8, px)), below ? by : by + 16); ctx.stroke();
-      ctx.setLineDash([]); ctx.globalAlpha = 1;
-      ctx.fillStyle = 'rgba(9,16,32,0.94)'; ctx.strokeStyle = col; ctx.lineWidth = 1;
-      ctx.fillRect(bx, by, wTxt, 16); ctx.strokeRect(bx, by, wTxt, 16);
-      ctx.fillStyle = col; ctx.textBaseline = 'middle'; ctx.fillText(lbl, bx + wTxt / 2, by + 8);
-      ctx.restore();
-    };
-    const drawCorrArrow = (px, pyBase, hPx, col, dashed, lbl, lblBelow = false) => {
-      ctx.save();
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, pyBase, 3.0, 0, Math.PI * 2); ctx.fill();
-      const yTip = Math.max(26, pyBase - hPx);
-      ctx.strokeStyle = col; ctx.lineWidth = 2.4;
-      if (dashed) ctx.setLineDash([4, 3]);
-      ctx.beginPath(); ctx.moveTo(px, pyBase); ctx.lineTo(px, yTip + 4); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.beginPath(); ctx.moveTo(px, yTip); ctx.lineTo(px - 4.5, yTip + 8); ctx.lineTo(px + 4.5, yTip + 8); ctx.closePath(); ctx.fill();
-      if (lbl) {
-        ctx.font = '700 10px system-ui,sans-serif'; ctx.textAlign = 'center';
-        const wTxt = Math.round(ctx.measureText(lbl).width + 12);
-        const maxRight = lblBelow ? Math.max(wTxt + 12, focusPillLeft - 10) : (W - 6);
-        const bx = Math.max(6, Math.min(maxRight - wTxt, px - wTxt / 2));
-        const by = lblBelow ? botPillY : 4;
-        if (lblBelow && by > pyBase + 16) {
+      if (clampFocus) {
+        if (below && by > pyDot + 14) {
           ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
-          ctx.beginPath(); ctx.moveTo(px, pyBase + 4); ctx.lineTo(Math.max(bx + 8, Math.min(bx + wTxt - 8, px)), by); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(px, pyDot + 4); ctx.lineTo(Math.max(bx + 8, Math.min(bx + wBox - 8, px)), by); ctx.stroke();
           ctx.setLineDash([]); ctx.globalAlpha = 1;
         }
-        ctx.fillStyle = 'rgba(9,16,32,0.94)'; ctx.strokeStyle = col; ctx.lineWidth = 1;
-        ctx.fillRect(bx, by, wTxt, 16); ctx.strokeRect(bx, by, wTxt, 16);
-        ctx.fillStyle = col; ctx.textBaseline = 'middle'; ctx.fillText(lbl, bx + wTxt / 2, by + 8);
+      } else {
+        focusPillLeft = bx;
+        ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+        ctx.beginPath(); ctx.moveTo(px, pyDot + (below ? 5 : -5)); ctx.lineTo(Math.max(bx + 8, Math.min(bx + wBox - 8, px)), below ? by : by + 16); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
       }
+      ctx.fillStyle = 'rgba(9,16,32,0.94)'; ctx.strokeStyle = col; ctx.lineWidth = 1;
+      ctx.fillRect(bx, by, wBox, 16); ctx.strokeRect(bx, by, wBox, 16);
+      ctx.fillStyle = col; ctx.textBaseline = 'middle'; ctx.fillText(lbl, bx + wBox / 2, by + 8, wBox - 8);
       ctx.restore();
     };
+    const drawPtLabel = (px, py, col, lbl, below = true) => {
+      ctx.save(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, 4.0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      drawPillTag(px, py, col, lbl, below, false);
+    };
+    const drawCorrPoint = (px, py, col, dashed, tag, lbl, lblBelow = false) => {
+      ctx.save();
+      ctx.fillStyle = col; ctx.globalAlpha = dashed ? 0.16 : 0.24;
+      ctx.beginPath(); ctx.arc(px, py, 7.6, 0, Math.PI * 2); ctx.fill();
+      if (dashed) {
+        ctx.globalAlpha = 0.92; ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.setLineDash([2.5, 2.5]);
+        ctx.beginPath(); ctx.arc(px, py, 7.6, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.globalAlpha = 1; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(px, py, 4.0, 0, Math.PI * 2); ctx.fill();
+      if (!dashed) {
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px, py, 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+      if (tag) {
+        ctx.font = '800 10.5px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.fillStyle = col; ctx.fillText(tag, px, Math.max(36, py - 10));
+      }
+      ctx.restore();
+      if (lbl) drawPillTag(px, py, col, lbl, lblBelow, true);
+    };
+    const drawCorrArrow = (px, pyBase, hPx, col, dashed, lbl, lblBelow = false, dir = -1) => {
+      ctx.save();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, pyBase, 2.8, 0, Math.PI * 2); ctx.fill();
+      const yTip = dir < 0 ? Math.max(26, pyBase - hPx) : Math.min(botPillY - 8, pyBase + hPx);
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+      if (dashed) ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(px, pyBase); ctx.lineTo(px, yTip - dir * 4); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(px, yTip);
+      ctx.lineTo(px - 4.5, yTip - dir * 8);
+      ctx.lineTo(px + 4.5, yTip - dir * 8);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      if (lbl) drawPillTag(px, dir > 0 ? yTip : pyBase, col, lbl, lblBelow, dir < 0);
+      return yTip;
+    };
 
-    // Draw 5 clear light rays (outer, inner, and central optical-axis ray)
-    const xSrc = curEye === 'normal' ? Math.max(44, xSpec - 115) : xNearObj;
-    const rayFracs = [-1, -0.5, 0, 0.5, 1];
-    let retSpreadMax = 0;
-    for (const frac of rayFracs) {
-      const colRay = Math.abs(frac) === 1 ? '#ffd98a' : (frac === 0 ? 'rgba(255,217,138,0.68)' : 'rgba(255,205,112,0.58)');
-      const yEyeIn = Math.max(oy - ryEyeL * 0.86, Math.min(oy + ryEyeL * 0.86, oy + frac * beamH));
-      const drawPostLens = () => {
-        if (isFront) {
-          // Rays converge IN FRONT of retina, then cross & diverge onto the retina (forming blurred patch!)
-          const yAtRet = oy + (yEyeIn - oy) * ((xFocus - xRet) / Math.max(4, xFocus - xLensPlane));
-          retSpreadMax = Math.max(retSpreadMax, Math.abs(yAtRet - oy));
-          draw2DRay(ctx, [[xLensPlane, yEyeIn], [xFocus, oy]], colRay, false, Math.abs(frac) === 1);
-          draw2DRay(ctx, [[xFocus, oy], [xRet, yAtRet]], '#ff9e78', false, false);
-        } else if (isBehind) {
-          // Rays hit retina BEFORE converging (blurred patch), dashed red extensions meet BEHIND retina
-          const yAtRet = oy + (yEyeIn - oy) * ((xFocus - xRet) / Math.max(4, xFocus - xLensPlane));
-          retSpreadMax = Math.max(retSpreadMax, Math.abs(yAtRet - oy));
-          draw2DRay(ctx, [[xLensPlane, yEyeIn], [xRet, yAtRet]], colRay, false, Math.abs(frac) === 1);
-          draw2DRay(ctx, [[xRet, yAtRet], [xFocus, oy]], '#ff7b7b', true, false);
-        } else {
-          // Sharp focus right ON retina
-          draw2DRay(ctx, [[xLensPlane, yEyeIn], [xRet, oy]], colRay, false, Math.abs(frac) === 1);
-        }
-      };
-
-      if (isInf) {
-        if (hasL) {
-          // Concave (fAct < 0): incoming parallel ray hits narrower than yEyeIn so rays visibly DIVERGE outward to cornea!
-          // Convex (fAct > 0): incoming parallel ray hits wider than yEyeIn so rays visibly CONVERGE inward to cornea!
-          const specRatio = fAct < 0 ? (1 - 0.36 * gRayFactor) : (fAct > 0 ? (1 + 0.24 * gRayFactor) : 1.0);
-          const ySpecHit = yMidBeam + frac * beamH * specRatio;
-          draw2DRay(ctx, [[16, ySpecHit], [xSpec, ySpecHit], [xLensPlane, yEyeIn]], colRay, false, Math.abs(frac) === 1);
-          drawPostLens();
-          if (dp.activeVirtKind === 'farPt' && Math.abs(frac) === 1) {
-            draw2DRay(ctx, [[xSpec, ySpecHit], [xVirtPt, isBf ? yMidBeam * 0.25 + oy * 0.75 : oy]], '#c4a5ff', true, false);
-          }
-        } else {
-          draw2DRay(ctx, [[16, yEyeIn], [xLensPlane, yEyeIn]], colRay, false, Math.abs(frac) === 1);
-          drawPostLens();
-        }
+    // Helper: post-lens convergence segment (shared between Point O and Arrow Tip modes)
+    const drawPostLensTo = (yEyeIn, yTarget, colRay, isOuter, onRetinaY) => {
+      const yAtRet = yEyeIn + (yTarget - yEyeIn) * ((xRet - xLensPlane) / Math.max(4, xFocus - xLensPlane));
+      onRetinaY(yAtRet);
+      if (isFront) {
+        draw2DRay(ctx, [[xLensPlane, yEyeIn], [xFocus, yTarget]], colRay, false, isOuter);
+        draw2DRay(ctx, [[xFocus, yTarget], [xRet, yAtRet]], '#ff9e78', false, false);
+      } else if (isBehind) {
+        draw2DRay(ctx, [[xLensPlane, yEyeIn], [xRet, yAtRet]], colRay, false, isOuter);
+        draw2DRay(ctx, [[xRet, yAtRet], [xFocus, yTarget]], '#ff7b7b', true, false);
       } else {
-        if (hasL) {
-          // Convex (fAct > 0) bends diverging near rays INWARD earlier (ySpecHit wider relative to straight ray from xSrc)
-          const straightAtSpec = oy + (yEyeIn - oy) * ((xSpec - xSrc) / Math.max(10, xLensPlane - xSrc));
-          const bendBoost = (fAct > 0 ? (frac * beamH * 0.28) : (fAct < 0 ? (-frac * beamH * 0.16) : 0)) * gRayFactor;
-          const ySpecHit = isBf ? (yMidBeam + frac * beamH * 0.66) : (straightAtSpec + bendBoost);
-          draw2DRay(ctx, [[xSrc, oy], [xSpec, ySpecHit], [xLensPlane, yEyeIn]], colRay, false, Math.abs(frac) === 1);
-          drawPostLens();
-          if (dp.activeVirtKind === 'nearPt' && Math.abs(frac) === 1) {
-            draw2DRay(ctx, [[xSpec, ySpecHit], [xVirtPt, isBf ? yMidBeam * 0.25 + oy * 0.75 : oy]], '#c4a5ff', true, false);
+        draw2DRay(ctx, [[xLensPlane, yEyeIn], [xRet, yTarget]], colRay, false, isOuter);
+      }
+    };
+
+    const xSrc = curEye === 'normal' ? Math.max(44, xSpec - 115) : xNearObj;
+    let yObjTip = oy, yImgTip = oy, yVirtTip = oy;
+    let retYMin = oy, retYMax = oy;
+    if (useArrow) {
+      // Branch B: Extended vertical green object arrow -> rays from arrow tip -> inverted real image arrow (+ virtual arrow)
+      const hoNorm = Math.max(0, Math.min(1, (objH - 2) / 18));
+      const hObjPx = Math.round(13 + hoNorm * Math.min(20, Math.max(10, rGlobe * 0.44)));
+      yObjTip = Math.max(28, oy - hObjPx);
+      const maxImgDrop = Math.max(12, Math.min(24, rGlobe * 0.52, botPillY - oy - 10));
+      const hImgPx = isInf
+        ? Math.max(10, Math.min(maxImgDrop, Math.round(9 + hoNorm * 10)))
+        : Math.max(9, Math.min(maxImgDrop, hObjPx * ((xFocus - xLensPlane) / Math.max(24, xLensPlane - xSrc))));
+      yImgTip = oy + hImgPx;
+      const slopeInf = hImgPx / Math.max(24, xFocus - xLensPlane);
+      if (hasL && dp.activeVirtKind === 'nearPt') {
+        const hVirtPx = Math.max(hObjPx + 4, Math.min(oy - 28, hObjPx * ((xSpec - xVirtPt) / Math.max(12, xSpec - xSrc))));
+        yVirtTip = oy - hVirtPx;
+      } else if (hasL && dp.activeVirtKind === 'farPt') {
+        const hVirtPx = Math.max(12, Math.min(oy - 28, Math.round((xSpec - xVirtPt) * slopeInf + 4)));
+        yVirtTip = oy - hVirtPx;
+      }
+      const beamArrowH = isBf ? Math.min(ryEyeL * 0.30, halfH * 0.28) : Math.min(ryEyeL * 0.72, beamH);
+      const yEyeCenter = isBf ? (isInf ? oy - Math.min(ryEyeL * 0.40, halfH * 0.36) : oy + Math.min(ryEyeL * 0.46, halfH * 0.40)) : oy;
+      retYMin = Infinity; retYMax = -Infinity;
+      for (const frac of [-1, 0, 1]) {
+        const isOuter = Math.abs(frac) === 1;
+        const colRay = isOuter ? '#ffd98a' : '#5ce08a';
+        const yEyeIn = Math.max(oy - ryEyeL * 0.85, Math.min(oy + ryEyeL * 0.85, yEyeCenter + frac * beamArrowH));
+        if (isInf) {
+          if (hasL) {
+            let ySpecHit;
+            if (dp.activeVirtKind === 'farPt') {
+              const yRaw = yVirtTip + (yEyeIn - yVirtTip) * ((xSpec - xVirtPt) / Math.max(10, xLensPlane - xVirtPt));
+              const yStraight = yEyeIn - (xLensPlane - xSpec) * slopeInf;
+              ySpecHit = yStraight + (yRaw - yStraight) * gRayFactor;
+            } else {
+              const specRatio = fAct < 0 ? (1 - 0.34 * gRayFactor) : (fAct > 0 ? (1 + 0.22 * gRayFactor) : 1.0);
+              ySpecHit = (yEyeCenter - (xLensPlane - xSpec) * slopeInf) + frac * beamArrowH * specRatio;
+            }
+            const yLo = oy - halfH + 2, yHi = isBf ? (oy + 2) : (oy + halfH - 2);
+            ySpecHit = Math.max(yLo, Math.min(yHi, ySpecHit));
+            const yStart = Math.max(24, Math.min(botPillY - 6, ySpecHit - (xSpec - 16) * slopeInf));
+            draw2DRay(ctx, [[16, yStart], [xSpec, ySpecHit], [xLensPlane, yEyeIn]], colRay, false, isOuter);
+            drawPostLensTo(yEyeIn, yImgTip, colRay, isOuter, (yR) => { retYMin = Math.min(retYMin, yR); retYMax = Math.max(retYMax, yR); });
+            if (dp.activeVirtKind === 'farPt' && isOuter) {
+              draw2DRay(ctx, [[xSpec, ySpecHit], [xVirtPt, yVirtTip]], '#c4a5ff', true, false);
+            }
+          } else {
+            const yStart = Math.max(24, yEyeIn - (xLensPlane - 16) * slopeInf);
+            draw2DRay(ctx, [[16, yStart], [xLensPlane, yEyeIn]], colRay, false, isOuter);
+            drawPostLensTo(yEyeIn, yImgTip, colRay, isOuter, (yR) => { retYMin = Math.min(retYMin, yR); retYMax = Math.max(retYMax, yR); });
           }
         } else {
-          draw2DRay(ctx, [[xSrc, oy], [xLensPlane, yEyeIn]], colRay, false, Math.abs(frac) === 1);
-          drawPostLens();
+          if (hasL) {
+            const yStraight = yObjTip + (yEyeIn - yObjTip) * ((xSpec - xSrc) / Math.max(10, xLensPlane - xSrc));
+            let ySpecHit;
+            if (isBf) {
+              ySpecHit = (oy + halfH * 0.56) + frac * (halfH * 0.22);
+            } else if (dp.activeVirtKind === 'nearPt') {
+              const yVirtSpec = yVirtTip + (yEyeIn - yVirtTip) * ((xSpec - xVirtPt) / Math.max(10, xLensPlane - xVirtPt));
+              ySpecHit = yStraight + (yVirtSpec - yStraight) * gRayFactor;
+            } else {
+              const bendBoost = (fAct > 0 ? (frac * beamArrowH * 0.22) : (fAct < 0 ? (-frac * beamArrowH * 0.16) : 0)) * gRayFactor;
+              ySpecHit = yStraight + bendBoost;
+            }
+            const yLo = isBf ? (oy + 5) : (oy - halfH + 2), yHi = oy + halfH - 2;
+            ySpecHit = Math.max(yLo, Math.min(yHi, ySpecHit));
+            draw2DRay(ctx, [[xSrc, yObjTip], [xSpec, ySpecHit], [xLensPlane, yEyeIn]], colRay, false, isOuter);
+            drawPostLensTo(yEyeIn, yImgTip, colRay, isOuter, (yR) => { retYMin = Math.min(retYMin, yR); retYMax = Math.max(retYMax, yR); });
+            if (dp.activeVirtKind === 'nearPt' && isOuter) {
+              draw2DRay(ctx, [[xSpec, ySpecHit], [xVirtPt, yVirtTip]], '#c4a5ff', true, false);
+            }
+          } else {
+            draw2DRay(ctx, [[xSrc, yObjTip], [xLensPlane, yEyeIn]], colRay, false, isOuter);
+            drawPostLensTo(yEyeIn, yImgTip, colRay, isOuter, (yR) => { retYMin = Math.min(retYMin, yR); retYMax = Math.max(retYMax, yR); });
+          }
         }
       }
+    } else {
+      // Branch A: Textbook HKDSE axial point-object cone (5 symmetric rays from single axis point O)
+      let retSpreadMax = 0;
+      for (const frac of [-1, -0.5, 0, 0.5, 1]) {
+        const isOuter = Math.abs(frac) === 1;
+        const colRay = isOuter ? '#ffd98a' : (frac === 0 ? 'rgba(255,217,138,0.68)' : 'rgba(255,205,112,0.58)');
+        const yEyeIn = Math.max(oy - ryEyeL * 0.86, Math.min(oy + ryEyeL * 0.86, oy + frac * beamH));
+        const trackSpread = (yR) => { retSpreadMax = Math.max(retSpreadMax, Math.abs(yR - oy)); };
+        if (isInf) {
+          if (hasL) {
+            const specRatio = fAct < 0 ? (1 - 0.36 * gRayFactor) : (fAct > 0 ? (1 + 0.24 * gRayFactor) : 1.0);
+            const ySpecHit = yMidBeam + frac * beamH * specRatio;
+            draw2DRay(ctx, [[16, ySpecHit], [xSpec, ySpecHit], [xLensPlane, yEyeIn]], colRay, false, isOuter);
+            drawPostLensTo(yEyeIn, oy, colRay, isOuter, trackSpread);
+            if (dp.activeVirtKind === 'farPt' && isOuter) {
+              draw2DRay(ctx, [[xSpec, ySpecHit], [xVirtPt, isBf ? yMidBeam * 0.25 + oy * 0.75 : oy]], '#c4a5ff', true, false);
+            }
+          } else {
+            draw2DRay(ctx, [[16, yEyeIn], [xLensPlane, yEyeIn]], colRay, false, isOuter);
+            drawPostLensTo(yEyeIn, oy, colRay, isOuter, trackSpread);
+          }
+        } else {
+          if (hasL) {
+            const straightAtSpec = oy + (yEyeIn - oy) * ((xSpec - xSrc) / Math.max(10, xLensPlane - xSrc));
+            const bendBoost = (fAct > 0 ? (frac * beamH * 0.28) : (fAct < 0 ? (-frac * beamH * 0.16) : 0)) * gRayFactor;
+            const ySpecHit = isBf ? (yMidBeam + frac * beamH * 0.66) : (straightAtSpec + bendBoost);
+            draw2DRay(ctx, [[xSrc, oy], [xSpec, ySpecHit], [xLensPlane, yEyeIn]], colRay, false, isOuter);
+            drawPostLensTo(yEyeIn, oy, colRay, isOuter, trackSpread);
+            if (dp.activeVirtKind === 'nearPt' && isOuter) {
+              draw2DRay(ctx, [[xSpec, ySpecHit], [xVirtPt, isBf ? yMidBeam * 0.25 + oy * 0.75 : oy]], '#c4a5ff', true, false);
+            }
+          } else {
+            draw2DRay(ctx, [[xSrc, oy], [xLensPlane, yEyeIn]], colRay, false, isOuter);
+            drawPostLensTo(yEyeIn, oy, colRay, isOuter, trackSpread);
+          }
+        }
+      }
+      retYMin = oy - retSpreadMax;
+      retYMax = oy + retSpreadMax;
     }
 
     // Highlight blurred light patch on retina when focus is in front of OR behind retina
-    if (!sharp && retSpreadMax >= 2.5) {
+    if (!sharp && Number.isFinite(retYMin) && (retYMax - retYMin) >= (useArrow ? 2.5 : 5.0)) {
       ctx.save();
       ctx.strokeStyle = 'rgba(255, 138, 82, 0.92)'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(xRet, oy - retSpreadMax); ctx.lineTo(xRet, oy + retSpreadMax); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xRet, Math.max(oy - ryEyeL, retYMin)); ctx.lineTo(xRet, Math.min(oy + ryEyeL, retYMax)); ctx.stroke();
       ctx.restore();
     }
 
     // Top-margin Glasses pill (centered above spectacle lens, clear of eyeball & rays)
-    let specPillLeft = xSpec - 44;
+    specPillLeft = xSpec - 44;
     let specPillRight = xSpec + 44;
-    const isBioMode = curMode === 'biology';
     let causePillLeft = W - 6;
     if (isBioMode && (curEye === 'myopia' || curEye === 'hyperopia')) {
       const cTag = curEye === 'myopia'
@@ -3991,7 +4108,7 @@
     ctx.fillText(lang === 'zh' ? '視網膜' : 'Retina', xRet + 12, topAnatY);
     ctx.restore();
 
-    // Draw focus label first in bottom-right margin so left ray label never collides with it
+    // Draw focus marker / inverted image arrow first in bottom-right margin so left source label never collides
     const focusLbl = sharp
       ? (lang === 'zh' ? '✓ 聚焦於視網膜上（清晰）' : '✓ Focus ON Retina (Sharp)')
       : (isFront
@@ -3999,29 +4116,49 @@
         : (isBioMode
           ? (lang === 'zh' ? '✕ 焦點在視網膜後方（虛線延長）' : '✕ Focus BEHIND Retina (dotted lines)')
           : (lang === 'zh' ? '✕ 焦點在視網膜後方（模糊）' : '✕ Focus BEHIND Retina')));
-    drawPtLabel(xFocus, oy, sharp ? '#6ef7e0' : '#ff8a8a', focusLbl, true);
-
-    // Incoming light source / ray-type label placed cleanly in bottom-left margin (zero overlap on rays)
-    const objH2d = Math.min(28, Math.max(18, rGlobe * 0.62));
-    if (isInf) {
-      const farLbl = isBioMode
-        ? (lang === 'zh' ? '◀ 來自遠物的平行光線' : '◀ Parallel rays (distant object)')
-        : (lang === 'zh' ? '◀ 遠物平行光線 (∞)' : '◀ Parallel rays (Far ∞)');
-      drawCorrArrow(26, oy, 18, '#3ae282', false, farLbl, true);
+    if (useArrow) {
+      drawCorrArrow(xFocus, oy, Math.max(8, yImgTip - oy), sharp ? '#6ef7e0' : '#ff8a8a', isBehind, focusLbl, true, 1);
     } else {
-      const nearLbl = isBioMode
-        ? (lang === 'zh' ? '來自近物的發散光線' : 'Diverging rays (near object)')
-        : (lang === 'zh'
-          ? (Math.abs((m.u_mm || 250) - 250) < 1 ? '近物發散光 (25 cm)' : `近物發散光 (${m.uTxt})`)
-          : (Math.abs((m.u_mm || 250) - 250) < 1 ? 'Diverging rays (Near 25 cm)' : `Near object (${m.uTxt})`));
-      drawCorrArrow(xSrc, oy, objH2d, '#3ae282', false, nearLbl, true);
+      drawPtLabel(xFocus, oy, sharp ? '#6ef7e0' : '#ff8a8a', focusLbl, true);
     }
-    const yVirt2d = isBf ? yMidBeam * 0.25 + oy * 0.75 : oy;
-    if (!isBioMode) {
+
+    // Incoming light source / object marker placed cleanly (zero height mismatch with axial rays)
+    if (useArrow) {
+      if (isInf) {
+        const farTipLbl = lang === 'zh' ? '◀ 遠物頂端平行光 (∞)' : '◀ Distant top rays (Far ∞)';
+        drawPillTag(74, oy, '#3ae282', farTipLbl, true, true);
+      } else {
+        const nearArrowLbl = lang === 'zh'
+          ? (Math.abs((m.u_mm || 250) - 250) < 1 ? '近物 (25 cm)' : `近物 (${m.uTxt})`)
+          : (Math.abs((m.u_mm || 250) - 250) < 1 ? 'Near object (25 cm)' : `Near object (${m.uTxt})`);
+        drawCorrArrow(xSrc, oy, oy - yObjTip, '#3ae282', false, nearArrowLbl, true, -1);
+      }
       if (dp.activeVirtKind === 'farPt') {
-        drawCorrArrow(xVirtPt, yVirt2d, objH2d + 2, '#d8b4fe', true, t.optFarPtLbl(dp.farPtCm), false);
+        drawCorrArrow(xVirtPt, oy, Math.max(10, oy - yVirtTip), '#d8b4fe', true, t.optFarPtLbl(dp.farPtCm), false, -1);
       } else if (dp.activeVirtKind === 'nearPt') {
-        drawCorrArrow(xVirtPt, yVirt2d, objH2d + 4, '#d8b4fe', true, t.optNearPtLbl(dp.nearPtCm), false);
+        drawCorrArrow(xVirtPt, oy, Math.max(12, oy - yVirtTip), '#d8b4fe', true, t.optNearPtLbl(dp.nearPtCm), false, -1);
+      }
+    } else {
+      if (isInf) {
+        const farLbl = isBioMode
+          ? (lang === 'zh' ? '◀ 來自遠物的平行光線' : '◀ Parallel rays (distant object)')
+          : (lang === 'zh' ? '◀ 遠物平行光線 (∞)' : '◀ Parallel rays (Far ∞)');
+        drawPillTag(74, oy, '#3ae282', farLbl, true, true);
+      } else {
+        const nearLbl = isBioMode
+          ? (lang === 'zh' ? '來自近物的發散光線' : 'Diverging rays (near object)')
+          : (lang === 'zh'
+            ? (Math.abs((m.u_mm || 250) - 250) < 1 ? '近物點 O (25 cm)' : `近物點 O (${m.uTxt})`)
+            : (Math.abs((m.u_mm || 250) - 250) < 1 ? 'Near point O (25 cm)' : `Near point O (${m.uTxt})`));
+        drawCorrPoint(xSrc, oy, '#3ae282', false, isBioMode ? '' : 'O', nearLbl, true);
+      }
+      const yVirt2d = isBf ? yMidBeam * 0.25 + oy * 0.75 : oy;
+      if (!isBioMode) {
+        if (dp.activeVirtKind === 'farPt') {
+          drawCorrPoint(xVirtPt, yVirt2d, '#d8b4fe', true, 'I\u2032', t.optFarPtLbl(dp.farPtCm), false);
+        } else if (dp.activeVirtKind === 'nearPt') {
+          drawCorrPoint(xVirtPt, yVirt2d, '#d8b4fe', true, 'I\u2032', t.optNearPtLbl(dp.nearPtCm), false);
+        }
       }
     }
     if (isBioMode) {
@@ -4067,14 +4204,35 @@
       ctx.fillText(accRibbon, 12, 12, rw - 12);
       ctx.restore();
     }
-    if (!isBioMode || Math.abs(z - 1) >= 0.01) draw2DZoomPill(ctx, t.zoom2dHint(z), 6.5, 24, Math.abs(z - 1) >= 0.01);
-    s2Geom = { ox: xSpec, oy, pxPerMm: 3, hoScale: 3, zoom: z, W, H, isCorrMode: true, activeVirtKind: dp.activeVirtKind, focusPos: sharp ? 'on' : (isFront ? 'front' : 'behind'), hasGlasses: hasL };
+    if (!isBioMode || Math.abs(z - 1) >= 0.01) draw2DZoomPill(ctx, t.zoom2dHint(z), 6.5, botPillY - 19, Math.abs(z - 1) >= 0.01);
+    s2Geom = { ox: xSpec, oy, pxPerMm: 3, hoScale: 3, zoom: z, W, H, isCorrMode: true, corrObjStyle: useArrow ? 'arrow' : 'point', rayOriginY: useArrow ? yObjTip : oy, imgTipY: useArrow ? yImgTip : oy, activeVirtKind: dp.activeVirtKind, focusPos: sharp ? 'on' : (isFront ? 'front' : 'behind'), hasGlasses: hasL };
+  }
+
+  function syncCorrToolbarUi(t) {
+    document.querySelectorAll('#s2ModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.s2mode === s2ViewMode));
+    const isCorrToolbar = s2ViewMode === 'corr' && curMode !== 'biology';
+    if ($('corrObjSeg')) {
+      $('corrObjSeg').hidden = !isCorrToolbar;
+      document.querySelectorAll('#corrObjSeg button').forEach((b) => b.classList.toggle('on', b.dataset.corrobj === corrObjStyle));
+    }
+    const tipEl = $('s2DragTip');
+    if (tipEl) {
+      tipEl.textContent = s2ViewMode === 'lens'
+        ? t.dragHintBadge
+        : (corrObjStyle === 'arrow' && curMode !== 'biology' ? t.corrArrowHint : t.corrPointHint);
+    }
+    const hoGrp = $('hoSlider') && $('hoSlider').closest('.s2HeightGrp');
+    if (hoGrp) {
+      const muteHo = isCorrToolbar && corrObjStyle === 'point';
+      hoGrp.classList.toggle('muted', muteHo);
+      hoGrp.title = muteHo ? t.hoMutedTip : '';
+    }
   }
 
   function drawS3Imaging() {
     $('chk2dR1').checked = rayFlags.r1; $('chk2dR2').checked = rayFlags.r2; $('chk2dR3').checked = rayFlags.r3; $('chk2dBdl').checked = rayFlags.bundle;
-    document.querySelectorAll('#s2ModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.s2mode === s2ViewMode));
     const t = I18N[lang], m = state.m, fAbs = m.f_mm, isInf = !Number.isFinite(m.u_mm);
+    syncCorrToolbarUi(t);
     const z = Math.max(0.45, Math.min(2.8, s2Zoom));
     const uMaxDraw = (4.6 * fAbs) / Math.min(1, z);
     const uPhys = isInf ? 4.6 * fAbs : Math.max(0.45 * fAbs, Math.min(uMaxDraw, m.u_mm));
@@ -5285,8 +5443,10 @@
     // Biology physiological flows & controls (continuous graded accommodation — zero numbers/calculations in Biology mode)
     const isNearBio = state.A >= 2.2;
     const isMildBio = state.A > 0.25 && state.A < 2.2;
-    $('btnBioNear').classList.toggle('bio-on', state.A > 0.25);
-    $('btnBioFar').classList.toggle('bio-on', state.A <= 0.25);
+    const uIsNear25 = Number.isFinite(m.u_mm) && Math.abs(m.u_mm - 250) <= 25;
+    const uIsFar = curU === 'far' || !Number.isFinite(m.u_mm);
+    $('btnBioNear').classList.toggle('bio-on', isBioMode ? (state.A > 0.25) : (uIsNear25 && state.A > 0.25));
+    $('btnBioFar').classList.toggle('bio-on', isBioMode ? (state.A <= 0.25) : (uIsFar && state.A <= 0.25));
     $('btnBioNear').textContent = isBioMode ? t.bioNearBtnBio : t.bioNearBtn;
     $('btnBioFar').textContent = isBioMode ? t.bioFarBtnBio : t.bioFarBtn;
     if ($('accPowerLbl')) $('accPowerLbl').textContent = isBioMode ? t.accPowerLblBio : t.accPowerLbl;
@@ -5366,7 +5526,6 @@
       b.classList.toggle('on', Math.abs(Number(b.dataset.speed) - accSpeed) < 0.05);
     });
     document.querySelectorAll('#rayModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.raymode === rayDisplayMode));
-    document.querySelectorAll('#s2ModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.s2mode === s2ViewMode));
 
     syncLightingFromPupil(); updateRays(m);
     if (getSpecPan().key !== lastSpecPanKey) place();
@@ -5518,7 +5677,8 @@
     buildEyeGeom(); if (state.A > aMax()) state.A = aMax();
     syncAutoA(); state.m = model(state.A); paint();
   }
-  function setS2ViewMode(m) { s2ViewMode = m === 'corr' ? 'corr' : 'lens'; drawS3Imaging(); }
+  function setS2ViewMode(m) { s2ViewMode = m === 'corr' ? 'corr' : 'lens'; paint(); }
+  function setCorrObjStyle(s) { corrObjStyle = s === 'arrow' ? 'arrow' : 'point'; paint(); }
   function setU(name) {
     curU = name === 'far' ? 'far' : 'near'; uMm = curU === 'far' ? Infinity : 250; OPT.uObj = curU === 'far' ? Infinity : 0.250;
     syncBifocalZoneForU(); syncAutoA(); state.m = model(state.A); paint();
@@ -5738,6 +5898,7 @@
   });
   document.querySelectorAll('#rayModeSeg button').forEach((b) => b.addEventListener('click', () => setRayDisplayMode(b.dataset.raymode)));
   document.querySelectorAll('#s2ModeSeg button').forEach((b) => b.addEventListener('click', () => setS2ViewMode(b.dataset.s2mode)));
+  document.querySelectorAll('#corrObjSeg button').forEach((b) => b.addEventListener('click', () => setCorrObjStyle(b.dataset.corrobj)));
   // Biology 2D Eye Light-Ray Quick Scenario Buttons & Smart Glasses Toggle
   document.querySelectorAll('#bio2dBar [data-bscene]').forEach((b) => b.addEventListener('click', () => {
     const sc = b.dataset.bscene;
@@ -6319,7 +6480,7 @@
   requestAnimationFrame((t) => { last = t; tick(t); });
 
   window.__v2 = {
-    get mode() { return curMode; }, get eye() { return curEye; }, get bioDefectCause() { return bioDefectCause; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get lang() { return lang; },
+    get mode() { return curMode; }, get eye() { return curEye; }, get bioDefectCause() { return bioDefectCause; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get corrObjStyle() { return corrObjStyle; }, get lang() { return lang; },
     get modelMode() { return modelMode; }, get glbLoaded() { return glbLoaded; }, get glbParts() { return Object.keys(glbParts); },
     get state() { return state; }, get objH() { return objH; }, get pupilMm() { return pupilMm; }, get FL() { return FL; },
     get autoAcc() { return autoAcc; }, get accSpeed() { return accSpeed; }, get accAnim() { return { ...accAnim }; }, get rayDisplayMode() { return rayDisplayMode; },
@@ -6327,7 +6488,7 @@
     get rayGroups() { return { axialBeamVis: rayGroup.visible, principalVis: principalGroup.visible, arrowsVis: arrowsGroup.visible, pRay3Vis: pRay3.solid.visible, getPRay1Pts: () => Array.from(pRay1.solid.geometry.attributes.position?.array || []), getPRay3Pts: () => Array.from(pRay3.solid.geometry.attributes.position?.array || []), getAxial0Pts: () => Array.from(rays[0][0].geometry.attributes.position?.array || []) }; },
     get theater() { return theaterOn; }, get sidePanelOn() { return sidePanelOn; }, get stage2dOn() { return stage2dOn; }, get lensPipOn() { return lensPipOn; }, get pipMode() { return pipMode; }, get pipOrient() { return pipOrient; }, get irisMusclesOn() { return irisMusclesOn; }, get stage2dOpen() { return isStage2dOpen(); }, get s2Geom() { return s2Geom; }, get s2Zoom() { return s2Zoom; }, get ccvZoom() { return ccvZoom; }, get s2SplitFrac() { return s2SplitFrac; }, get labelsOn() { return labelsOn; },
     get quiz() { return { qType, qIdx, qScore, qAnswered, mcCount: QUIZ_MC_QS.length, target: qType === 'click3d' ? QUIZ_CLICK_QS[qIdx % QUIZ_CLICK_QS.length].target : QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length].ans }; },
-    switchMode, setEye, setPresbyCase, setS2ViewMode, applyOneClickCorrection, getDefectPoints, setA, setAutoAcc, setAccSpeed, startAccPlayback, triggerAutoAccPlay, setRayDisplayMode, setPupil, setU, setUValue, setObjHeight, setObjectParams, setFL, doAutoFix, setView, applyLang,
+    switchMode, setEye, setPresbyCase, setS2ViewMode, setCorrObjStyle, applyOneClickCorrection, getDefectPoints, setA, setAutoAcc, setAccSpeed, startAccPlayback, triggerAutoAccPlay, setRayDisplayMode, setPupil, setU, setUValue, setObjHeight, setObjectParams, setFL, doAutoFix, setView, applyLang,
     setTheater, setSidePanel, setStage2d, setLabels, setLensPip: (on) => { lensPipOn = !!on; paint(); }, setPipMode, setPipOrient, lensVisT,
     setS2Zoom: (z) => { s2Zoom = Math.max(0.45, Math.min(2.8, Number(z) || 1)); drawS3Imaging(); },
     setCcvZoom: (z) => { ccvZoom = Math.max(0.45, Math.min(2.8, Number(z) || 1)); drawConcaveLab(); },
