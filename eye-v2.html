@@ -288,6 +288,11 @@
   #lens2dCanvas{cursor:grab;touch-action:none}
   #lens2dCanvas.dragging{cursor:grabbing}
   .s2MetaRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;font-size:10.5px;line-height:1.25;color:var(--ink2)}
+  #s3LiveLine{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}
+  .livePill{display:inline-block;vertical-align:middle;padding:1px 6px;border-radius:5px;background:rgba(28,50,88,.48);border:1px solid rgba(90,145,235,.32);color:var(--ink2)}
+  .livePill.eye{background:rgba(16,58,52,.45);border-color:rgba(79,209,165,.34)}
+  .livePill.eye.def{background:rgba(66,44,16,.48);border-color:rgba(245,176,79,.36)}
+  .liveHelp{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:4px;vertical-align:middle;border-radius:50%;font-size:9px;font-weight:700;background:rgba(120,165,240,.22);border:1px solid rgba(120,165,240,.45);color:#cfe2ff;cursor:help}
   #s3ExamLine b{color:var(--warm)}
   #s3TblDetails{margin-top:0;border-top:1px solid #1e2a45;padding-top:2px}
   #s3TableWrap{overflow-x:auto;margin-top:4px}
@@ -395,6 +400,8 @@
     #concaveStage{top:86px;left:10px;right:10px;bottom:auto;max-height:calc(64vh - 88px);padding:6px 8px;gap:4px}
     #stage2d .dragTip,#concaveStage .dragTip{display:none}
     #s3ExamLine{font-size:9.5px;line-height:1.25}
+    #s3LiveLine{gap:2px 4px;font-size:9.5px}
+    .livePill{padding:0 4px}
     .s2CtrlBar{gap:2px 6px}
     .s2SliderGrp,.s2HeightGrp{min-width:0;flex:1 1 46%}
     #stage2d .regBtns,#concaveStage .regBtns{width:100%;min-width:0}
@@ -1113,15 +1120,21 @@
         if (isBehind) return '未調節看近物：近物發散光線未獲足夠折射，焦點落在視網膜後方（影像模糊）。';
         return '折射過強：光線在視網膜前方已經會聚（影像模糊）。';
       },
-      bioNoteMyopia: (hasL, cause) => hasL
+      bioNoteMyopia: (hasL, cause, isFar, sharp) => hasL
         ? '已配戴凹透鏡（發散透鏡）：先把來自遠物的平行光線發散再進入眼球，令焦點後移回視網膜上形成清晰影像。'
-        : `近視原因：(1) 眼球過長 或 (2) 晶狀體過厚（先天或長期近距離閱讀）。目前示範【${cause === 'lens' ? '晶狀體過厚' : '眼球過長'}】：遠物平行光聚焦於視網膜前方，看遠模糊。`,
-      bioNoteHyper: (hasL, cause) => hasL
+        : ((!isFar && sharp)
+          ? '近視看近清晰：來自近物的發散光線經眼球折射後剛好聚焦於視網膜上，因此近視者看近物無須戴眼鏡亦清晰；僅看遠物時平行光落在視網膜前方才模糊。'
+          : `近視原因：(1) 眼球過長 或 (2) 晶狀體過厚（先天或長期近距離閱讀）。目前示範【${cause === 'lens' ? '晶狀體過厚' : '眼球過長'}】：遠物平行光聚焦於視網膜前方，看遠模糊。`),
+      bioNoteHyper: (hasL, cause, isFar, sharp) => hasL
         ? '已配戴凸透鏡（會聚透鏡）：先把來自近物的發散光線會聚再進入眼球，令焦點前移回視網膜上形成清晰影像。'
-        : `遠視原因：(1) 眼球過短 或 (2) 晶狀體過薄／屈光力不足（與年齡無關，不同於老花）。目前示範【${cause === 'lens' ? '晶狀體過薄' : '眼球過短'}】：近物發散光聚焦於視網膜後方（視網膜後以虛線延長），看近模糊。`,
-      bioNotePresby: (hasL) => hasL
+        : ((isFar && sharp)
+          ? '遠視看遠清晰：經晶狀體輕度調節（變厚），來自遠物的平行光仍可清晰聚焦於視網膜上；但看近物時發散光折射不足、焦點落在視網膜後方，因此看近模糊。'
+          : `遠視原因：(1) 眼球過短 或 (2) 晶狀體過薄／屈光力不足（與年齡無關，不同於老花）。目前示範【${cause === 'lens' ? '晶狀體過薄' : '眼球過短'}】：近物發散光聚焦於視網膜後方（視網膜後以虛線延長），看近模糊。`),
+      bioNotePresby: (hasL, isFar, sharp) => hasL
         ? '已配戴凸透鏡（會聚透鏡）：協助會聚近物發散光線，令焦點前移回視網膜上清晰成像。'
-        : '老花（並非遠視）：隨年齡增長晶狀體失去彈性、調節力下降，看近時無法變得足夠更凸較厚，近物光線聚焦在視網膜後方，看近模糊。',
+        : ((isFar && sharp)
+          ? '老花看遠清晰（並非遠視）：看遠物無須晶狀體大幅變厚，平行光可自然清晰聚焦於視網膜上；僅看近物時因晶狀體隨年齡失去彈性無法變厚，焦點才落於視網膜後方而模糊。'
+          : '老花（並非遠視）：隨年齡增長晶狀體失去彈性、調節力下降，看近時無法變得足夠更凸較厚，近物光線聚焦在視網膜後方，看近模糊。'),
       specPowerLbl: '鏡片度數',
       physNoteNorm: (m, isFar, sharp) => {
         if (isFar && sharp) return 'L = 24.0 mm；遠物平行光剛好會聚於視網膜清晰成像。';
@@ -1275,15 +1288,21 @@
         if (isBehind) return 'Unaccommodated near view: diverging rays from a near object are not refracted enough, focusing behind the retina (blurred).';
         return 'Over-refracted: rays converge in front of the retina (blurred).';
       },
-      bioNoteMyopia: (hasL, cause) => hasL
+      bioNoteMyopia: (hasL, cause, isFar, sharp) => hasL
         ? 'Concave (diverging) lens worn: diverges parallel rays from distant objects slightly before entering the eye so light focuses back onto the retina.'
-        : `Short-sightedness causes: (1) eyeball too long OR (2) lens too thick (inborn or prolonged close reading). Showing [${cause === 'lens' ? 'Lens too thick' : 'Eyeball too long'}]: distant parallel rays focus in front of the retina (blurred distant vision).`,
-      bioNoteHyper: (hasL, cause) => hasL
+        : ((!isFar && sharp)
+          ? 'Short-sightedness (clear near view): diverging rays from a near object focus cleanly on the retina without spectacles; only distant parallel rays focus in front of the retina (blurred far vision).'
+          : `Short-sightedness causes: (1) eyeball too long OR (2) lens too thick (inborn or prolonged close reading). Showing [${cause === 'lens' ? 'Lens too thick' : 'Eyeball too long'}]: distant parallel rays focus in front of the retina (blurred distant vision).`),
+      bioNoteHyper: (hasL, cause, isFar, sharp) => hasL
         ? 'Convex (converging) lens worn: converges diverging rays from near objects before entering the eye so light focuses forward onto the retina.'
-        : `Long-sightedness causes: (1) eyeball too short OR (2) lens too thin / weak refractive power (structural, distinct from age-related old sight). Showing [${cause === 'lens' ? 'Lens too thin' : 'Eyeball too short'}]: near diverging rays focus behind the retina (dotted lines behind retina; blurred near vision).`,
-      bioNotePresby: (hasL) => hasL
+        : ((isFar && sharp)
+          ? 'Long-sightedness (clear distant view): with slight accommodation, distant parallel rays still focus sharply on the retina; near diverging rays cannot be refracted enough and focus behind the retina.'
+          : `Long-sightedness causes: (1) eyeball too short OR (2) lens too thin / weak refractive power (structural, distinct from age-related old sight). Showing [${cause === 'lens' ? 'Lens too thin' : 'Eyeball too short'}]: near diverging rays focus behind the retina (dotted lines behind retina; blurred near vision).`),
+      bioNotePresby: (hasL, isFar, sharp) => hasL
         ? 'Convex (converging) lens worn: helps converge diverging rays from near objects so they focus sharply on the retina.'
-        : 'Old sight / Presbyopia (distinct from long-sightedness): loss of lens elasticity with age reduces accommodation so the lens cannot thicken enough for near objects; light focuses behind the retina.',
+        : ((isFar && sharp)
+          ? 'Old sight / Presbyopia (clear distant view, distinct from long-sightedness): distant parallel rays need no strong accommodation and focus sharply on the retina; only near objects blur because the aged lens cannot thicken enough.'
+          : 'Old sight / Presbyopia (distinct from long-sightedness): loss of lens elasticity with age reduces accommodation so the lens cannot thicken enough for near objects; light focuses behind the retina.'),
       specPowerLbl: 'Lens Power',
       physNoteNorm: (m, isFar, sharp) => {
         if (isFar && sharp) return 'L = 24.0 mm; distant parallel light focuses sharply on the retina.';
@@ -4308,9 +4327,12 @@
         ? `<b>矯正機制</b>：凸透鏡 (${flLbl}) 先將 25 cm 近物成虛像於<b>未矯正近點 (${dp.nearPtCm} cm)</b>，再由眼球聚焦視網膜 (A=${m.A.toFixed(1)} D)。`
         : `<b>Correction</b>: Convex lens (${flLbl}) forms virtual image of 25 cm object at <b>uncorrected near point (${dp.nearPtCm} cm)</b> → sharp on retina.`;
     } else {
+      const medTip = lang === 'zh'
+        ? '上方 2D 圖示為空氣薄透鏡 (n=1)，像距 v₂D 按空氣公式計算；3D 眼球內部充滿玻璃體 (n′=1.336)，光線在另一介質會聚故像距 v眼 不同（對焦時固定落在視網膜 L=24 mm）。'
+        : '2D diagram uses an air thin lens (n=1) for textbook rules; the 3D eye focuses inside vitreous humour (n′=1.336), so v_eye differs from v₂D (equals retina L=24 mm when sharp).';
       $('s3LiveLine').innerHTML = lang === 'zh'
-        ? `<b>2D 空氣薄透鏡(n=1)</b>：${regLbl}（口訣示意：${natTxt}，m=${magTxt}）· u=${m.uTxt}, v₂D=${v2dTxt} ｜ <b>3D 眼玻璃體(n′=1.336)</b>：v眼=${vEyeTxt}（${eyeFocusTag}；介質不同故像距異）`
-        : `<b>2D Air Thin Lens (n=1)</b>: ${regLbl} (Rule: ${natTxt}, m=${magTxt}) · u=${m.uTxt}, v₂D=${v2dTxt} ｜ <b>3D Eye Vitreous (n′=1.336)</b>: v_eye=${vEyeTxt} (${eyeFocusTag}; different n′)`;
+        ? `<span class="livePill"><b>2D 空氣薄透鏡(n=1)</b>：${regLbl}（口訣示意：${natTxt}，m=${magTxt}）· u=${m.uTxt}, v₂D=${v2dTxt}</span><span class="livePill eye${sharpNow ? '' : ' def'}"><b>3D 眼玻璃體(n′=1.336)</b>：v眼=${vEyeTxt}（${eyeFocusTag}；介質不同故像距異）<span class="liveHelp" title="${medTip}" aria-label="${medTip}">?</span></span>`
+        : `<span class="livePill"><b>2D Air Thin Lens (n=1)</b>: ${regLbl} (Rule: ${natTxt}, m=${magTxt}) · u=${m.uTxt}, v₂D=${v2dTxt}</span><span class="livePill eye${sharpNow ? '' : ' def'}"><b>3D Eye Vitreous (n′=1.336)</b>: v_eye=${vEyeTxt} (${eyeFocusTag}; different n′)<span class="liveHelp" title="${medTip}" aria-label="${medTip}">?</span></span>`;
     }
     $('s3Tbody').innerHTML = t.s3Rows.map((r) => `<tr data-lens="${r.lens}" data-up="${r.uPreset}" class="${r.key === activeKey ? 'on' : ''}"><td>${r.u}</td><td>${r.v}</td><td>${r.size}</td><td>${r.nat}</td><td>${r.app}</td></tr>`).join('');
     if (!isStage2dOpen()) return;
@@ -4892,7 +4914,7 @@
   }
 
   /* ---------------- UI State Synchronization & Exam Banner ---------------- */
-  const state = { A: 0, m: model(0), view: 'side' };
+  const state = { A: 4.0, m: model(4.0), view: 'side' };
   const tween = { active: false, aTarget: null, pupilTarget: null, flTarget: null };
 
   function sliderToU(s) { return Math.round(10 * Math.pow(100, Math.max(0, Math.min(100, Number(s) || 0)) / 100) * 2) / 2; }
@@ -5337,24 +5359,36 @@
       }
     } else if (curMode === 'biology') {
       const fOn = Math.abs(activeSpecPower()) >= 0.05 || (bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal');
-      const near = state.A > 0.25;
+      const near = state.A > 0.25, isFar = curU === 'far', sharpNow = !m.isParallel && Math.abs(m.defocus_mm) <= 0.14;
       const pupilState = pupilMm <= 3.1
         ? (lang === 'zh' ? '強光縮小（減少入光保護感光細胞）' : 'constricted in bright light (protects photoreceptors)')
         : (pupilMm >= 5.0
           ? (lang === 'zh' ? '弱光放大（增加入光加強視覺）' : 'dilated in dim light (enhances vision)')
           : (lang === 'zh' ? '一般大小' : 'normal'));
       if (curEye === 'myopia') {
-        html = lang === 'zh'
-          ? `<b>DSE 生物（近視）：</b>原因為<b>眼球過長</b>或<b>晶狀體過厚</b>，遠物平行光聚焦於<b>視網膜前方</b>；${fOn ? '配戴凹透鏡（發散透鏡）先把光線發散，使焦點後移至視網膜上。' : '須配戴凹透鏡（發散透鏡）矯正。'}`
-          : `<b>HKDSE Bio (Short-sightedness):</b> Caused by <b>eyeball too long</b> or <b>lens too thick</b>; distant parallel rays focus <b>in front of retina</b>. ${fOn ? 'Concave (diverging) lens diverges light so focus moves back onto retina.' : 'Corrected by wearing a concave (diverging) lens.'}`;
+        html = (!fOn && !isFar && sharpNow)
+          ? (lang === 'zh'
+            ? `<b>DSE 生物（近視 · 看近清晰）：</b>近物發散光剛好聚焦於<b>視網膜上</b>，故近視者看近清晰無須戴鏡；僅看遠物時平行光才落在視網膜前方（模糊）。`
+            : `<b>HKDSE Bio (Short-sightedness · Clear Near):</b> Near diverging rays focus sharply <b>on retina</b> without spectacles; only distant parallel rays focus in front of the retina.`)
+          : (lang === 'zh'
+            ? `<b>DSE 生物（近視）：</b>原因為<b>眼球過長</b>或<b>晶狀體過厚</b>，遠物平行光聚焦於<b>視網膜前方</b>；${fOn ? '配戴凹透鏡（發散透鏡）先把光線發散，使焦點後移至視網膜上。' : '須配戴凹透鏡（發散透鏡）矯正。'}`
+            : `<b>HKDSE Bio (Short-sightedness):</b> Caused by <b>eyeball too long</b> or <b>lens too thick</b>; distant parallel rays focus <b>in front of retina</b>. ${fOn ? 'Concave (diverging) lens diverges light so focus moves back onto retina.' : 'Corrected by wearing a concave (diverging) lens.'}`);
       } else if (curEye === 'hyperopia') {
-        html = lang === 'zh'
-          ? `<b>DSE 生物（遠視）：</b>原因為<b>眼球過短</b>或<b>晶狀體過薄</b>，近物發散光聚焦於<b>視網膜後方</b>（視網膜後以虛線畫出）；${fOn ? '配戴凸透鏡（會聚透鏡）先把光線會聚，使焦點前移至視網膜上。' : '須配戴凸透鏡（會聚透鏡）矯正。'}`
-          : `<b>HKDSE Bio (Long-sightedness):</b> Caused by <b>eyeball too short</b> or <b>lens too thin</b>; near diverging rays focus <b>behind retina</b> (dotted lines behind retina). ${fOn ? 'Convex (converging) lens converges light so focus moves onto retina.' : 'Corrected by wearing a convex (converging) lens.'}`;
+        html = (!fOn && isFar && sharpNow)
+          ? (lang === 'zh'
+            ? `<b>DSE 生物（遠視 · 看遠清晰）：</b>晶狀體輕度調節後，遠物平行光仍能聚焦於<b>視網膜上</b>（看遠清晰）；僅看近物時焦點落在視網膜後方（須戴凸透鏡矯正）。`
+            : `<b>HKDSE Bio (Long-sightedness · Clear Far):</b> With mild accommodation, distant parallel rays focus sharply <b>on retina</b>; near diverging rays focus behind the retina.`)
+          : (lang === 'zh'
+            ? `<b>DSE 生物（遠視）：</b>原因為<b>眼球過短</b>或<b>晶狀體過薄</b>，近物發散光聚焦於<b>視網膜後方</b>（視網膜後以虛線畫出）；${fOn ? '配戴凸透鏡（會聚透鏡）先把光線會聚，使焦點前移至視網膜上。' : '須配戴凸透鏡（會聚透鏡）矯正。'}`
+            : `<b>HKDSE Bio (Long-sightedness):</b> Caused by <b>eyeball too short</b> or <b>lens too thin</b>; near diverging rays focus <b>behind retina</b> (dotted lines behind retina). ${fOn ? 'Convex (converging) lens converges light so focus moves onto retina.' : 'Corrected by wearing a convex (converging) lens.'}`);
       } else if (curEye === 'presbyopia') {
-        html = lang === 'zh'
-          ? `<b>DSE 生物（老花，非遠視）：</b>隨年齡增長晶狀體失去彈性（成因與遠視不同），看近無法變厚令焦點落在<b>視網膜後方</b>；${fOn ? '配戴凸透鏡（會聚透鏡）協助會聚光線至視網膜上。' : '看近須配戴凸透鏡矯正。'}`
-          : `<b>HKDSE Bio (Old sight, distinct from long-sightedness):</b> Loss of lens elasticity with age prevents lens thickening, so near light focuses <b>behind retina</b>. ${fOn ? 'Convex (converging) lens converges rays onto retina.' : 'Wear convex spectacles for near vision.'}`;
+        html = (!fOn && isFar && sharpNow)
+          ? (lang === 'zh'
+            ? `<b>DSE 生物（老花 · 看遠清晰，非遠視）：</b>看遠無須晶狀體大幅變厚，平行光聚焦於<b>視網膜上</b>（看遠清晰）；僅看近時因晶狀體失去彈性才落在視網膜後方。`
+            : `<b>HKDSE Bio (Old sight · Clear Far, distinct from long-sightedness):</b> Distant parallel rays need no strong thickening and focus sharply <b>on retina</b>; only near rays focus behind the retina.`)
+          : (lang === 'zh'
+            ? `<b>DSE 生物（老花，非遠視）：</b>隨年齡增長晶狀體失去彈性（成因與遠視不同），看近無法變厚令焦點落在<b>視網膜後方</b>；${fOn ? '配戴凸透鏡（會聚透鏡）協助會聚光線至視網膜上。' : '看近須配戴凸透鏡矯正。'}`
+            : `<b>HKDSE Bio (Old sight, distinct from long-sightedness):</b> Loss of lens elasticity with age prevents lens thickening, so near light focuses <b>behind retina</b>. ${fOn ? 'Convex (converging) lens converges rays onto retina.' : 'Wear convex spectacles for near vision.'}`);
       } else if (curU !== 'far' && !near) {
         html = lang === 'zh'
           ? `<b>DSE 生物（未調節看近物）：</b>睫狀肌未收縮、晶狀體仍較扁平較薄，折射不足令近物發散光聚焦於<b>視網膜後方（模糊）</b>；須收縮睫狀肌令晶狀體變厚才能看清；瞳孔「${pupilState}」。`
@@ -5486,10 +5520,10 @@
     if (isBioMode) {
       const isBehindBio = m.isParallel || m.defocus_mm > 0.14;
       $('physNote').textContent = curEye === 'myopia'
-        ? t.bioNoteMyopia(lensOn, bioDefectCause)
+        ? t.bioNoteMyopia(lensOn, bioDefectCause, curU === 'far', sharpNow)
         : (curEye === 'hyperopia'
-          ? t.bioNoteHyper(lensOn, bioDefectCause)
-          : (curEye === 'presbyopia' ? t.bioNotePresby(lensOn) : t.bioNoteNorm(curU === 'far', sharpNow, isBehindBio)));
+          ? t.bioNoteHyper(lensOn, bioDefectCause, curU === 'far', sharpNow)
+          : (curEye === 'presbyopia' ? t.bioNotePresby(lensOn, curU === 'far', sharpNow) : t.bioNoteNorm(curU === 'far', sharpNow, isBehindBio)));
     } else {
       $('physNote').textContent = curEye === 'myopia'
         ? t.physNoteMyopia(lensOn)
@@ -5864,7 +5898,7 @@
     if (leavingIsolated) {
       autoAcc = false; accAnim.active = false; bifocalOn = false; presbyCase = 'only';
       s2ViewMode = 'lens'; rayDisplayMode = 'object';
-      curEye = 'normal'; curU = 'near'; uMm = 250.0; OPT.uObj = 0.250; state.A = 0; FL = 0; objH = 14.5;
+      curEye = 'normal'; curU = 'near'; uMm = 250.0; OPT.uObj = 0.250; state.A = 4.0; FL = 0; objH = 14.5;
       buildEyeGeom();
     }
     if (mode === 'full') {
@@ -5893,14 +5927,14 @@
     FL = 0; autoAcc = false; accAnim.active = false; stopGlassAnim(); accSpeed = 1.0;
     ccvU = 36; ccvIsInf = false; ccvF = 18; ccvHo = 10; ccvFlags.r1 = ccvFlags.r2 = ccvFlags.r3 = ccvFlags.bundle = true;
     bioCvdMode = 'normal'; cutawayMode = 'auto'; qType = 'click3d';
-    rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true; state.A = 0;
+    rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true; state.A = isBio ? 0 : 4.0;
     theaterOn = false; sidePanelOn = needPanel; stage2dOn = true; customPanelW = null; customPipW = null; customPipPos = null; customS2Right = null;
     pipMode = 'lens'; pipOrient = 'brain'; s2Zoom = 1.0; ccvZoom = 1.0; s2SplitFrac = 0.44;
     applyPanelSizes(false);
     applyStage2dHeight(false);
     buildEyeGeom(); syncPupilGeometry();
     setView((curMode === 'full' || curMode === 'physics') ? 'side' : 'iso', cam.smooth);
-    state.m = model(0); paint(); updateCameraOffset();
+    state.m = model(state.A); paint(); updateCameraOffset();
     if (curMode === 'quiz') { qIdx = 0; qScore = 0; loadQuizQuestion(); }
   }
 
@@ -6517,6 +6551,7 @@
     else if (curEye === 'presbyopia') { curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 2.0; }
     else { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; }
   }
+  if (curMode !== 'biology' && (qs.has('u') || qs.has('u_mm') || curEye !== 'normal' || curMode === 'quiz')) state.A = 0;
   if (qs.has('ho')) objH = +(Math.round(Math.max(2, Math.min(20, Number(qs.get('ho')) || 8)) * 2) / 2).toFixed(1);
   if (qs.has('u')) {
     const rawU = qs.get('u');

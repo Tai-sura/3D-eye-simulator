@@ -20,7 +20,7 @@ with sync_playwright() as p:
     page.goto(V2_HTTP, wait_until="networkidle")
     page.wait_for_function("window.__ready === true", timeout=20000)
 
-    # 1. Default Full Mode (250 mm near preset + A=0 + Lens Zoom open at lower-left above #stage2d + #sidePanel hidden)
+    # 1. Default Full Mode (250 mm near preset + A=4.0 D sharp on retina + Lens Zoom open at lower-left above #stage2d + #sidePanel hidden)
     assert_true(page.evaluate("window.__v2.mode") == "full", "Expected default mode to be full")
     assert_true(not page.locator("#stage2d").is_hidden(), "Docked #stage2d should be visible in Full Mode")
     assert_true(page.locator("#concaveStage").is_hidden(), "Dedicated #concaveStage should be hidden in Full Mode")
@@ -34,22 +34,26 @@ with sync_playwright() as p:
         h: window.__v2.objH, uVal: document.getElementById('uValOut').innerText,
         regNear25: document.querySelector('#uRegimes button[data-reg="near25"]')?.classList.contains('on'),
         pill: document.getElementById('focusStatusPill').innerText,
+        pillCls: document.getElementById('focusStatusPill').className,
+        livePills: document.querySelectorAll('#s3LiveLine .livePill').length,
+        liveHelpTitle: document.querySelector('#s3LiveLine .liveHelp')?.getAttribute('title') || '',
         pipTop: pip.top, pipBot: pip.bottom, s2Top: s2.top
       };
     }""")
-    assert_true(abs(def_opt["u"] - 250.0) < 0.2 and def_opt["A"] == 0 and abs(def_opt["def"] - 1.9) < 0.2 and abs(def_opt["h"] - 14.5) < 0.1 and
-                "25 cm" in def_opt["uVal"] and def_opt["regNear25"] and "+1.9" in def_opt["pill"] and
+    assert_true(abs(def_opt["u"] - 250.0) < 0.2 and abs(def_opt["A"] - 4.0) < 0.05 and abs(def_opt["def"]) < 0.05 and abs(def_opt["h"] - 14.5) < 0.1 and
+                "25 cm" in def_opt["uVal"] and def_opt["regNear25"] and "sharp" in def_opt["pillCls"] and
+                def_opt["livePills"] == 2 and "n′=1.336" in def_opt["liveHelpTitle"] and
                 def_opt["pipTop"] >= 180 and def_opt["pipBot"] <= def_opt["s2Top"] + 4,
-                f"Expected screenshot-matched default landing (250 mm, h0=14.5, lower-left Lens PiP): {def_opt}")
+                f"Expected sharp default landing (250 mm, A=4.0 D, 2 livePills + tooltip, lower-left Lens PiP): {def_opt}")
     page.locator("#btnShowSideFloat").click()
     page.wait_for_timeout(80)
-    # Default Auto-Acc right from 250 mm landing smoothly focuses A=4.0 D on retina
+    # Clicking Play Accomm. from sharp A=4.0 D landing replays 0 -> 4.0 D and settles sharp on retina
     page.evaluate("window.__v2.setAccSpeed(2.0)")
     page.locator("#btnAutoAcc").click()
     page.wait_for_function("!window.__v2.accAnim.active", timeout=8000)
     near_def_ac = page.evaluate("({ A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm, blur: window.__v2.state.m.blur_mm, pill: document.getElementById('focusStatusPill').className })")
     assert_true(abs(near_def_ac["def"]) < 0.05 and abs(near_def_ac["A"] - 4.0) < 0.1 and near_def_ac["blur"] < 0.02 and "sharp" in near_def_ac["pill"],
-                f"Expected landing Auto-Acc at 250mm sharp on retina (A=4.0D): {near_def_ac}")
+                f"Expected landing Auto-Acc replay at 250mm sharp on retina (A=4.0D): {near_def_ac}")
     page.evaluate("window.__v2.setAutoAcc(false, false); window.__v2.setA(0); window.__v2.setU('far')")
     # Item #1: 3D Iso F' label aligns tightly with projected retinal focal point at u=far (no 1-frame camera lag)
     page.locator('#viewSeg button[data-view="iso"]').click()
@@ -557,11 +561,27 @@ with sync_playwright() as p:
     page.locator('#physEyeSeg button[data-eye="hyperopia"]').click()
     hyp_note = page.locator("#physNote").inner_text()
     assert_true("年老" not in hyp_note and "不同於老花" in hyp_note, f"Expected Item #4 Hyperopia distinct from Presbyopia: {hyp_note}")
+    page.locator("#btnBioDefClear").click()
+    hyp_clr_note = page.locator("#physNote").inner_text()
+    hyp_clr_bn = page.locator("#examBanner").inner_text()
+    assert_true("看遠清晰" in hyp_clr_note and "看遠清晰" in hyp_clr_bn and "視網膜上" in hyp_clr_bn,
+                f"Expected Biology Hyperopia Clear-Far sync: note={hyp_clr_note} | bn={hyp_clr_bn}")
     page.locator('#physEyeSeg button[data-eye="presbyopia"]').click()
     pres_bn = page.locator("#examBanner").inner_text()
     pres_note = page.locator("#physNote").inner_text()
     assert_true("年老遠視" not in pres_bn and "年老遠視" not in pres_note and "非遠視" in pres_bn and "並非遠視" in pres_note,
                 f"Expected Item #4 Presbyopia distinct from Hyperopia: {pres_bn} | {pres_note}")
+    page.locator("#btnBioDefClear").click()
+    pres_clr_note = page.locator("#physNote").inner_text()
+    pres_clr_bn = page.locator("#examBanner").inner_text()
+    assert_true("看遠清晰" in pres_clr_note and "並非遠視" in pres_clr_note and "看遠清晰" in pres_clr_bn and "視網膜上" in pres_clr_bn,
+                f"Expected Biology Presbyopia Clear-Far sync: note={pres_clr_note} | bn={pres_clr_bn}")
+    page.locator('#physEyeSeg button[data-eye="myopia"]').click()
+    page.locator("#btnBioDefClear").click()
+    myo_clr_note = page.locator("#physNote").inner_text()
+    myo_clr_bn = page.locator("#examBanner").inner_text()
+    assert_true("看近清晰" in myo_clr_note and "看近清晰" in myo_clr_bn and "視網膜上" in myo_clr_bn,
+                f"Expected Biology Myopia Clear-Near sync: note={myo_clr_note} | bn={myo_clr_bn}")
     bio_cards_txt = page.evaluate("""() => {
       document.getElementById('btnLabels').click();
       const out = ['cornea', 'lens'].map(id => {
@@ -583,9 +603,9 @@ with sync_playwright() as p:
     assert_true(page.evaluate("window.__v2.bioDefectCause") == "lens", "Expected bioDefectCause switch to 'lens'")
     page.locator('#modeTabs button[data-mode="full"]').click()
     page.wait_for_timeout(120)
-    reset_from_bio = page.evaluate("({ mode: window.__v2.mode, eye: window.__v2.eye, fl: window.__v2.FL, u: window.__v2.state.m.u_mm, A: window.__v2.state.A })")
-    assert_true(reset_from_bio["mode"] == "full" and reset_from_bio["eye"] == "normal" and reset_from_bio["fl"] == 0 and abs(reset_from_bio["u"] - 250.0) < 0.2 and reset_from_bio["A"] == 0,
-                f"Expected Item #3 switching Biology Myopia -> Full resets to normal eye at 250 mm: {reset_from_bio}")
+    reset_from_bio = page.evaluate("({ mode: window.__v2.mode, eye: window.__v2.eye, fl: window.__v2.FL, u: window.__v2.state.m.u_mm, A: window.__v2.state.A, def: window.__v2.state.m.defocus_mm })")
+    assert_true(reset_from_bio["mode"] == "full" and reset_from_bio["eye"] == "normal" and reset_from_bio["fl"] == 0 and abs(reset_from_bio["u"] - 250.0) < 0.2 and abs(reset_from_bio["A"] - 4.0) < 0.05 and abs(reset_from_bio["def"]) < 0.05,
+                f"Expected Item #3 switching Biology Myopia -> Full resets to sharp normal eye at 250 mm (A=4.0 D): {reset_from_bio}")
     page.locator('#modeTabs button[data-mode="biology"]').click()
     page.locator('#physEyeSeg button[data-eye="myopia"]').click()
     page.wait_for_timeout(120)
@@ -638,7 +658,7 @@ with sync_playwright() as p:
     page.locator('#langSeg button[data-lang="zh"]').click()
     page.locator('#modeTabs button[data-mode="full"]').click()
     page.locator('#btnReset').click()
-    assert_true(page.evaluate("window.__v2.eye === 'normal' && window.__v2.state.A === 0 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object' && !window.__v2.sidePanelOn && window.__v2.lensPipOn && Math.abs(window.__v2.state.m.u_mm - 250.0) < 0.2 && Math.abs(window.__v2.objH - 14.5) < 0.1"), "Reset failed")
+    assert_true(page.evaluate("window.__v2.eye === 'normal' && Math.abs(window.__v2.state.A - 4.0) < 0.05 && Math.abs(window.__v2.state.m.defocus_mm) < 0.05 && !window.__v2.autoAcc && !window.__v2.accAnim.active && window.__v2.accSpeed === 1 && window.__v2.rayDisplayMode === 'object' && !window.__v2.sidePanelOn && window.__v2.lensPipOn && Math.abs(window.__v2.state.m.u_mm - 250.0) < 0.2 && Math.abs(window.__v2.objH - 14.5) < 0.1"), "Reset failed")
 
     # ?u=36 query param & B2 iPad 1180x820 #stage2d scrollH <= clientH check
     u_page = ctx.new_page()
