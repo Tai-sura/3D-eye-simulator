@@ -39,6 +39,13 @@
   #modeTabs button.on[data-mode="concave"]{background:#301b52;color:#fff;box-shadow:inset 0 0 0 1px #b388ff}
   #modeTabs button.on[data-mode="biology"]{background:#143d39;color:#fff;box-shadow:inset 0 0 0 1px #4fd1a5}
   #modeTabs button.on[data-mode="quiz"]{background:#422c13;color:#fff;box-shadow:inset 0 0 0 1px #f6b655}
+  #topRight{display:flex;align-items:center;gap:6px;flex:none}
+  #btnTour{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+    background:rgba(12,22,42,.90);border:1px solid rgba(56,189,248,.42);color:#cde8ff;
+    font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;backdrop-filter:blur(8px);transition:all .16s}
+  #btnTour:hover{border-color:#7dd3fc;color:#fff;background:rgba(20,40,74,.95)}
+  #btnTour.on{background:linear-gradient(135deg,#0ea5e9,#0284c7);border-color:#7dd3fc;color:#fff;
+    box-shadow:0 0 14px rgba(56,189,248,.4)}
   #langSeg{display:flex;gap:3px;padding:3px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
   #langSeg button{border:0;background:transparent;color:var(--ink3);border-radius:999px;
     padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
@@ -203,7 +210,55 @@
     backdrop-filter:blur(8px);font-size:11.5px;color:var(--ink2);line-height:1.4}
   body.side-hidden #examBanner{max-width:calc(100vw - 36px)}
   #examBanner b{color:var(--warm)}
-  body.theater #examBanner,body.stage2d-open #examBanner{display:none}
+  body.theater #examBanner,body.stage2d-open #examBanner,body.tour-active #examBanner{display:none!important}
+
+  /* ---------- Guided 3D Cinema Tour Card (Draggable, Bilingual ZH/EN, Zero Backdrop Dim) ---------- */
+  #tourOverlay{position:fixed;left:50%;bottom:58px;width:min(740px,calc(100vw - 28px));z-index:9;
+    transform:translate(calc(-50% + var(--tx,0px)),var(--ty,0px));
+    border-radius:11px;padding:10px 13px;background:rgba(6,12,24,.90);
+    border:1px solid rgba(56,189,248,.45);backdrop-filter:blur(10px);
+    box-shadow:0 12px 32px rgba(0,0,0,.58);cursor:grab;touch-action:none}
+  #tourOverlay.top-dock{top:54px;bottom:auto;padding:7px 11px}
+  #tourOverlay.dragging{cursor:grabbing;border-color:rgba(56,189,248,.82);box-shadow:0 16px 38px rgba(0,0,0,.72);user-select:none}
+  #tourOverlay[hidden]{display:none}
+  #tourProgTrack{height:3px;border-radius:999px;background:rgba(148,163,184,.18);overflow:hidden;margin-bottom:7px}
+  #tourProgFill{width:0%;height:100%;background:linear-gradient(90deg,#38bdf8,#2dd4bf,#fbbf24);transition:width .12s linear}
+  .tourHead{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+  .tourHeadL{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto}
+  #tourDragHandle{display:inline-flex;align-items:center;justify-content:center;padding:2px 4px;border-radius:4px;
+    color:#7d95ba;background:rgba(15,23,42,.62);border:1px solid rgba(148,163,184,.24);cursor:grab;flex:none}
+  #tourBadge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;
+    color:#38bdf8;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.42);border-radius:5px;padding:2px 7px;white-space:nowrap}
+  #tourTitle{font-size:13.5px;font-weight:700;color:#f8fafc;line-height:1.25}
+  .tourHeadR{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .tourBtn{border:1px solid rgba(148,163,184,.26);background:rgba(15,23,42,.78);color:#cbd5e1;
+    border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .14s}
+  .tourBtn:hover{border-color:#7dd3fc;color:#fff;background:rgba(24,42,74,.9)}
+  .tourBtn.on{background:rgba(14,165,233,.22);border-color:rgba(56,189,248,.68);color:#bae6fd}
+  .tourPlayBtn.paused{background:rgba(245,158,11,.2);border-color:rgba(251,191,36,.65);color:#fde68a}
+  .tourCloseBtn{padding:3px 7px;font-size:13px;line-height:1}
+  .tourBody{display:flex;flex-direction:column;gap:4px}
+  .tourSubPri{margin:0;font-size:12.5px;line-height:1.48;color:#eaf2ff}
+  .tourSubSec{margin:0;font-size:11px;line-height:1.4;color:#9bb3d8}
+  .tourSubSec[hidden]{display:none}
+  .tourKw.pri{color:#fde68a;font-weight:700;background:rgba(251,191,36,.15);padding:0 3px;border-radius:3px}
+  .tourKw.sec{color:#bae6fd;font-weight:600;background:rgba(56,189,248,.14);padding:0 3px;border-radius:3px}
+  #tourActions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;padding-top:5px;border-top:1px solid rgba(148,163,184,.16)}
+  #tourActions:empty{display:none}
+  .tourActBtn{border:1px solid rgba(94,234,212,.38);background:rgba(16,46,56,.78);color:#c4fff2;
+    border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .14s}
+  .tourActBtn:hover{border-color:#5eead4;color:#fff;background:rgba(20,70,76,.92)}
+  .tourActBtn.on{background:#125148;border-color:#5eead4;color:#fff;box-shadow:0 0 8px rgba(94,234,212,.25)}
+  .tourActStatus{font-size:10.5px;color:#fcd34d;background:rgba(120,53,15,.35);border:1px solid rgba(251,191,36,.35);
+    border-radius:5px;padding:2px 7px;white-space:nowrap}
+  .tourCvdMini{display:inline-flex;align-items:center;gap:6px;padding:2px 6px 2px 3px;border-radius:6px;
+    background:rgba(10,18,36,.78);border:1px solid rgba(148,163,184,.28)}
+  #tourCvdPlate{display:block;width:44px;height:44px;border-radius:5px;background:#7a7a7a;flex:none}
+  #tourPills{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;padding-top:5px;border-top:1px solid rgba(148,163,184,.14)}
+  .tourPill{border:1px solid rgba(148,163,184,.24);background:rgba(15,23,42,.65);color:#9db4d8;
+    border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .14s}
+  .tourPill:hover{border-color:#7dd3fc;color:#fff}
+  .tourPill.on{background:#0284c7;border-color:#7dd3fc;color:#fff}
 
   /* ---------- Docked 2D Interactive Stage (under 3D eye · Free Resize Height & Width) ---------- */
   #stage2d{position:fixed;left:14px;right:var(--s2-r,calc(var(--panel-w) + 26px));bottom:52px;
@@ -382,8 +437,17 @@
     #topBar{top:8px;left:10px;right:10px;flex-wrap:wrap;gap:5px}
     #titlePill{padding:4px 9px}
     #titlePill h1{font-size:12.5px}
+    #topRight{gap:4px}
+    #btnTour{padding:4px 7px;font-size:10.5px}
+    #langSeg button{padding:3px 7px;font-size:10.5px}
     #modeTabs{order:3;width:100%;justify-content:center}
     #modeTabs button{flex:1;padding:5px 2px;font-size:10.5px}
+    #tourOverlay{left:10px;right:10px;width:auto;bottom:8px;top:auto;max-height:43vh;overflow-y:auto;
+      padding:8px 10px;transform:translate(var(--tx,0px),var(--ty,0px))}
+    #tourOverlay.top-dock{top:122px;bottom:auto;max-height:36vh}
+    #tourTitle{font-size:12px}
+    .tourSubPri{font-size:11.5px}
+    .tourSubSec{font-size:10px}
     #dock,body.side-hidden #dock{top:86px;bottom:auto;left:10px;right:10px;transform:none;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:3px;transition:none}
     #dock button{padding:4px 7px;font-size:10px;flex:0 0 auto}
     body.theater #dock{left:10px;top:auto;bottom:12px}
@@ -435,9 +499,12 @@
     <button type="button" data-mode="biology" data-i18n="mBiology"></button>
     <button type="button" data-mode="quiz" data-i18n="mQuiz"></button>
   </nav>
-  <div id="langSeg" aria-label="Language">
-    <button type="button" data-lang="zh">中文</button>
-    <button type="button" data-lang="en">EN</button>
+  <div id="topRight">
+    <button type="button" id="btnTour"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18M17 3v18M2 9h5M2 15h5M17 9h5M17 15h5M2 12h20"/></svg><span id="btnTourTxt">導覽講解</span></button>
+    <div id="langSeg" aria-label="Language">
+      <button type="button" data-lang="zh">中文</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
   </div>
 </header>
 
@@ -808,6 +875,34 @@
     <div class="d2CanvasCard"><canvas id="concaveCanvas" width="780" height="260"></canvas></div>
   </div>
   <div class="tiny" id="ccvLiveLine" style="color:var(--ink2)"></div>
+</section>
+
+<!-- Guided 3D Cinema Tour Overlay -->
+<section id="tourOverlay" hidden aria-label="Guided 3D Tour">
+  <div id="tourProgTrack"><div id="tourProgFill"></div></div>
+  <div class="tourHead">
+    <div class="tourHeadL">
+      <span id="tourDragHandle" data-tour-drag-handle="true" title="拖拉移動位置（雙擊重設） · Drag to move (dblclick reset)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="8" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="18" cy="8" r="1"/><circle cx="6" cy="16" r="1"/><circle cx="12" cy="16" r="1"/><circle cx="18" cy="16" r="1"/></svg>
+      </span>
+      <span id="tourBadge">1/7</span>
+      <span id="tourTitle"></span>
+    </div>
+    <div class="tourHeadR">
+      <button type="button" id="tourPrev" class="tourBtn" aria-label="Previous Stage">&#8249;</button>
+      <button type="button" id="tourPlay" class="tourBtn tourPlayBtn"></button>
+      <button type="button" id="tourNext" class="tourBtn" aria-label="Next Stage">&#8250;</button>
+      <button type="button" id="tourVoiceBtn" class="tourBtn on"></button>
+      <button type="button" id="tourBilingualBtn" class="tourBtn on" data-tour-bilingual-toggle="true"></button>
+      <button type="button" id="tourClose" class="tourBtn tourCloseBtn" aria-label="Exit Tour">×</button>
+    </div>
+  </div>
+  <div class="tourBody">
+    <p id="tourSubPrimary" class="tourSubPri"></p>
+    <p id="tourSubSecondary" class="tourSubSec"></p>
+    <div id="tourActions"></div>
+  </div>
+  <div id="tourPills"></div>
 </section>
 
 <!-- Bottom Floating Pill Dock -->
@@ -1665,11 +1760,9 @@
     }
     return false;
   }
-  function drawBioPlate(force) {
-    const wrap = $('bioColorWrap');
-    if (!wrap || (!wrap.open && !force)) return;
-    const cv = $('bioPlate'); if (!cv) return;
-    const W = 140, H = 140, D = W / 20, ctx = prepCanvas(cv, W, H);
+  function renderIshihara74ToCanvas(cv, size) {
+    if (!cv) return;
+    const W = size, H = size, D = W / 20, ctx = prepCanvas(cv, W, H);
     ctx.fillStyle = '#7a7a7a'; ctx.fillRect(0, 0, W, H);
     let seed = 74;
     const rand = () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -1681,13 +1774,20 @@
       const baseRgb = inDigits74(cx, cy, W, H) ? [220 + jitter, 148 + jitter * 0.5, 118] : [132 + jitter * 0.5, 186 + jitter, 126];
       const c = applyProtan(baseRgb.map((v) => Math.max(0, Math.min(255, Math.round(v)))));
       ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
-      ctx.beginPath(); ctx.arc(cx, cy, D / 2 - 0.55, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, Math.max(0.8, D / 2 - (W >= 100 ? 0.55 : 0.3)), 0, Math.PI * 2); ctx.fill();
     }
-    const t = I18N[lang];
-    $('bioCvdNote').textContent = bioCvdMode === 'normal' ? t.cvdNoteNorm : (bioCvdMode === 'deuteranopia' ? t.cvdNoteDeutan : t.cvdNoteProtan);
-    $('btnBioCvdNorm').classList.toggle('bio-on', bioCvdMode === 'normal');
-    $('btnBioCvdRg').classList.toggle('bio-on', bioCvdMode === 'protanopia');
-    if ($('btnBioCvdDeutan')) $('btnBioCvdDeutan').classList.toggle('bio-on', bioCvdMode === 'deuteranopia');
+  }
+  function drawBioPlate(force) {
+    const wrap = $('bioColorWrap');
+    if (wrap && (wrap.open || force)) {
+      renderIshihara74ToCanvas($('bioPlate'), 140);
+      const t = I18N[lang];
+      $('bioCvdNote').textContent = bioCvdMode === 'normal' ? t.cvdNoteNorm : (bioCvdMode === 'deuteranopia' ? t.cvdNoteDeutan : t.cvdNoteProtan);
+      $('btnBioCvdNorm').classList.toggle('bio-on', bioCvdMode === 'normal');
+      $('btnBioCvdRg').classList.toggle('bio-on', bioCvdMode === 'protanopia');
+      if ($('btnBioCvdDeutan')) $('btnBioCvdDeutan').classList.toggle('bio-on', bioCvdMode === 'deuteranopia');
+    }
+    if (typeof tour !== 'undefined' && tour.active && $('tourCvdPlate')) renderIshihara74ToCanvas($('tourCvdPlate'), 48);
   }
 
   /* ---------------- Three.js Scene & Lighting ---------------- */
@@ -2108,6 +2208,7 @@
 
   /* ---------------- Highlighting & Biology Physiology Sync ---------------- */
   let quizHighlight = null; // { id, color, intensity }
+  let tourHighlight = null; // { id, color, intensity }
   function activeVisualMode() {
     if (curMode !== 'quiz') return curMode;
     return qType === 'mc' ? (QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length].scenario || 'biology') : 'biology';
@@ -2119,7 +2220,7 @@
     const bioFar = isBiologyActive() && state.A < 1.5;
     const activeInspect = curMode === 'quiz' ? quizHighlight
       : (inspectOrganId ? { id: inspectOrganId, color: 0x4fd1a5, intensity: 0.55 }
-        : (hoverOrganId ? { id: hoverOrganId, color: 0x7eb3ff, intensity: 0.35 } : null));
+        : (hoverOrganId ? { id: hoverOrganId, color: 0x7eb3ff, intensity: 0.35 } : tourHighlight));
 
     const updateMeshMat = (mesh) => {
       if (!mesh || !mesh.material) return;
@@ -3380,10 +3481,17 @@
     if (s2 && !theaterOn) {
       const h = window.innerHeight;
       const sTop = $('stage2d') ? $('stage2d').getBoundingClientRect().top : Math.round(h * 0.56);
-      const free3dH = Math.max(160, sTop - 58);
+      const ov = $('tourOverlay');
+      const topLim = (typeof tour !== 'undefined' && tour.active && ov && !ov.hidden && ov.classList.contains('top-dock'))
+        ? Math.max(58, Math.round(ov.getBoundingClientRect().bottom + 8))
+        : 58;
+      const free3dH = Math.max(160, sTop - topLim);
       const refH = h * 0.54;
       const baseScale = w <= 900 ? 1.32 : 1.44;
       return { ty: 0, scale: Math.max(0.98, Math.min(2.35, baseScale * (refH / free3dH))) };
+    }
+    if (!theaterOn && typeof tour !== 'undefined' && tour.active && $('tourOverlay') && !$('tourOverlay').hidden && !$('tourOverlay').classList.contains('top-dock')) {
+      return { ty: 0, scale: w <= 900 ? 1.22 : 1.14 };
     }
     if (w <= 900) return { ty: 0, scale: theaterOn ? 0.96 : 1.12 };
     return { ty: 0, scale: theaterOn ? 0.96 : 1.04 };
@@ -3438,7 +3546,8 @@
   function updateCameraOffset() {
     const w = window.innerWidth, h = window.innerHeight, s2 = isStage2dOpen();
     const sideOpen = sidePanelOn && !theaterOn;
-    if (theaterOn || (!sideOpen && !s2)) {
+    const ov = $('tourOverlay'), tourVis = typeof tour !== 'undefined' && tour.active && ov && !ov.hidden;
+    if (theaterOn || (!sideOpen && !s2 && !tourVis)) {
       camera.clearViewOffset();
     } else if (w > 767) {
       const panelEl = $('sidePanel');
@@ -3446,7 +3555,11 @@
       let oy = 0;
       if (s2 && $('stage2d')) {
         const sTop = $('stage2d').getBoundingClientRect().top || Math.round(h * 0.56);
-        oy = Math.max(0, Math.round(h / 2 - (62 + sTop) / 2));
+        const topLim = (tourVis && ov.classList.contains('top-dock')) ? Math.max(62, Math.round(ov.getBoundingClientRect().bottom + 8)) : 62;
+        oy = Math.round(h / 2 - (topLim + sTop) / 2);
+      } else if (tourVis && !ov.classList.contains('top-dock')) {
+        const tTop = ov.getBoundingClientRect().top || Math.round(h * 0.72);
+        oy = Math.max(0, Math.round(h / 2 - (56 + tTop) / 2));
       }
       camera.setViewOffset(w, h, pw / 2, oy, w, h);
     } else {
@@ -3479,6 +3592,13 @@
     document.querySelectorAll('#viewSeg button').forEach((b) => {
       b.classList.toggle('on', b.dataset.view === state.view);
     });
+    markDirty(true);
+  }
+  function setCustomCamera(az, el, dist, tz, animate) {
+    state.view = 'iso';
+    if (animate) { cam.tAz = az; cam.tEl = el; cam.tDist = dist; cam.tTz = tz || 0; }
+    else { cam.az = cam.tAz = az; cam.el = cam.tEl = el; cam.dist = cam.tDist = dist; cam.tz = cam.tTz = tz || 0; place(); }
+    document.querySelectorAll('#viewSeg button').forEach((b) => b.classList.remove('on'));
     markDirty(true);
   }
   function resize() {
@@ -5666,6 +5786,13 @@
     if (inspectOrganId) showInspectCard(inspectOrganId);
     if (curMode === 'quiz') loadQuizQuestion();
     drawBioPlate(false);
+    if (typeof tour !== 'undefined' && tour.active) {
+      updateTourTriggerUI();
+      renderTourUI();
+      if (tour.voiceOn && tour.playing) playTourAudio(TOUR_STAGES[tour.stageIndex], lang);
+    } else if (typeof updateTourTriggerUI === 'function') {
+      updateTourTriggerUI();
+    }
   }
 
   /* ---------------- Core Action Setters & Auto-Accommodation ---------------- */
@@ -5892,6 +6019,7 @@
     paint(); updateCameraOffset(); if (labelsOn && curMode !== 'concave') layoutLabels();
   }
   function switchMode(mode) {
+    if (typeof tour !== 'undefined' && tour.active && !tourInternalSwitch) stopTour({ restore: false });
     const leavingIsolated = (curMode === 'biology' || curMode === 'quiz') && mode !== 'biology' && mode !== 'quiz';
     quizHighlight = null; tween.active = false; stopGlassAnim();
     if (mode !== 'biology') bioDefectCause = 'eyeball';
@@ -6317,7 +6445,486 @@
   if ($('sidePanelClose')) $('sidePanelClose').addEventListener('click', () => setSidePanel(false));
   if ($('btnShowSideFloat')) $('btnShowSideFloat').addEventListener('click', () => setSidePanel(true));
   $('btnTheater').addEventListener('click', () => setTheater(!theaterOn));
-  $('btnReset').addEventListener('click', resetAll);
+  $('btnReset').addEventListener('click', () => { if (typeof tour !== 'undefined' && tour.active) stopTour({ restore: false }); resetAll(); });
+
+  /* ---------------- Bilingual Guided 3D Cinema Tour (7 Stages + Voiceover) ---------------- */
+  let tourInternalSwitch = false, tourSnapshot = null, tourAudioEl = null, tourSpeechActive = false, tourEndWait = 0;
+  const tour = {
+    active: false, stageIndex: 0, playing: true, voiceOn: true, bilingual: true,
+    elapsed: 0, progress: 0, tx: 0, ty: 0,
+  };
+  const TOUR_STAGES = [
+    {
+      id: 'overview', durationSec: 15, durationSecEn: 14,
+      audioZh: 'audio/tour_zh/01-overview.mp3', audioEn: 'audio/tour_en/01-overview.mp3',
+      badge: { zh: '1/7 · 總覽', en: '1/7 · Overview' },
+      short: { zh: '1. 總覽', en: '1. Overview' },
+      title: { zh: '眼球結構與成像路徑總覽', en: 'Eye Structure & Optical Path' },
+      subtitle: {
+        zh: '人眼由角膜、房水、晶狀體與玻璃體構成折射系統；遠物平行光經折射後，在視網膜聚焦成倒立縮小實像，由視神經傳至大腦。',
+        en: 'The cornea, aqueous humour, lens, and vitreous humour form the eye refracting system, focusing distant parallel rays into an inverted, diminished real image on the retina.',
+      },
+      keywords: {
+        zh: ['角膜', '晶狀體', '視網膜', '倒立縮小實像', '視神經'],
+        en: ['cornea', 'lens', 'retina', 'inverted, diminished real image'],
+      },
+      enter: (inst) => {
+        tourHighlight = null; bioCvdMode = 'normal'; curEye = 'normal'; presbyCase = 'only'; bifocalOn = false; FL = 0;
+        autoAcc = false; accAnim.active = false; stopGlassAnim(); tween.active = false;
+        curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0;
+        pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
+        cutawayMode = 'cutaway'; labelsOn = true; stage2dOn = false; sidePanelOn = false; lensPipOn = false; theaterOn = false;
+        buildEyeGeom(); setView('iso', !inst); state.m = model(0); paint();
+      },
+    },
+    {
+      id: 'cornea', durationSec: 14, durationSecEn: 11,
+      audioZh: 'audio/tour_zh/02-cornea.mp3', audioEn: 'audio/tour_en/02-cornea.mp3',
+      badge: { zh: '2/7 · 角膜折射', en: '2/7 · Cornea' },
+      short: { zh: '2. 角膜折射', en: '2. Cornea' },
+      title: { zh: '角膜：承擔約三分之二折射力', en: 'Cornea: ~2/3 of Eye Refraction' },
+      subtitle: {
+        zh: '空氣與角膜間的折射率差最大，故角膜負責眼球約 2/3 光線折射（固定折射力）；晶狀體則負責微調焦距以適應不同物距。',
+        en: 'Because the air-cornea refractive index jump is largest, the cornea provides ~2/3 of the eye fixed refracting power, while the lens fine-tunes focus.',
+      },
+      keywords: {
+        zh: ['折射率差', '約 2/3 光線折射', '固定折射力', '微調焦距'],
+        en: ['air-cornea', '~2/3', 'fixed refracting power', 'fine-tunes focus'],
+      },
+      enter: (inst) => {
+        tourHighlight = { id: 'cornea', color: 0x38bdf8, intensity: 0.55 };
+        curEye = 'normal'; bifocalOn = false; FL = 0; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0;
+        cutawayMode = 'cutaway'; labelsOn = true; stage2dOn = false; sidePanelOn = false; lensPipOn = false;
+        buildEyeGeom(); setCustomCamera(1.26, 0.06, 42, 4.5, !inst); state.m = model(0); paint();
+      },
+    },
+    {
+      id: 'accommodation', durationSec: 16, durationSecEn: 14,
+      audioZh: 'audio/tour_zh/03-accommodation.mp3', audioEn: 'audio/tour_en/03-accommodation.mp3',
+      badge: { zh: '3/7 · 晶狀體調節', en: '3/7 · Accomm.' },
+      short: { zh: '3. 晶狀體調節', en: '3. Accomm.' },
+      title: { zh: '視覺調節：越厚越近、越薄越遠', en: 'Accommodation: Thicker=Near, Thinner=Far' },
+      subtitle: {
+        zh: '看 25 cm 近物時，睫狀肌收縮 → 懸韌帶鬆弛 → 晶狀體靠彈性變厚更凸 → 折射更強，令發散光線清晰聚焦於視網膜。',
+        en: 'Viewing a 25 cm near object: ciliary muscles contract -> suspensory ligaments slacken -> elastic lens thickens more convex -> refracts diverging rays sharply onto retina.',
+      },
+      keywords: {
+        zh: ['25 cm 近物', '睫狀肌收縮', '懸韌帶鬆弛', '變厚更凸'],
+        en: ['25 cm', 'ciliary muscles contract', 'suspensory ligaments slacken', 'thickens'],
+      },
+      enter: (inst) => {
+        tourHighlight = { id: 'lens', color: 0x4fd1a5, intensity: 0.45 };
+        curEye = 'normal'; bifocalOn = false; FL = 0; objH = 14.5;
+        curU = 'near'; uMm = 250; OPT.uObj = 0.250;
+        rayDisplayMode = 'object'; cutawayMode = 'cutaway'; labelsOn = false; stage2dOn = false; sidePanelOn = false;
+        lensPipOn = window.innerWidth > 767; pipMode = 'lens';
+        buildEyeGeom(); setView('side', !inst);
+        startAccPlayback(0, 4.0, true);
+      },
+    },
+    {
+      id: 'pupilReflex', durationSec: 15, durationSecEn: 15,
+      audioZh: 'audio/tour_zh/04-pupilReflex.mp3', audioEn: 'audio/tour_en/04-pupilReflex.mp3',
+      badge: { zh: '4/7 · 瞳孔反射', en: '4/7 · Pupil' },
+      short: { zh: '4. 瞳孔反射', en: '4. Pupil' },
+      title: { zh: '瞳孔反射：環狀肌與放射肌拮抗', en: 'Pupil Reflex: Circular & Radial Muscles' },
+      subtitle: {
+        zh: '屬非自主神經反射：強光下虹膜環狀肌收縮、放射肌舒張使瞳孔縮小保護感光細胞；弱光下放射肌收縮使瞳孔放大增加入光。',
+        en: 'Involuntary reflex arc: bright light contracts circular iris muscles & relaxes radial muscles to constrict the pupil; dim light dilates it to admit more light.',
+      },
+      keywords: {
+        zh: ['環狀肌收縮', '放射肌舒張', '瞳孔縮小', '瞳孔放大'],
+        en: ['circular iris muscles', 'radial muscles', 'constrict', 'dilates'],
+      },
+      enter: (inst) => {
+        tourHighlight = null; curEye = 'normal'; bifocalOn = false; FL = 0; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0;
+        cutawayMode = 'intact'; labelsOn = false; stage2dOn = false; sidePanelOn = false;
+        lensPipOn = window.innerWidth > 767; pipMode = 'pupil';
+        lightPreset = 'bright'; pupilMm = 2.2; OPT.pupil = 0.0022;
+        buildEyeGeom(); setView('front', !inst); state.m = model(0); paint();
+      },
+    },
+    {
+      id: 'retinaColor', durationSec: 19, durationSecEn: 19,
+      audioZh: 'audio/tour_zh/05-retinaColor.mp3', audioEn: 'audio/tour_en/05-retinaColor.mp3',
+      badge: { zh: '5/7 · 視網膜與色覺', en: '5/7 · Retina & Colour' },
+      short: { zh: '5. 視網膜與色盲', en: '5. Retina & CVD' },
+      title: { zh: '黃斑、盲點、紅綠色盲與大腦正像', en: 'Yellow Spot, Blind Spot & Colour Blindness' },
+      subtitle: {
+        zh: 'DSE 必考：黃斑（視軸）只含視錐細胞負責色覺與高清視覺；盲點缺感光細胞；缺紅／綠視錐會致紅綠色盲；大腦將倒像修正為正立。',
+        en: 'Key DSE points: yellow spot has cones only for colour & sharp vision; blind spot has no photoreceptors; missing L/M cones causes red-green colour blindness; brain interprets image upright.',
+      },
+      keywords: {
+        zh: ['黃斑', '只含視錐細胞', '盲點', '紅綠色盲', '大腦'],
+        en: ['yellow spot', 'cones only', 'blind spot', 'red-green colour blindness', 'upright'],
+      },
+      enter: (inst) => {
+        tourHighlight = { id: 'fovea', color: 0xffd479, intensity: 0.72 };
+        curEye = 'normal'; bifocalOn = false; FL = 0; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 4.0;
+        pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
+        cutawayMode = 'cutaway'; labelsOn = true; stage2dOn = false; sidePanelOn = false;
+        lensPipOn = window.innerWidth > 767; pipMode = 'view'; pipOrient = 'brain';
+        buildEyeGeom(); setCustomCamera(1.06, 0.14, 44, -6.5, !inst); state.m = model(4.0); paint();
+      },
+    },
+    {
+      id: 'defects', durationSec: 19, durationSecEn: 16,
+      audioZh: 'audio/tour_zh/06-defects.mp3', audioEn: 'audio/tour_en/06-defects.mp3',
+      badge: { zh: '6/7 · 視力缺陷', en: '6/7 · Defects' },
+      short: { zh: '6. 視力缺陷', en: '6. Defects' },
+      title: { zh: '近視、遠視、老花與雙焦矯正', en: 'Short / Long / Old Sight & Bifocal Lenses' },
+      subtitle: {
+        zh: '近視聚焦視網膜前（戴凹透鏡）；遠視與老花看近聚焦視網膜後（戴凸透鏡）；近視＋老花可配戴上凹下凸的雙焦眼鏡將焦點拉回視網膜。',
+        en: 'Short-sight focuses in front of retina (concave lens); long-sight & old-sight focus behind retina (convex lens); myopia + old-sight uses a bifocal lens.',
+      },
+      keywords: {
+        zh: ['近視', '凹透鏡', '遠視', '老花', '凸透鏡', '雙焦眼鏡'],
+        en: ['Short-sight', 'concave lens', 'long-sight', 'old-sight', 'convex lens', 'bifocal'],
+      },
+      enter: (inst) => {
+        tourHighlight = null; bioCvdMode = 'normal';
+        curEye = 'myopia'; presbyCase = 'only'; bifocalOn = false;
+        curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; FL = 0;
+        cutawayMode = 'cutaway'; labelsOn = false; sidePanelOn = false; lensPipOn = false;
+        stage2dOn = true; s2ViewMode = 'corr'; rayDisplayMode = 'beam'; s2SplitFrac = 0.36;
+        buildEyeGeom(); applyStage2dHeight(false); applyOneClickCorrection(); setView('side', !inst);
+      },
+    },
+    {
+      id: 'thinLensQuiz', durationSec: 17, durationSecEn: 16,
+      audioZh: 'audio/tour_zh/07-thinLensQuiz.mp3', audioEn: 'audio/tour_en/07-thinLensQuiz.mp3',
+      badge: { zh: '7/7 · 薄透鏡與自測', en: '7/7 · Thin Lens' },
+      short: { zh: '7. 薄透鏡與自測', en: '7. Thin Lens' },
+      title: { zh: 'DSE 薄透鏡成像規律與互動自測', en: 'HKDSE Thin-Lens Rules & Interactive Quiz' },
+      subtitle: {
+        zh: '下方 2D 空氣薄透鏡（n=1）與 3D 眼球玻璃體（n′=1.336）並列對照：可實時切換 25 cm、2f 等大實像與 <f 放大鏡虛像，或進入自測挑戰。',
+        en: 'Compare the 2D air thin lens (n=1) alongside the 3D eye (n′=1.336): switch 25 cm, 2f same-size real image, and <f virtual magnifier, or launch the DSE Quiz!',
+      },
+      keywords: {
+        zh: ['2D 空氣薄透鏡', '3D 眼球玻璃體', '2f 等大實像', '<f 放大鏡虛像', '自測'],
+        en: ['2D air thin lens', '3D eye', '2f same-size', '<f virtual magnifier', 'Quiz'],
+      },
+      enter: (inst) => {
+        tourHighlight = null; bioCvdMode = 'normal';
+        curEye = 'normal'; presbyCase = 'only'; bifocalOn = false; FL = 0; objH = 14.5;
+        curU = 'custom'; uMm = 36; OPT.uObj = 0.036; state.A = 0;
+        cutawayMode = 'cutaway'; labelsOn = false; sidePanelOn = false; lensPipOn = false;
+        stage2dOn = true; s2ViewMode = 'lens'; rayDisplayMode = 'object'; s2SplitFrac = 0.36;
+        buildEyeGeom(); applyStage2dHeight(false); setView('side', !inst); state.m = model(0); paint();
+      },
+    },
+  ];
+
+  function renderTourKeywords(text, kws, cls) {
+    if (!kws || !kws.length) return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const sorted = kws.slice().sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp(`(${sorted.join('|')})`, 'gi');
+    return text.split(re).map((part) => {
+      const hit = kws.some((k) => k.toLowerCase() === part.toLowerCase());
+      return hit ? `<span class="tourKw ${cls}">${esc(part)}</span>` : esc(part);
+    }).join('');
+  }
+  function stopTourAudio() {
+    if (tourAudioEl) {
+      try { tourAudioEl.pause(); tourAudioEl.onended = null; tourAudioEl.onerror = null; tourAudioEl.src = ''; } catch (e) {}
+      tourAudioEl = null;
+    }
+    if (tourSpeechActive && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    tourSpeechActive = false;
+  }
+  function playTourAudio(stage, targetLang) {
+    stopTourAudio();
+    tourEndWait = 0;
+    if (!tour.active || !tour.voiceOn || !tour.playing || !stage) return;
+    const src = targetLang === 'zh' ? stage.audioZh : stage.audioEn;
+    if (src && isHttpOrigin) {
+      const a = document.createElement('audio');
+      a.preload = 'auto';
+      a.src = src;
+      tourAudioEl = a;
+      a.onended = () => { if (tourAudioEl === a) tourEndWait = 0.85; };
+      a.onerror = () => {
+        if (tourAudioEl !== a) return;
+        tourAudioEl = null;
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          const u = new SpeechSynthesisUtterance(stage.subtitle[targetLang]);
+          u.lang = targetLang === 'zh' ? 'zh-HK' : 'en-US';
+          u.rate = targetLang === 'zh' ? 1.02 : 0.96;
+          tourSpeechActive = true;
+          try { window.speechSynthesis.speak(u); } catch (e) {}
+        }
+      };
+      try {
+        const p = a.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (e) {}
+      return;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(stage.subtitle[targetLang]);
+      u.lang = targetLang === 'zh' ? 'zh-HK' : 'en-US';
+      u.rate = targetLang === 'zh' ? 1.02 : 0.96;
+      tourSpeechActive = true;
+      try { window.speechSynthesis.speak(u); } catch (e) {}
+    }
+  }
+  function updateTourTriggerUI() {
+    const b = $('btnTour'), tEl = $('btnTourTxt'); if (!b || !tEl) return;
+    b.classList.toggle('on', tour.active);
+    b.setAttribute('aria-pressed', tour.active ? 'true' : 'false');
+    tEl.textContent = tour.active ? (lang === 'zh' ? '導覽中' : 'Tour On') : (lang === 'zh' ? '導覽講解' : 'Guided Tour');
+  }
+  function syncTourCardPosition() {
+    const ov = $('tourOverlay'); if (!ov) return;
+    ov.classList.toggle('top-dock', isStage2dOpen());
+    ov.style.setProperty('--tx', tour.tx.toFixed(1) + 'px');
+    ov.style.setProperty('--ty', tour.ty.toFixed(1) + 'px');
+  }
+  function renderTourActions(st) {
+    const act = $('tourActions'); if (!act) return;
+    const zh = lang === 'zh';
+    if (st.id === 'overview') {
+      const intact = isEffectiveIntact();
+      act.innerHTML = `<button type="button" class="tourActBtn ${intact ? '' : 'on'}" data-tact="cutaway">${zh ? (intact ? '切換：剖面視角' : '切換：完整眼球') : (intact ? 'Show Cutaway' : 'Show Intact Eye')}</button>`
+        + `<button type="button" class="tourActBtn ${labelsOn ? 'on' : ''}" data-tact="labels">${zh ? '開關 3D 標籤' : 'Toggle 3D Labels'}</button>`;
+    } else if (st.id === 'cornea') {
+      act.innerHTML = `<button type="button" class="tourActBtn ${curU === 'far' ? 'on' : ''}" data-tact="cornea-far">${zh ? '看遠 (∞ 平行光)' : 'Far (Parallel Rays)'}</button>`
+        + `<button type="button" class="tourActBtn ${curU !== 'far' ? 'on' : ''}" data-tact="cornea-near">${zh ? '看近 (25 cm 發散光)' : 'Near (25 cm Diverging)'}</button>`;
+    } else if (st.id === 'accommodation') {
+      act.innerHTML = `<button type="button" class="tourActBtn ${accAnim.active ? 'on' : ''}" data-tact="acc-replay">\u25b6 ${zh ? '重播調節 (0→4D)' : 'Replay Accomm. (0→4D)'}</button>`
+        + `<button type="button" class="tourActBtn ${curU === 'far' ? 'on' : ''}" data-tact="acc-far">${zh ? '看遠 (放鬆變薄)' : 'Far (Relax / Thin)'}</button>`
+        + `<button type="button" class="tourActBtn ${curU !== 'far' && state.A > 2 ? 'on' : ''}" data-tact="acc-near">${zh ? '看近 25 cm (變厚對焦)' : 'Near 25 cm (Thicken)'}</button>`;
+    } else if (st.id === 'pupilReflex') {
+      act.innerHTML = `<button type="button" class="tourActBtn ${lightPreset === 'bright' ? 'on' : ''}" data-tact="pupil-bright">${zh ? '強光 (縮瞳 2.2 mm)' : 'Bright (Constrict 2.2 mm)'}</button>`
+        + `<button type="button" class="tourActBtn ${lightPreset === 'normal' ? 'on' : ''}" data-tact="pupil-norm">${zh ? '正常 (4.0 mm)' : 'Normal (4.0 mm)'}</button>`
+        + `<button type="button" class="tourActBtn ${lightPreset === 'dim' ? 'on' : ''}" data-tact="pupil-dim">${zh ? '弱光 (擴瞳 6.5 mm)' : 'Dim (Dilate 6.5 mm)'}</button>`;
+    } else if (st.id === 'retinaColor') {
+      const cvdTxt = bioCvdMode === 'normal'
+        ? (zh ? '正常色覺：清晰辨認數字「74」' : 'Normal Trichromat: "74" clearly visible')
+        : (bioCvdMode === 'protanopia'
+          ? (zh ? '紅色盲 (缺 L 視錐)：紅綠混同，「74」難以辨認' : 'Protanopia (no L cones): "74" blends into dots')
+          : (zh ? '綠色盲 (缺 M 視錐)：紅綠混同，「74」難以辨認' : 'Deuteranopia (no M cones): "74" blends into dots'));
+      act.innerHTML = `<div class="tourCvdMini"><canvas id="tourCvdPlate" width="48" height="48"></canvas><span class="tourActStatus">${cvdTxt}</span></div>`
+        + `<button type="button" class="tourActBtn ${bioCvdMode === 'normal' ? 'on' : ''}" data-tact="cvd-norm">${zh ? '正常色覺' : 'Normal Vision'}</button>`
+        + `<button type="button" class="tourActBtn ${bioCvdMode === 'protanopia' ? 'on' : ''}" data-tact="cvd-protan">${zh ? '紅色盲 (Protan)' : 'Red-Blind (Protan)'}</button>`
+        + `<button type="button" class="tourActBtn ${bioCvdMode === 'deuteranopia' ? 'on' : ''}" data-tact="cvd-deutan">${zh ? '綠色盲 (Deutan)' : 'Green-Blind (Deutan)'}</button>`
+        + `<button type="button" class="tourActBtn" data-tact="pip-orient">${zh ? (pipOrient === 'brain' ? '切換：視網膜倒像' : '切換：大腦修正正像') : (pipOrient === 'brain' ? 'View: Retina Inverted' : 'View: Brain Upright')}</button>`;
+      renderIshihara74ToCanvas($('tourCvdPlate'), 48);
+    } else if (st.id === 'defects') {
+      const hasG = Math.abs(activeSpecPower()) >= 0.05 || (bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal');
+      act.innerHTML = `<button type="button" class="tourActBtn ${curEye === 'myopia' ? 'on' : ''}" data-tact="def-myopia">${zh ? '近視' : 'Short-sight'}</button>`
+        + `<button type="button" class="tourActBtn ${curEye === 'hyperopia' ? 'on' : ''}" data-tact="def-hyper">${zh ? '遠視' : 'Long-sight'}</button>`
+        + `<button type="button" class="tourActBtn ${curEye === 'presbyopia' && presbyCase === 'bifocal' ? 'on' : ''}" data-tact="def-bifocal">${zh ? '老花 · 雙焦鏡' : 'Old-sight · Bifocal'}</button>`
+        + `<button type="button" class="tourActBtn ${hasG ? 'on' : ''}" data-tact="def-glass">${zh ? (hasG ? '除下眼鏡' : '戴上矯正鏡片') : (hasG ? 'Remove Glasses' : 'Wear Glasses')}</button>`;
+    } else if (st.id === 'thinLensQuiz') {
+      act.innerHTML = `<button type="button" class="tourActBtn ${Math.abs(state.m.u_mm - 250) < 2 ? 'on' : ''}" data-tact="thin-25">${zh ? '25 cm 對焦' : '25 cm Sharp'}</button>`
+        + `<button type="button" class="tourActBtn ${Math.abs(state.m.u_mm - 36) < 1 ? 'on' : ''}" data-tact="thin-2f">${zh ? 'u = 2f 等大實像' : 'u = 2f Same-size'}</button>`
+        + `<button type="button" class="tourActBtn ${state.m.u_mm < 15 ? 'on' : ''}" data-tact="thin-virt">${zh ? 'u < f 放大鏡虛像' : 'u < f Magnifier'}</button>`
+        + `<button type="button" class="tourActBtn" data-tact="go-quiz">\u25b6 ${zh ? '進入 DSE 自測' : 'Start DSE Quiz'}</button>`;
+    }
+  }
+  function renderTourUI() {
+    const ov = $('tourOverlay'); if (!ov) return;
+    ov.hidden = !tour.active;
+    document.body.classList.toggle('tour-active', tour.active);
+    if (!tour.active) return;
+    const st = TOUR_STAGES[tour.stageIndex] || TOUR_STAGES[0];
+    const priLang = lang, secLang = lang === 'zh' ? 'en' : 'zh';
+    $('tourBadge').textContent = st.badge[priLang];
+    $('tourTitle').textContent = st.title[priLang];
+    $('tourPrev').title = lang === 'zh' ? '上一段' : 'Previous Stage';
+    $('tourNext').title = lang === 'zh' ? '下一段' : 'Next Stage';
+    $('tourClose').title = lang === 'zh' ? '退出導覽 (Esc)' : 'Exit Tour (Esc)';
+    const playBtn = $('tourPlay');
+    playBtn.textContent = tour.playing ? (lang === 'zh' ? '\u23f8 暫停' : '\u23f8 Pause') : (lang === 'zh' ? '\u25b6 繼續' : '\u25b6 Play');
+    playBtn.classList.toggle('paused', !tour.playing);
+    const vBtn = $('tourVoiceBtn');
+    vBtn.classList.toggle('on', tour.voiceOn);
+    vBtn.textContent = lang === 'zh' ? '粵語旁白' : 'EN Voice';
+    vBtn.title = lang === 'zh' ? '粵語女聲真人感旁白開關' : 'English Male Voiceover Toggle';
+    const biBtn = $('tourBilingualBtn');
+    biBtn.classList.toggle('on', tour.bilingual);
+    biBtn.textContent = lang === 'zh' ? '雙語字幕' : 'ZH/EN';
+    $('tourSubPrimary').innerHTML = renderTourKeywords(st.subtitle[priLang], st.keywords[priLang], 'pri');
+    const secEl = $('tourSubSecondary');
+    secEl.hidden = !tour.bilingual;
+    secEl.innerHTML = renderTourKeywords(st.subtitle[secLang], st.keywords[secLang], 'sec');
+    renderTourActions(st);
+    $('tourPills').innerHTML = TOUR_STAGES.map((s, i) => `<button type="button" class="tourPill ${i === tour.stageIndex ? 'on' : ''}" data-tidx="${i}">${s.short[priLang]}</button>`).join('');
+    $('tourProgFill').style.width = (((tour.stageIndex + Math.max(0, Math.min(1, tour.progress))) / TOUR_STAGES.length) * 100).toFixed(2) + '%';
+    syncTourCardPosition();
+  }
+  function setTourStage(idx, opts = {}) {
+    const i = ((idx % TOUR_STAGES.length) + TOUR_STAGES.length) % TOUR_STAGES.length;
+    tour.stageIndex = i;
+    tour.elapsed = 0;
+    tour.progress = 0;
+    tourEndWait = 0;
+    autoAcc = false; accAnim.active = false; stopGlassAnim(); tween.active = false;
+    const st = TOUR_STAGES[i];
+    if (curMode !== 'full' && curMode !== 'physics' && curMode !== 'biology') {
+      tourInternalSwitch = true;
+      setModeCore('full', { view: 'side', instant: true });
+      tourInternalSwitch = false;
+    }
+    st.enter(!!opts.instant);
+    renderTourUI();
+    updateCameraOffset();
+    place();
+    if (labelsOn) layoutLabels();
+    else { labLayer.hidden = true; closeLabCard(); }
+    layoutOpticalLabels();
+    if (tour.voiceOn && tour.playing && !opts.silent) playTourAudio(st, lang);
+  }
+  function startTour(idx = 0) {
+    if (!tour.active) {
+      tourSnapshot = {
+        mode: curMode, eye: curEye, bioDefectCause, presbyCase, bifocalOn,
+        curU, uMm, A: state.A, FL, objH, pupilMm, lightPreset,
+        bioCvdMode, cutawayMode, labelsOn, sidePanelOn, stage2dOn, s2SplitFrac,
+        lensPipOn, pipMode, pipOrient, s2ViewMode, rayDisplayMode, view: state.view, theaterOn,
+      };
+      tour.tx = 0; tour.ty = 0;
+    }
+    tour.active = true;
+    tour.playing = true;
+    updateTourTriggerUI();
+    setTourStage(idx, { instant: true });
+  }
+  function stopTour(opts = {}) {
+    const { restore = true } = opts;
+    if (!tour.active) return;
+    tour.active = false;
+    tourHighlight = null;
+    stopTourAudio();
+    const snap = tourSnapshot;
+    tourSnapshot = null;
+    updateTourTriggerUI();
+    renderTourUI();
+    if (restore && snap) {
+      bioDefectCause = snap.bioDefectCause; presbyCase = snap.presbyCase; bifocalOn = snap.bifocalOn;
+      curEye = snap.eye; curU = snap.curU; uMm = snap.uMm; OPT.uObj = curU === 'far' ? Infinity : (uMm / 1000);
+      state.A = snap.A; FL = snap.FL; objH = snap.objH;
+      pupilMm = snap.pupilMm; OPT.pupil = pupilMm / 1000; lightPreset = snap.lightPreset;
+      bioCvdMode = snap.bioCvdMode; cutawayMode = snap.cutawayMode; labelsOn = snap.labelsOn;
+      sidePanelOn = snap.sidePanelOn; stage2dOn = snap.stage2dOn; s2SplitFrac = snap.s2SplitFrac ?? 0.44;
+      lensPipOn = snap.lensPipOn; pipMode = snap.pipMode; pipOrient = snap.pipOrient;
+      s2ViewMode = snap.s2ViewMode; rayDisplayMode = snap.rayDisplayMode; theaterOn = snap.theaterOn;
+      applyStage2dHeight(false);
+      tourInternalSwitch = true;
+      setModeCore(snap.mode, { view: snap.view, instant: true });
+      tourInternalSwitch = false;
+      if (!labelsOn) { labLayer.hidden = true; closeLabCard(); }
+      positionLensPip();
+    } else {
+      applyOrganHighlights(); markDirty(true);
+    }
+  }
+  function toggleTourPlay() {
+    if (!tour.active) return;
+    tour.playing = !tour.playing;
+    if (tour.playing) playTourAudio(TOUR_STAGES[tour.stageIndex], lang);
+    else stopTourAudio();
+    renderTourUI();
+  }
+  function toggleTourVoice() {
+    tour.voiceOn = !tour.voiceOn;
+    if (tour.active) {
+      if (tour.voiceOn && tour.playing) playTourAudio(TOUR_STAGES[tour.stageIndex], lang);
+      else stopTourAudio();
+      renderTourUI();
+    }
+  }
+  function toggleTourBilingual() {
+    tour.bilingual = !tour.bilingual;
+    if (tour.active) renderTourUI();
+  }
+  if ($('btnTour')) $('btnTour').addEventListener('click', () => (tour.active ? stopTour({ restore: true }) : startTour(0)));
+  if ($('tourPrev')) $('tourPrev').addEventListener('click', () => setTourStage(tour.stageIndex - 1));
+  if ($('tourNext')) $('tourNext').addEventListener('click', () => setTourStage(tour.stageIndex + 1));
+  if ($('tourPlay')) $('tourPlay').addEventListener('click', toggleTourPlay);
+  if ($('tourVoiceBtn')) $('tourVoiceBtn').addEventListener('click', toggleTourVoice);
+  if ($('tourBilingualBtn')) $('tourBilingualBtn').addEventListener('click', toggleTourBilingual);
+  if ($('tourClose')) $('tourClose').addEventListener('click', () => stopTour({ restore: true }));
+  if ($('tourPills')) $('tourPills').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-tidx]'); if (!b) return;
+    setTourStage(Number(b.dataset.tidx) || 0);
+  });
+  if ($('tourActions')) $('tourActions').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-tact]'); if (!b) return;
+    const act = b.dataset.tact;
+    if (act === 'cutaway') setCutawayMode(isEffectiveIntact() ? 'cutaway' : 'intact');
+    else if (act === 'labels') setLabels(!labelsOn);
+    else if (act === 'cornea-far') { setU('far'); setA(0); }
+    else if (act === 'cornea-near') { setU('near'); setA(4.0); }
+    else if (act === 'acc-replay') { setU('near'); startAccPlayback(0, 4.0, true); }
+    else if (act === 'acc-far') { accAnim.active = false; autoAcc = false; setU('far'); setA(0); }
+    else if (act === 'acc-near') { accAnim.active = false; autoAcc = false; setU('near'); setA(4.0); }
+    else if (act === 'pupil-bright') { tween.pupilTarget = 2.2; tween.active = true; lightPreset = 'bright'; }
+    else if (act === 'pupil-norm') { tween.pupilTarget = 4.0; tween.active = true; lightPreset = 'normal'; }
+    else if (act === 'pupil-dim') { tween.pupilTarget = 6.5; tween.active = true; lightPreset = 'dim'; }
+    else if (act === 'cvd-norm') { bioCvdMode = 'normal'; drawBioPlate(true); drawLensPip(); }
+    else if (act === 'cvd-protan') { bioCvdMode = 'protanopia'; drawBioPlate(true); drawLensPip(); }
+    else if (act === 'cvd-deutan') { bioCvdMode = 'deuteranopia'; drawBioPlate(true); drawLensPip(); }
+    else if (act === 'pip-orient') setPipOrient(pipOrient === 'brain' ? 'retina' : 'brain');
+    else if (act === 'def-myopia') { curEye = 'myopia'; presbyCase = 'only'; bifocalOn = false; FL = 0; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; buildEyeGeom(); applyOneClickCorrection(); }
+    else if (act === 'def-hyper') { curEye = 'hyperopia'; presbyCase = 'only'; bifocalOn = false; FL = 0; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 4.0; buildEyeGeom(); applyOneClickCorrection(); }
+    else if (act === 'def-bifocal') { curEye = 'presbyopia'; presbyCase = 'bifocal'; bifocalOn = true; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 2.0; buildEyeGeom(); FL = activeSpecPower(); state.m = model(state.A); paint(); }
+    else if (act === 'def-glass') {
+      const hasG = Math.abs(activeSpecPower()) >= 0.05 || (bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal');
+      if (hasG) { bifocalOn = false; FL = 0; state.m = model(state.A); paint(); }
+      else applyOneClickCorrection();
+    }
+    else if (act === 'thin-25') { setU('near'); setA(4.0); }
+    else if (act === 'thin-2f') { setA(0); setUValue(36); }
+    else if (act === 'thin-virt') { setA(0); setUValue(11); }
+    else if (act === 'go-quiz') { stopTour({ restore: false }); switchMode('quiz'); return; }
+    if (tour.active) renderTourActions(TOUR_STAGES[tour.stageIndex]);
+  });
+  (() => {
+    const ov = $('tourOverlay'); if (!ov) return;
+    let drag = null;
+    if ($('tourDragHandle')) $('tourDragHandle').addEventListener('dblclick', (e) => {
+      e.stopPropagation(); tour.tx = 0; tour.ty = 0; syncTourCardPosition();
+    });
+    ov.addEventListener('pointerdown', (e) => {
+      if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button, input, canvas')) return;
+      e.preventDefault(); e.stopPropagation();
+      const r = ov.getBoundingClientRect();
+      const baseL = r.left - tour.tx, baseT = r.top - tour.ty;
+      drag = {
+        id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: tour.tx, oy: tour.ty,
+        minX: 8 - baseL, maxX: window.innerWidth - 8 - (baseL + r.width),
+        minY: 8 - baseT, maxY: window.innerHeight - 8 - (baseT + r.height),
+      };
+      try { ov.setPointerCapture(e.pointerId); } catch (err) {}
+      ov.classList.add('dragging');
+    });
+    ov.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      tour.tx = Math.min(drag.maxX, Math.max(drag.minX, drag.ox + (e.clientX - drag.sx)));
+      tour.ty = Math.min(drag.maxY, Math.max(drag.minY, drag.oy + (e.clientY - drag.sy)));
+      syncTourCardPosition();
+    });
+    const endDrag = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag = null; ov.classList.remove('dragging');
+      try { if (ov.hasPointerCapture(e.pointerId)) ov.releasePointerCapture(e.pointerId); } catch (err) {}
+    };
+    ov.addEventListener('pointerup', endDrag);
+    ov.addEventListener('pointercancel', endDrag);
+  })();
+  window.addEventListener('keydown', (e) => {
+    if (!tour.active) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName)) return;
+    if (e.key === 'Escape') { e.preventDefault(); stopTour({ restore: true }); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); setTourStage(tour.stageIndex + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); setTourStage(tour.stageIndex - 1); }
+    else if (e.key === ' ') { e.preventDefault(); toggleTourPlay(); }
+  });
 
   // Draggable Right Control Panel Width Resize Handle (#sideResizeBar)
   (() => {
@@ -6513,6 +7120,27 @@
       if (!still) tween.active = false;
       paint();
     }
+    if (typeof tour !== 'undefined' && tour.active && tour.playing) {
+      const st = TOUR_STAGES[tour.stageIndex];
+      const dur = lang === 'en' ? (st.durationSecEn || st.durationSec) : st.durationSec;
+      let nextP = tour.progress;
+      if (tourEndWait > 0) {
+        tourEndWait -= animDt;
+        nextP = 1;
+        if (tourEndWait <= 0) setTourStage(tour.stageIndex + 1);
+      } else if (tourAudioEl && Number.isFinite(tourAudioEl.duration) && tourAudioEl.duration > 0.2 && !tourAudioEl.paused) {
+        nextP = Math.min(1, tourAudioEl.currentTime / tourAudioEl.duration);
+      } else {
+        tour.elapsed += animDt;
+        nextP = Math.min(1, tour.elapsed / dur);
+        if (tour.elapsed >= dur) setTourStage(tour.stageIndex + 1);
+      }
+      if (tour.active && Math.abs(nextP - tour.progress) > 0.004) {
+        tour.progress = nextP;
+        const pf = $('tourProgFill');
+        if (pf) pf.style.width = (((tour.stageIndex + nextP) / TOUR_STAGES.length) * 100).toFixed(2) + '%';
+      }
+    }
     const eps = 1e-4;
     const moving = Math.abs(cam.tAz - cam.az) > eps || Math.abs(cam.tEl - cam.el) > eps
       || Math.abs(cam.tDist - cam.dist) > eps || Math.abs(cam.tTz - cam.tz) > eps;
@@ -6604,11 +7232,15 @@
   positionLensPip();
   if ($('bioColorWrap').open) drawBioPlate(true);
   if (curMode === 'quiz') loadQuizQuestion();
+  if (qs.get('tour') === '1') startTour(Math.max(0, Number(qs.get('tstage')) || 0));
+  updateTourTriggerUI();
   updateCameraOffset();
   requestAnimationFrame((t) => { last = t; tick(t); });
 
   window.__v2 = {
-    get mode() { return curMode; }, get eye() { return curEye; }, get bioDefectCause() { return bioDefectCause; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get corrObjStyle() { return corrObjStyle; }, get lang() { return lang; },
+    get mode() { return curMode; }, get eye() { return curEye; }, get bioDefectCause() { return bioDefectCause; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get corrObjStyle() { return corrObjStyle; }, get bioCvdMode() { return bioCvdMode; }, get lang() { return lang; },
+    get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, progress: tour.progress, audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'] }; },
+    startTour, stopTour, setTourStage, toggleTourPlay, toggleTourVoice, toggleTourBilingual,
     get modelMode() { return modelMode; }, get glbLoaded() { return glbLoaded; }, get glbParts() { return Object.keys(glbParts); },
     get state() { return state; }, get objH() { return objH; }, get pupilMm() { return pupilMm; }, get FL() { return FL; },
     get autoAcc() { return autoAcc; }, get accSpeed() { return accSpeed; }, get accAnim() { return { ...accAnim }; }, get rayDisplayMode() { return rayDisplayMode; },
@@ -6653,7 +7285,9 @@
   window.__app = { renderer, scene, camera, get frameMs() { return frameMs; } };
 
   const markReadyAfterFrame = () => {
+    if (tour.active) { tour.elapsed = 0; tour.progress = 0; last = performance.now(); renderTourUI(); }
     applyStage2dHeight(false);
+    updateCameraOffset();
     applyViewLook(true); place();
     if (isStage2dOpen()) drawS3Imaging();
     if (curMode === 'concave') drawConcaveLab();

@@ -705,6 +705,100 @@ with sync_playwright() as p:
     })""")
     assert_true(bio_myo_init["uInf"] and bio_myo_init["def"] < -0.5 and bio_myo_init["focusPos"] == "front" and bio_myo_init["blurOn"] and not bio_myo_init["clearOn"],
                 f"Expected consistent far-blur state on ?mode=biology&eye=myopia: {bio_myo_init}")
+
+    # 7. Bilingual Guided 3D Cinema Tour + Stage 5 Red-Green Colour Blindness + 14 Audio MP3s
+    u_page.goto(V2_HTTP, wait_until="networkidle")
+    u_page.wait_for_function("window.__ready === true", timeout=15000)
+    assert_true(u_page.locator("#tourOverlay").is_hidden() and "導覽講解" in u_page.locator("#btnTour").inner_text(),
+                "Tour should start inactive with '導覽講解' trigger pill")
+    u_page.locator("#btnTour").click()
+    u_page.wait_for_timeout(120)
+    t1 = u_page.evaluate("""() => ({
+      t: window.__v2.tour,
+      btnCls: document.getElementById('btnTour').className,
+      btnTxt: document.getElementById('btnTour').innerText,
+      priKw: document.querySelectorAll('#tourSubPrimary .tourKw.pri').length,
+      secKw: document.querySelectorAll('#tourSubSecondary .tourKw.sec').length,
+      pills: document.querySelectorAll('#tourPills .tourPill').length
+    })""")
+    assert_true(t1["t"]["active"] and t1["t"]["stageCount"] == 7 and t1["t"]["stageIndex"] == 0 and "on" in t1["btnCls"] and "導覽中" in t1["btnTxt"] and t1["priKw"] >= 3 and t1["secKw"] >= 2 and t1["pills"] == 7,
+                f"Expected active bilingual Stage 1 tour overlay: {t1}")
+
+    audio_checks = u_page.evaluate("""async () => {
+      const files = ['01-overview.mp3','02-cornea.mp3','03-accommodation.mp3','04-pupilReflex.mp3','05-retinaColor.mp3','06-defects.mp3','07-thinLensQuiz.mp3'];
+      const res = [];
+      for (const l of ['tour_zh', 'tour_en']) {
+        for (const f of files) {
+          const r = await fetch('audio/' + l + '/' + f, { method: 'HEAD' });
+          res.push({ path: l + '/' + f, status: r.status, len: Number(r.headers.get('content-length') || 0) });
+        }
+      }
+      return res;
+    }""")
+    assert_true(len(audio_checks) == 14 and all(a["status"] == 200 and a["len"] > 50000 for a in audio_checks),
+                f"Expected all 14 tour MP3s served HTTP 200 (>50KB): {audio_checks}")
+    # Pause auto-advance for deterministic interactive stage & shortcut checks, then resume before Escape
+    u_page.locator("#tourPlay").click()
+    assert_true(not u_page.evaluate("window.__v2.tour.playing"), "Expected #tourPlay click to pause tour")
+
+    # Jump Stage 3 (Accommodation + Lens PiP) & Stage 4 (Front Pupil Reflex)
+    u_page.locator('#tourPills button[data-tidx="2"]').click()
+    u_page.wait_for_timeout(120)
+    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 2 && window.__v2.lensPipOn && window.__v2.pipMode === 'lens'"), "Stage 3 failed")
+    u_page.locator('#tourPills button[data-tidx="3"]').click()
+    u_page.wait_for_timeout(120)
+    u_page.locator('#tourActions button[data-tact="pupil-dim"]').click()
+    u_page.wait_for_function("window.__v2.pupilMm >= 5.5", timeout=6000)
+    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 3 && window.__v2.pipMode === 'pupil' && window.__v2.pupilMm >= 5.5"), "Stage 4 dim pupil action failed")
+
+    # Stage 5: Retina, Yellow Spot & Red-Green Colour Blindness Shortcuts
+    u_page.locator('#tourPills button[data-tidx="4"]').click()
+    u_page.wait_for_timeout(120)
+    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 4 && window.__v2.pipMode === 'view'") and not u_page.locator("#tourCvdPlate").is_hidden(),
+                "Expected Stage 5 view PiP and #tourCvdPlate Ishihara canvas")
+    u_page.locator('#tourActions button[data-tact="cvd-protan"]').click()
+    assert_true(u_page.evaluate("window.__v2.bioCvdMode === 'protanopia'") and "紅色盲" in u_page.locator(".tourActStatus").inner_text(),
+                "Expected Protanopia shortcut to switch bioCvdMode live")
+    u_page.locator('#tourActions button[data-tact="cvd-deutan"]').click()
+    assert_true(u_page.evaluate("window.__v2.bioCvdMode === 'deuteranopia'") and "綠色盲" in u_page.locator(".tourActStatus").inner_text(),
+                "Expected Deuteranopia shortcut to switch bioCvdMode live")
+
+    # Stage 6: Defects + Bifocal + Top-docked clearance over #stage2d + Live ZH->EN translation
+    u_page.locator('#tourNext').click()
+    u_page.wait_for_timeout(120)
+    ov6 = u_page.evaluate("""() => {
+      const ov = document.getElementById('tourOverlay').getBoundingClientRect();
+      const s2 = document.getElementById('stage2d').getBoundingClientRect();
+      return { idx: window.__v2.tour.stageIndex, topDock: document.getElementById('tourOverlay').classList.contains('top-dock'), ovBot: ov.bottom, s2Top: s2.top };
+    }""")
+    assert_true(ov6["idx"] == 5 and ov6["topDock"] and ov6["ovBot"] <= ov6["s2Top"] + 4,
+                f"Expected Stage 6 top-docked clear of #stage2d: {ov6}")
+    u_page.locator('#tourActions button[data-tact="def-bifocal"]').click()
+    assert_true(u_page.evaluate("window.__v2.eye === 'presbyopia' && window.__v2.bifocalOn"), "Stage 6 bifocal shortcut failed")
+    u_page.locator('#langSeg button[data-lang="en"]').click()
+    u_page.wait_for_timeout(80)
+    en_mid = u_page.evaluate("""() => ({
+      idx: window.__v2.tour.stageIndex,
+      active: window.__v2.tour.active,
+      audioSrc: window.__v2.tour.audioSrc,
+      btnTxt: document.getElementById('btnTour').innerText,
+      vTxt: document.getElementById('tourVoiceBtn').innerText,
+      title: document.getElementById('tourTitle').innerText
+    })""")
+    assert_true(en_mid["active"] and en_mid["idx"] == 5 and "tour_en/" in en_mid["audioSrc"] and "Tour On" in en_mid["btnTxt"] and "EN Voice" in en_mid["vTxt"] and "Bifocal" in en_mid["title"],
+                f"Expected live ZH->EN tour translation without resetting stage: {en_mid}")
+    u_page.locator('#tourBilingualBtn').click()
+    assert_true(u_page.locator("#tourSubSecondary").is_hidden(), "Expected #tourBilingualBtn to hide secondary subtitle")
+    u_page.locator('#tourBilingualBtn').click()
+    assert_true(not u_page.locator("#tourSubSecondary").is_hidden(), "Expected #tourBilingualBtn to restore secondary subtitle")
+    u_page.locator('#langSeg button[data-lang="zh"]').click()
+    u_page.locator("#tourPlay").click()
+    assert_true(u_page.evaluate("window.__v2.tour.playing"), "Expected second #tourPlay click to resume tour")
+    u_page.keyboard.press("Escape")
+    u_page.wait_for_timeout(120)
+    restored = u_page.evaluate("({ active: window.__v2.tour.active, u: window.__v2.state.m.u_mm, A: window.__v2.state.A, eye: window.__v2.eye, side: window.__v2.sidePanelOn })")
+    assert_true((not restored["active"]) and restored["eye"] == "normal" and abs(restored["u"] - 250.0) < 0.2 and abs(restored["A"] - 4.0) < 0.05 and (not restored["side"]),
+                f"Expected Esc exit to restore pre-tour sharp 25cm state: {restored}")
     u_page.close()
 
     file_page = ctx.new_page()
