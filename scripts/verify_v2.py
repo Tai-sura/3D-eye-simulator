@@ -630,10 +630,27 @@ with sync_playwright() as p:
     assert_true(page.evaluate("window.__v2.sidePanelOn && window.__v2.stage2dOn"), "Expected panels restored cleanly")
 
     page.locator('#modeTabs button[data-mode="quiz"]').click()
-    assert_true(page.locator('#labLayer').is_hidden() and page.locator('#btnLabels').is_hidden() and page.locator("#stage2d").is_hidden(), "Quiz hide checks failed")
+    assert_true(page.locator('#labLayer').is_hidden() and page.locator('#btnLabels').is_hidden() and page.locator("#stage2d").is_hidden() and page.locator("#sidePanel").is_hidden() and page.locator("#quizOverlay").is_visible(),
+                "Quiz floating overlay / hide checks failed")
     tgt = page.evaluate("window.__v2.quiz.target")
     page.evaluate("(t) => window.__v2.simulateClick3d(t)", tgt)
-    assert_true(page.evaluate("window.__v2.quiz.qScore") == 1 and page.evaluate("window.__v2.quiz.mcCount") == 10, "Quiz click3d failed or MC count != 10")
+    assert_true(page.evaluate("window.__v2.quiz.qScore") == 1 and page.evaluate("window.__v2.quiz.mcCount") == 10 and "1 / 8" in page.locator("#quizScore").inner_text(),
+                f"Quiz click3d / 8 score failed: {page.locator('#quizScore').inner_text()}")
+    page.locator('#quizTypeSeg button[data-qtype="mc"]').click()
+    assert_true(page.locator('#quizOptions button').count() == 4 and page.locator('#quizDots .qDot').count() == 10 and page.locator('#quizLoTag').is_visible(),
+                "Quiz MC 2x2 options, LO tag, or 10 dots check failed")
+    page.locator('#quizOptions button').nth(0).click()
+    page.locator('#quizDots button[data-qidx="9"]').click()
+    page.locator('#quizOptions button').nth(1).click()
+    page.locator('#btnQuizNext').click()
+    assert_true(page.locator('#quizSummary').is_visible() and page.locator('#quizSummary .quizSumItem').count() == 10,
+                "Quiz summary completion view failed")
+    page.locator('#quizSummary .quizSumItem').nth(0).click()
+    assert_true(page.locator('#quizBody').is_visible() and page.evaluate("window.__v2.quiz.qIdx === 0 && window.__v2.quiz.qAnswered"),
+                "Quiz summary click-to-review jump failed")
+    page.locator('#btnQuizClose').click()
+    assert_true(page.evaluate("window.__v2.mode === 'biology'") and page.locator('#quizOverlay').is_hidden(),
+                f"Expected #btnQuizClose to restore prior biology mode: {page.evaluate('window.__v2.mode')}")
 
     page.locator('#modeTabs button[data-mode="full"]').click()
     page.locator('#langSeg button[data-lang="en"]').click()

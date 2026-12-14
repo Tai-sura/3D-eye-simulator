@@ -178,20 +178,73 @@
   .plateWrap{display:flex;align-items:center;gap:10px;margin-top:8px}
   #bioPlate{width:110px;height:110px;border-radius:8px;border:1px solid #2e4066;flex:none;background:#7a7a7a}
 
-  /* ---------- Quiz UI ---------- */
-  .quizHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px;color:var(--ink3)}
-  .quizPrompt{font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.5;margin:6px 0 8px}
-  .quizOpts{display:flex;flex-direction:column;gap:5px}
-  .quizOpts button{text-align:left;padding:7px 9px;border-radius:8px;border:1px solid var(--line);
-    background:#10192c;color:var(--ink2);font-size:11.5px;cursor:pointer;line-height:1.38}
+  /* ---------- Floating Quiz Card (Zero Backdrop Dim, Draggable, 2x2 MC) ---------- */
+  .quizTopRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .quizTopL{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1 1 auto}
+  .quizTopR{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:none}
+  #quizDragHandle{display:inline-flex;align-items:center;justify-content:center;padding:2px 4px;border-radius:4px;
+    color:#7d95ba;background:rgba(15,23,42,.62);border:1px solid rgba(148,163,184,.24);cursor:grab;flex:none}
+  #quizDragHandle:active{cursor:grabbing}
+  #quizBadge{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;color:#7dd3fc;
+    background:rgba(56,189,248,.13);border:1px solid rgba(56,189,248,.38);border-radius:5px;padding:2px 7px;white-space:nowrap}
+  .quizLoTag{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .quizLoTag.lo-bio{color:#6ee7b7;background:rgba(16,185,129,.16);border:1px solid rgba(52,211,153,.42)}
+  .quizLoTag.lo-phy{color:#93c5fd;background:rgba(59,130,246,.18);border:1px solid rgba(96,165,250,.45)}
+  .quizLoTag.lo-both{color:#fcd34d;background:rgba(245,158,11,.16);border:1px solid rgba(251,191,36,.44)}
+  #quizProgress{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink3);white-space:nowrap}
+  #quizScore{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;color:#a7f3d0;
+    background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.38);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  #quizTypeSeg{margin:0;flex:none}
+  #quizTypeSeg button{flex:0 0 auto;padding:3px 10px;font-size:11px;white-space:nowrap;overflow:visible;text-overflow:clip}
+  #btnQuizClose{border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.82);color:#cbd5e1;
+    border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+  #btnQuizClose:hover{border-color:#7dd3fc;color:#fff;background:rgba(24,42,74,.92)}
+  #quizOverlay{position:fixed;bottom:52px;left:50%;transform:translate(calc(-50% + var(--qtx,0px)),var(--qty,0px));
+    width:min(710px,calc(100vw - 24px));max-height:calc(100vh - 114px);overflow-y:auto;z-index:26;
+    border-radius:14px;padding:10px 14px;background:rgba(10,16,32,.88);backdrop-filter:blur(12px);
+    border:1px solid rgba(97,150,239,.46);box-shadow:0 12px 34px rgba(0,0,0,.55);color:var(--ink)}
+  #quizOverlay[hidden]{display:none}
+  #quizOverlay.dragging{user-select:none}
+  .quizDots{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:2px 0 7px}
+  .qDot{min-width:22px;height:20px;padding:0 5px;border-radius:999px;border:1px solid rgba(148,163,184,.3);
+    background:rgba(15,23,42,.75);color:var(--ink3);font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer;transition:all .14s}
+  .qDot:hover{border-color:#7dd3fc;color:#fff}
+  .qDot.cur{border-color:#60a5fa;color:#fff;background:rgba(37,99,235,.32);box-shadow:0 0 0 1px rgba(96,165,250,.5)}
+  .qDot.ok{border-color:#34d399;color:#a7f3d0;background:rgba(16,185,129,.2)}
+  .qDot.no{border-color:#f87171;color:#fecdd3;background:rgba(225,29,72,.22)}
+  .qDot.rev{border-color:#fbbf24;color:#fde68a;background:rgba(217,119,6,.22)}
+  .quizPrompt{font-size:12.8px;font-weight:600;color:var(--ink);line-height:1.48;margin:4px 0 8px}
+  .quizOpts{display:flex;flex-direction:column;gap:6px}
+  .quizOpts.quizOptsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .quizOpts button{text-align:left;padding:7px 10px;border-radius:8px;border:1px solid var(--line);
+    background:#10192c;color:var(--ink2);font-size:11.8px;cursor:pointer;line-height:1.38;transition:all .14s}
   .quizOpts button:hover:not(:disabled){border-color:#5f92e6;color:#fff;background:#162440}
   .quizOpts button.ok{background:#123c33;border-color:#4fd1a5;color:#e6fff7}
   .quizOpts button.no{background:#421820;border-color:#f87171;color:#ffe4e6}
-  .quizFb{margin-top:8px;padding:7px 9px;border-radius:8px;background:#111c33;border:1px solid #2a3d64;font-size:11.5px;line-height:1.45;color:var(--ink2)}
+  .quizFb{margin-top:8px;padding:7px 10px;border-radius:8px;background:#111c33;border:1px solid #2a3d64;font-size:11.6px;line-height:1.44;color:var(--ink2)}
   .quizFb[hidden]{display:none}
   .quizFb.ok{border-color:#4fd1a5;background:rgba(16,58,50,.85)}
   .quizFb.no{border-color:#f87171;background:rgba(66,22,30,.85)}
-  .quizFoot{display:flex;gap:6px;margin-top:8px}
+  .quizFoot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .quizFoot .spacer{flex:1}
+  #quizBody[hidden],#quizSummary[hidden]{display:none}
+  .quizSumTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;
+    background:rgba(15,25,48,.78);border:1px solid rgba(97,150,239,.32);margin-bottom:8px}
+  .quizSumScore{font-size:17px;font-weight:800;color:#a7f3d0;font-variant-numeric:tabular-nums}
+  .quizSumHint{font-size:11px;color:var(--ink3);margin:0 0 6px}
+  .quizSumList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:190px;overflow-y:auto;padding-right:2px}
+  .quizSumItem{display:flex;align-items:center;gap:6px;text-align:left;padding:6px 8px;border-radius:8px;
+    border:1px solid rgba(148,163,184,.24);background:rgba(14,22,42,.82);color:var(--ink2);font-size:11px;cursor:pointer;min-width:0}
+  .quizSumItem:hover{border-color:#7dd3fc;color:#fff;background:rgba(22,36,68,.92)}
+  .quizSumItem.ok{border-color:rgba(52,211,153,.45)}
+  .quizSumItem.no{border-color:rgba(248,113,113,.45)}
+  .quizSumItem.rev{border-color:rgba(251,191,36,.45)}
+  .quizSumSt{flex:none;font-weight:800;width:14px;text-align:center}
+  .quizSumItem.ok .quizSumSt{color:#34d399}
+  .quizSumItem.no .quizSumSt{color:#f87171}
+  .quizSumItem.rev .quizSumSt{color:#fbbf24}
+  .quizSumTxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+  body.quiz-mode #sidePanel,body.quiz-mode #sideResizeBar,body.quiz-mode #btnShowSideFloat{display:none!important}
 
   /* ---------- Bottom Dock & Exam Banner ---------- */
   #dock{position:fixed;bottom:10px;left:calc((100vw - var(--panel-w) - 14px) / 2);transform:translateX(-50%);
@@ -199,7 +252,7 @@
     z-index:7;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(10,16,30,.92);
     border:1px solid var(--line);backdrop-filter:blur(8px);transition:left .24s}
   #dock::-webkit-scrollbar{display:none}
-  body.theater #dock,body.side-hidden #dock{left:50%}
+  body.theater #dock,body.side-hidden #dock,body.quiz-mode #dock{left:50%}
   #dock button{border:0;background:transparent;color:var(--ink3);border-radius:999px;
     padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
   #dock button:hover{color:var(--ink);background:rgba(255,255,255,.06)}
@@ -210,7 +263,7 @@
     backdrop-filter:blur(8px);font-size:11.5px;color:var(--ink2);line-height:1.4}
   body.side-hidden #examBanner{max-width:calc(100vw - 36px)}
   #examBanner b{color:var(--warm)}
-  body.theater #examBanner,body.stage2d-open #examBanner,body.tour-active #examBanner{display:none!important}
+  body.theater #examBanner,body.stage2d-open #examBanner,body.tour-active #examBanner,body.quiz-mode #examBanner{display:none!important}
 
   /* ---------- Guided 3D Cinema Tour Card (Draggable, Bilingual ZH/EN, Zero Backdrop Dim) ---------- */
   #tourOverlay{position:fixed;left:50%;bottom:58px;width:min(740px,calc(100vw - 28px));z-index:9;
@@ -471,6 +524,9 @@
     #tourOverlay{left:10px;right:10px;width:auto;bottom:8px;top:auto;max-height:43vh;overflow-y:auto;
       padding:8px 10px;transform:translate(var(--tx,0px),var(--ty,0px))}
     #tourOverlay.top-dock{top:122px;bottom:auto;max-height:36vh}
+    #quizOverlay{left:10px;right:10px;width:auto;bottom:8px;top:auto;max-height:46vh;overflow-y:auto;
+      padding:8px 10px;transform:translate(var(--qtx,0px),var(--qty,0px))}
+    .quizOpts.quizOptsGrid,.quizSumList{grid-template-columns:1fr}
     #tourTitle{font-size:12px}
     .tourSubPri{font-size:11.5px}
     .tourSubSec{font-size:10px}
@@ -688,27 +744,6 @@
       <button type="button" data-view="lens" data-i18n="vLens"></button>
       <button type="button" data-view="front" data-i18n="vFront"></button>
     </div>
-  </div>
-
-  <!-- Quiz Mode Card -->
-  <div class="card" data-show="quiz" hidden>
-    <div class="segRow" id="quizTypeSeg" style="margin-bottom:8px">
-      <button type="button" data-qtype="click3d" data-i18n="qClick3d"></button>
-      <button type="button" data-qtype="mc" data-i18n="qMc"></button>
-    </div>
-    <div class="quizHead">
-      <span id="quizProgress">1 / 8</span>
-      <span id="quizScore">Score: 0</span>
-    </div>
-    <div class="quizPrompt" id="quizPrompt"></div>
-    <div class="quizOpts" id="quizOptions"></div>
-    <div class="quizFb" id="quizFeedback" hidden></div>
-    <div class="quizFoot">
-      <button type="button" class="pillBtn" id="btnQuizReveal" data-i18n="qReveal"></button>
-      <button type="button" class="pillBtn on" id="btnQuizNext" data-i18n="qNext"></button>
-      <button type="button" class="pillBtn" id="btnQuizRestart" data-i18n="qRestart"></button>
-    </div>
-    <div class="tiny medNote" id="medNoteQuiz" data-i18n="medNoteQuiz"></div>
   </div>
 </aside>
 <button type="button" id="btnShowSideFloat" data-i18n="showSideBtn" hidden></button>
@@ -937,6 +972,60 @@
     <div id="tourActions"></div>
   </div>
   <div id="tourPills"></div>
+</section>
+
+<!-- Floating Draggable Quiz Card (Zero Backdrop Dim) -->
+<section id="quizOverlay" hidden aria-label="HKDSE Quiz">
+  <div class="quizTopRow">
+    <div class="quizTopL">
+      <span id="quizDragHandle" title="Drag to move (dblclick reset)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="8" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="18" cy="8" r="1"/><circle cx="6" cy="16" r="1"/><circle cx="12" cy="16" r="1"/><circle cx="18" cy="16" r="1"/></svg>
+      </span>
+      <span id="quizBadge">3D Anatomy</span>
+      <span id="quizLoTag" class="quizLoTag lo-both">Bio &times; Phy</span>
+      <span id="quizProgress">1 / 8</span>
+      <div class="segRow" id="quizTypeSeg">
+        <button type="button" data-qtype="click3d" data-i18n="qClick3d"></button>
+        <button type="button" data-qtype="mc" data-i18n="qMc"></button>
+      </div>
+    </div>
+    <div class="quizTopR">
+      <span id="quizScore">Score: 0 / 8</span>
+      <button type="button" id="btnQuizClose" data-i18n="qClose"></button>
+    </div>
+  </div>
+  <div class="quizDots" id="quizDots"></div>
+  <div id="quizBody">
+    <div class="quizPrompt" id="quizPrompt"></div>
+    <div class="quizOpts" id="quizOptions"></div>
+    <div class="quizFb" id="quizFeedback" hidden></div>
+    <div class="quizFoot">
+      <button type="button" class="pillBtn" id="btnQuizPrev" data-i18n="qPrev"></button>
+      <button type="button" class="pillBtn" id="btnQuizReveal" data-i18n="qReveal"></button>
+      <button type="button" class="pillBtn on" id="btnQuizNext" data-i18n="qNext"></button>
+      <span class="spacer"></span>
+      <button type="button" class="pillBtn" id="btnQuizRestart" data-i18n="qRestart"></button>
+    </div>
+    <div class="tiny medNote" id="medNoteQuiz" data-i18n="medNoteQuiz" style="margin-top:6px"></div>
+  </div>
+  <div id="quizSummary" hidden>
+    <div class="quizSumTop">
+      <div>
+        <div class="tiny" data-i18n="qSumTitle" style="font-weight:700;color:#7dd3fc"></div>
+        <div class="quizSumScore" id="quizSumScore">0 / 10 (0%)</div>
+      </div>
+      <div class="tiny" id="quizSumRemark" style="color:var(--ink2)"></div>
+    </div>
+    <p class="quizSumHint" data-i18n="qSumHint"></p>
+    <div class="quizSumList" id="quizSumList"></div>
+    <div class="quizFoot" id="quizSumFoot">
+      <button type="button" class="pillBtn" id="btnQuizSumBack" data-i18n="qSumBack"></button>
+      <button type="button" class="pillBtn on" id="btnQuizSumSwitch"></button>
+      <button type="button" class="pillBtn" id="btnQuizSumRestart" data-i18n="qSumRestart"></button>
+      <span class="spacer"></span>
+      <button type="button" class="pillBtn" id="btnQuizSumExit" data-i18n="qSumExit"></button>
+    </div>
+  </div>
 </section>
 
 <!-- Bottom Floating Pill Dock -->
@@ -1351,7 +1440,12 @@
       cvdNoteNorm: '石原氏「74」測試圖：三類視錐細胞（紅／綠／藍）正常者可清楚讀出「74」。色盲屬遺傳缺陷，無法以配戴鏡片矯正。',
       cvdNoteProtan: '紅色盲（缺乏或缺少紅色視錐細胞；屬遺傳缺陷，無法以鏡片矯正）：紅綠難以區分，「74」幾乎消失。',
       cvdNoteDeutan: '綠色盲（缺乏或缺少綠色視錐細胞；屬遺傳缺陷，無法以鏡片矯正）：紅綠難以區分，「74」難以辨認。',
-      qClick3d: '👆 點選 3D 結構', qMc: '📝 3D 情境選擇題', qReveal: '顯示答案', qNext: '下一題', qRestart: '重新測驗',
+      qClick3d: '👆 點選 3D 結構', qMc: '📝 3D 情境選擇題', qReveal: '顯示答案', qPrev: '\u2190 上一題', qNext: '下一題 \u2192', qFinish: '查看成績 \u2192', qRestart: '重新測驗', qClose: '\u00d7 返回模擬器',
+      qBadgeClick: '3D 認結構', qBadgeMc: 'DSE 情境題',
+      qSumTitle: '測驗成績總結', qSumHint: '點擊下方任意題目，立即跳回該 3D 情景與解析複習：',
+      qSumBack: '\u2190 返回題目檢查', qSumSwitchToMc: '轉做 3D 情境選擇題 \u2192', qSumSwitchToClick: '轉做 點選 3D 結構 \u2192',
+      qSumRestart: '\u21ba 重做本測驗', qSumExit: '返回 3D 模擬器',
+      loLabels: { bio: 'Bio 生物', phy: 'Phy 物理', both: 'Bio \u00d7 Phy 跨科' },
       btnLabels: '3D 標籤', btnLensPip: '🔍 晶狀體放大', btn2d: '2D 光線圖', show2dBtn: '▲ 顯示 2D 光線圖', btnSidePanel: '控制面板', sidePanelTitle: '控制面板', showSideBtn: '☰ 顯示控制面板', btnTheater: '全螢幕 3D', btnTheaterExit: '顯示全部面板',
       imgPtConvex: (f) => `點像 @ F (v₂D = f = ${f.toFixed(1)} mm)`, imgPtConcave: '虛點像 @ F (v = −f)',
       imgOffRight: '實像在右側更遠處 →', imgOffLeft: '← 虛像在左側更遠處', uCompressedTag: '示意', imgClippedTag: '截斷',
@@ -1519,7 +1613,12 @@
       cvdNoteNorm: 'Ishihara “74” plate: normal red, green & blue cone cells clearly read “74”. Colour blindness is inherited and cannot be corrected by lenses.',
       cvdNoteProtan: 'Red-blind (deficiency/defect in red cone cells; inherited, cannot be corrected by lenses): red–green confusion hides “74”.',
       cvdNoteDeutan: 'Green-blind (deficiency/defect in green cone cells; inherited, cannot be corrected by lenses): red–green confusion hides “74”.',
-      qClick3d: '👆 Click 3D Part', qMc: '📝 3D Scenario MC', qReveal: 'Show Answer', qNext: 'Next', qRestart: 'Restart',
+      qClick3d: '👆 Click 3D Part', qMc: '📝 3D Scenario MC', qReveal: 'Show Answer', qPrev: '\u2190 Prev', qNext: 'Next \u2192', qFinish: 'Finish & Summary \u2192', qRestart: 'Restart', qClose: '\u00d7 Return',
+      qBadgeClick: '3D Anatomy', qBadgeMc: 'HKDSE Scenario',
+      qSumTitle: 'Quiz Score Summary', qSumHint: 'Click any question below to jump straight to its 3D scene and explanation:',
+      qSumBack: '\u2190 Review Questions', qSumSwitchToMc: 'Try 3D Scenario MC \u2192', qSumSwitchToClick: 'Try Click 3D Part \u2192',
+      qSumRestart: '\u21ba Retry Quiz', qSumExit: 'Return to 3D Lab',
+      loLabels: { bio: 'Bio Focus', phy: 'Phy Focus', both: 'Bio \u00d7 Phy Cross-topic' },
       btnLabels: '3D Labels', btnLensPip: '🔍 Lens Zoom', btn2d: '2D Rays', show2dBtn: '▲ Show 2D Rays', btnSidePanel: 'Controls', sidePanelTitle: 'Controls', showSideBtn: '☰ Show Controls', btnTheater: 'Focus 3D', btnTheaterExit: 'Show All Panels',
       imgPtConvex: (f) => `Point @ F (v₂D = f = ${f.toFixed(1)} mm)`, imgPtConcave: 'Virtual pt @ F (v = −f)',
       imgOffRight: 'Real image further right →', imgOffLeft: '← Virtual image further left', uCompressedTag: 'scaled', imgClippedTag: 'clipped',
@@ -3728,8 +3827,12 @@
       const baseScale = w <= 900 ? 1.32 : 1.44;
       return { ty: 0, scale: Math.max(0.98, Math.min(2.35, baseScale * (refH / free3dH))) };
     }
+    const qOv = $('quizOverlay'), quizVis = curMode === 'quiz' && qOv && !qOv.hidden;
     if (!theaterOn && typeof tour !== 'undefined' && tour.active && $('tourOverlay') && !$('tourOverlay').hidden && !$('tourOverlay').classList.contains('top-dock')) {
       return { ty: 0, scale: w <= 900 ? 1.22 : 1.14 };
+    }
+    if (!theaterOn && quizVis) {
+      return { ty: 0, scale: w <= 900 ? 1.26 : 1.20 };
     }
     if (w <= 900) return { ty: 0, scale: theaterOn ? 0.96 : 1.12 };
     return { ty: 0, scale: theaterOn ? 0.96 : 1.04 };
@@ -3783,9 +3886,10 @@
   }
   function updateCameraOffset() {
     const w = window.innerWidth, h = window.innerHeight, s2 = isStage2dOpen();
-    const sideOpen = sidePanelOn && !theaterOn;
+    const sideOpen = sidePanelOn && !theaterOn && curMode !== 'quiz';
     const ov = $('tourOverlay'), tourVis = typeof tour !== 'undefined' && tour.active && ov && !ov.hidden;
-    if (theaterOn || (!sideOpen && !s2 && !tourVis)) {
+    const qOv = $('quizOverlay'), quizVis = curMode === 'quiz' && qOv && !qOv.hidden;
+    if (theaterOn || (!sideOpen && !s2 && !tourVis && !quizVis)) {
       camera.clearViewOffset();
     } else if (w > 767) {
       const panelEl = $('sidePanel');
@@ -3795,13 +3899,16 @@
         const sTop = $('stage2d').getBoundingClientRect().top || Math.round(h * 0.56);
         const topLim = (tourVis && ov.classList.contains('top-dock')) ? Math.max(62, Math.round(ov.getBoundingClientRect().bottom + 8)) : 62;
         oy = Math.round(h / 2 - (topLim + sTop) / 2);
+      } else if (quizVis) {
+        const qTop = qOv.getBoundingClientRect().top || Math.round(h * 0.62);
+        oy = Math.max(0, Math.round(h / 2 - (52 + Math.max(160, qTop - 16)) / 2));
       } else if (tourVis && !ov.classList.contains('top-dock')) {
         const tTop = ov.getBoundingClientRect().top || Math.round(h * 0.72);
         oy = Math.max(0, Math.round(h / 2 - (56 + tTop) / 2));
       }
       camera.setViewOffset(w, h, pw / 2, oy, w, h);
     } else {
-      const sTop = (s2 && $('stage2d')) ? $('stage2d').getBoundingClientRect().top : (sideOpen ? $('sidePanel').getBoundingClientRect().top : h - 18);
+      const sTop = (s2 && $('stage2d')) ? $('stage2d').getBoundingClientRect().top : (quizVis ? qOv.getBoundingClientRect().top : (sideOpen ? $('sidePanel').getBoundingClientRect().top : h - 18));
       const topClear = $('dock') ? ($('dock').getBoundingClientRect().bottom + 4) : 116;
       const freeCenter = (topClear + Math.max(topClear + 120, sTop)) / 2;
       const oyMob = Math.max(0, Math.round(h / 2 - freeCenter));
@@ -5076,18 +5183,18 @@
 
   /* ---------------- HKDSE Quiz Engine (Click 3D Organ + 3D Scenario MC) ---------------- */
   const QUIZ_CLICK_QS = [
-    { target: 'cornea', zh: '負責眼球絕大部分光線折射的最前端透明構造是哪一個？', en: 'Which clear anterior structure performs most of the eye’s refraction?' },
-    { target: 'ciliary', zh: '請點擊控制「視覺調節」主動力——會收縮或舒張以改變懸韌帶張力的睫狀體（內含睫狀肌）。', en: 'Click the ciliary body (containing the ciliary muscle) that contracts/relaxes to alter suspensory ligament tension during accommodation.' },
-    { target: 'zonules', zh: '在看遠物時會被「拉緊」，把晶狀體拉扁變薄的纖維構造在哪裡？', en: 'Click the suspensory fibres pulled taut during far vision to flatten the lens.' },
-    { target: 'choroid', zh: '哪一層構造含黑色素吸收光線減少內反射，並富含微血管供應視網膜及鞏膜養分與氧氣？', en: 'Click the middle layer whose black pigment reduces internal reflection and whose blood vessels nourish the retina and sclera.' },
-    { target: 'iris', zh: '哪個色素構造包含環狀肌與放射狀肌，於強弱光反射中控制瞳孔大小？', en: 'Click the muscular pigmented ring containing circular & radial muscles for the pupil reflex.' },
-    { target: 'lens', zh: '請點擊眼球內唯一能改變厚薄／曲率以微調折射力的彈性雙凸構造。', en: 'Click the only elastic biconvex structure in the eye that can change thickness/curvature to focus light.' },
-    { target: 'retina', zh: '實像會上下左右倒立縮小投影在哪一層感光組織（含視桿與視錐細胞）？', en: 'Click the inner photoreceptor layer where the real, upside down, laterally inverted and smaller image is formed.' },
-    { target: 'nerve', zh: '請點擊視神經離開眼球的位置（光線可落在該處但無感光細胞，故形成「盲點」）。', en: 'Click the optic nerve exit (forms the blind spot where light can fall, but no photoreceptors exist).' },
+    { lo: 'both', target: 'cornea', zh: '負責眼球絕大部分光線折射的最前端透明構造是哪一個？', en: 'Which clear anterior structure performs most of the eye\u2019s refraction?' },
+    { lo: 'bio', target: 'ciliary', zh: '請點擊控制「視覺調節」主動力——會收縮或舒張以改變懸韌帶張力的睫狀體（內含睫狀肌）。', en: 'Click the ciliary body (containing the ciliary muscle) that contracts/relaxes to alter suspensory ligament tension during accommodation.' },
+    { lo: 'bio', target: 'zonules', zh: '在看遠物時會被「拉緊」，把晶狀體拉扁變薄的纖維構造在哪裡？', en: 'Click the suspensory fibres pulled taut during far vision to flatten the lens.' },
+    { lo: 'bio', target: 'choroid', zh: '哪一層構造含黑色素吸收光線減少內反射，並富含微血管供應視網膜及鞏膜養分與氧氣？', en: 'Click the middle layer whose black pigment reduces internal reflection and whose blood vessels nourish the retina and sclera.' },
+    { lo: 'bio', target: 'iris', zh: '哪個色素構造包含環狀肌與放射狀肌，於強弱光反射中控制瞳孔大小？', en: 'Click the muscular pigmented ring containing circular & radial muscles for the pupil reflex.' },
+    { lo: 'both', target: 'lens', zh: '請點擊眼球內唯一能改變厚薄／曲率以微調折射力的彈性雙凸構造。', en: 'Click the only elastic biconvex structure in the eye that can change thickness/curvature to focus light.' },
+    { lo: 'both', target: 'retina', zh: '實像會上下左右倒立縮小投影在哪一層感光組織（含視桿與視錐細胞）？', en: 'Click the inner photoreceptor layer where the real, upside down, laterally inverted and smaller image is formed.' },
+    { lo: 'bio', target: 'nerve', zh: '請點擊視神經離開眼球的位置（光線可落在該處但無感光細胞，故形成「盲點」）。', en: 'Click the optic nerve exit (forms the blind spot where light can fall, but no photoreceptors exist).' },
   ];
   const QUIZ_MC_QS = [
     {
-      scenario: 'biology',
+      lo: 'bio', scenario: 'biology',
       cfg: { A: 4.0, curU: 'near', uMm: 250, view: 'iso', eye: 'normal' },
       zh: '【3D 觀察】切換至「看近物」視覺調節時，睫狀肌與懸韌帶的正確生理變化是？',
       en: '[3D Observation] When focusing on a near object, how do the ciliary muscle and suspensory ligaments change?',
@@ -5098,7 +5205,7 @@
       expEn: 'HKDSE recital chain: Ciliary muscles contract → tension of suspensory ligaments decreases (slackened — NEVER relax!) → lens becomes thicker and more convex by elastic recoil → refracts light more onto the retina.'
     },
     {
-      scenario: 'physics',
+      lo: 'both', scenario: 'physics',
       cfg: { eye: 'myopia', curU: 'far', A: 0, FL: 0, view: 'side' },
       zh: '【3D 光路】圖示為「近視眼看遠物」的聚焦情況（像落在視網膜前），應配戴哪種鏡片矯正？',
       en: '[3D Rays] Parallel rays from a distant object focus in front of the retina (short-sightedness). Which lens corrects it?',
@@ -5109,7 +5216,7 @@
       expEn: 'Short-sightedness focuses in front of the retina; a concave lens diverges incoming rays slightly so focus shifts back onto the retina.'
     },
     {
-      scenario: 'physics',
+      lo: 'both', scenario: 'physics',
       cfg: { eye: 'hyperopia', curU: 'near', A: 0, FL: 0, view: 'side' },
       zh: '【3D 光路】此眼軸較短（23 mm），像落在視網膜後方，這是什麼視力缺陷及如何矯正？',
       en: '[3D Rays] With a short axial length (23 mm), rays tend to focus behind the retina. Identify the defect and correction.',
@@ -5120,7 +5227,7 @@
       expEn: 'Long-sightedness forms focus behind the retina; a convex lens provides extra converging power.'
     },
     {
-      scenario: 'biology',
+      lo: 'bio', scenario: 'biology',
       cfg: { light: 'bright', view: 'front' },
       zh: '【3D 正面】強光下瞳孔明顯縮小，此時虹膜肌肉的動作及其生理意義是？',
       en: '[3D Front View] Under bright light the pupil constricts. What is the state of iris muscles?',
@@ -5131,7 +5238,7 @@
       expEn: 'Pupil reflex (cranial reflex): In bright light, circular muscles of iris contract and radial muscles relax → pupil constricts → reduces amount of light entering the eye to prevent damage to light-sensitive cells by strong light (NOT ciliary muscles!).'
     },
     {
-      scenario: 'physics',
+      lo: 'phy', scenario: 'physics',
       cfg: { eye: 'normal', curU: 'far', A: 0, FL: 0, view: 'side' },
       zh: '【DSE 醫學物理選修】正常人眼看遠物時等效焦距約 18 mm（空氣等效），若某矯正鏡片焦距 f = −0.50 m，其屈光度 P 為？',
       en: '[HKDSE Medical Physics] A diverging spectacle lens has focal length f = −0.50 m. What is its optical power P?',
@@ -5142,7 +5249,7 @@
       expEn: 'Using P = 1 / f (f in metres): P = 1 / (−0.50) = −2.0 D (minus sign denotes a diverging lens).'
     },
     {
-      scenario: 'physics',
+      lo: 'phy', scenario: 'physics',
       cfg: { eye: 'normal', curU: 'custom', uMm: 27, A: 0, FL: 0, view: 'side' },
       zh: '【DSE 光學成像】當物距處於 f < u < 2f（如 1.5f 處，類似投影機原理）時，凸透鏡所成像的性質是？',
       en: '[HKDSE Optics] When an object lies between F and 2F (u = 1.5f, projector setup), what image is formed?',
@@ -5153,7 +5260,7 @@
       expEn: 'For f < u < 2f, v > 2f′ producing an inverted, magnified, real image (virtual image only forms for u < f).'
     },
     {
-      scenario: 'biology',
+      lo: 'bio', scenario: 'biology',
       cfg: { view: 'iso', highlight: { id: 'choroid', color: 0xffb347, intensity: 0.72 } },
       zh: '【3D 高亮部位】圖中高亮的「脈絡膜」除富含微血管供應視網膜及鞏膜養分與氧氣並帶走廢物外，其黑色素的作用是？',
       en: '[3D Highlight] Besides supplying nutrients & oxygen to the retina and sclera (and removing wastes), what is the role of black pigment in the choroid?',
@@ -5164,7 +5271,7 @@
       expEn: 'Two must-recite functions of the choroid: (1) Black pigment absorbs light to reduce internal reflection within the eye; (2) Blood vessels supply nutrients & oxygen to retina and sclera, and remove CO₂ and wastes.'
     },
     {
-      scenario: 'biology',
+      lo: 'bio', scenario: 'biology',
       cfg: { view: 'iso', highlight: { id: 'nerve', color: 0x7eb3ff, intensity: 0.72 } },
       zh: '【3D 高亮部位】若物像剛好落在視神經穿出視網膜處，觀察者看不到該物體，原因為何？',
       en: '[3D Highlight] Why can we not see an object whose image falls directly on the optic nerve exit?',
@@ -5175,7 +5282,7 @@
       expEn: 'HKDSE recital: An image (light from object) can be formed on the blind spot, but there are no photoreceptor cells (no rods or cones), so no nerve impulses are generated/sent and no sense of sight is produced in the brain.'
     },
     {
-      scenario: 'physics',
+      lo: 'both', scenario: 'physics',
       cfg: { eye: 'myopia', curU: 'far', A: 0, FL: -2.29, rayMode: 'beam', view: 'side' },
       zh: '【矯正機制】近視眼配戴凹透鏡看遠物（u = ∞）時，凹透鏡先把遠物成像於何處，眼球才可清晰看見？',
       en: '[Defect Correction] When a short-sighted eye wears a concave lens for a distant object (u = ∞), where does the lens form the virtual image?',
@@ -5186,7 +5293,7 @@
       expEn: 'A concave lens forms a virtual image of a distant object at the eye’s uncorrected far point so the relaxed eye can focus it onto the retina.'
     },
     {
-      scenario: 'physics',
+      lo: 'both', scenario: 'physics',
       cfg: { eye: 'presbyopia', presbyCase: 'bifocal', bifocalOn: true, curU: 'near', uMm: 250, A: 1.2, rayMode: 'beam', view: 'iso' },
       zh: '【老花與雙焦眼鏡】若同時患有近視及老花，應配戴圖示的「雙焦眼鏡（Bifocal）」，其上下兩區如何分工？',
       en: '[Presbyopia & Bifocal] For an eye with both short-sightedness and old sight, how do the two parts of a bifocal lens work?',
@@ -5198,6 +5305,148 @@
     },
   ];
   let qType = 'click3d', qIdx = 0, qScore = 0, qAnswered = false;
+  let quizSummaryOn = false, quizSnapshot = null, quizTx = 0, quizTy = 0;
+  const quizState = {
+    click3d: QUIZ_CLICK_QS.map(() => ({ status: 'unanswered', picked: null })),
+    mc: QUIZ_MC_QS.map(() => ({ status: 'unanswered', picked: null })),
+  };
+
+  function syncQuizCardPosition() {
+    const ov = $('quizOverlay'); if (!ov) return;
+    ov.style.setProperty('--qtx', `${Math.round(quizTx)}px`);
+    ov.style.setProperty('--qty', `${Math.round(quizTy)}px`);
+  }
+
+  function recomputeQuizScore() {
+    const arr = quizState[qType];
+    qScore = arr.reduce((acc, s) => acc + (s.status === 'ok' ? 1 : 0), 0);
+    return qScore;
+  }
+
+  function resetQuizProgress(both = false) {
+    const types = both ? ['click3d', 'mc'] : [qType];
+    types.forEach((tp) => {
+      quizState[tp].forEach((s) => { s.status = 'unanswered'; s.picked = null; });
+    });
+    qIdx = 0; qScore = 0; qAnswered = false; quizSummaryOn = false;
+  }
+
+  function captureQuizSnapshot() {
+    if (curMode === 'quiz') return;
+    quizSnapshot = {
+      mode: curMode, eye: curEye, bioDefectCause, presbyCase, bifocalOn,
+      curU, uMm, A: state.A, FL, view: state.view, lightPreset, pupilMm,
+      rayDisplayMode, cutawayMode, sidePanelOn, stage2dOn, lensPipOn,
+      labelsOn, theaterOn, s2ViewMode, bioCvdMode,
+    };
+  }
+
+  function exitQuizRestore() {
+    const snap = quizSnapshot;
+    quizSnapshot = null; quizSummaryOn = false; quizHighlight = null;
+    if (!snap) { switchMode('biology'); return; }
+    curEye = snap.eye; bioDefectCause = snap.bioDefectCause;
+    presbyCase = snap.presbyCase; bifocalOn = snap.bifocalOn;
+    curU = snap.curU; uMm = snap.uMm; OPT.uObj = curU === 'far' ? Infinity : (uMm / 1000);
+    state.A = snap.A; FL = snap.FL;
+    lightPreset = snap.lightPreset; pupilMm = snap.pupilMm; OPT.pupil = pupilMm / 1000;
+    rayDisplayMode = snap.rayDisplayMode; cutawayMode = snap.cutawayMode;
+    sidePanelOn = snap.sidePanelOn; stage2dOn = snap.stage2dOn; lensPipOn = snap.lensPipOn;
+    labelsOn = snap.labelsOn; theaterOn = snap.theaterOn;
+    s2ViewMode = snap.s2ViewMode; bioCvdMode = snap.bioCvdMode;
+    document.body.classList.toggle('theater', theaterOn);
+    setModeCore(snap.mode, { view: snap.view, instant: true });
+  }
+
+  function applyQuizHeader(list, q) {
+    const t = I18N[lang], loKey = q.lo || 'both';
+    recomputeQuizScore();
+    if ($('quizBadge')) $('quizBadge').textContent = qType === 'click3d' ? t.qBadgeClick : t.qBadgeMc;
+    if ($('quizLoTag')) {
+      $('quizLoTag').className = `quizLoTag lo-${loKey}`;
+      $('quizLoTag').textContent = (t.loLabels && t.loLabels[loKey]) || loKey;
+    }
+    $('quizProgress').textContent = `${qIdx + 1} / ${list.length}`;
+    $('quizScore').textContent = (lang === 'zh' ? '得分：' : 'Score: ') + `${qScore} / ${list.length}`;
+    document.querySelectorAll('#quizTypeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.qtype === qType));
+  }
+
+  function renderQuizDots(list) {
+    const dotsEl = $('quizDots'); if (!dotsEl) return;
+    dotsEl.innerHTML = '';
+    const arr = quizState[qType];
+    list.forEach((_, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.qidx = String(idx);
+      const st = arr[idx];
+      let cls = 'qDot';
+      if (idx === qIdx && !quizSummaryOn) cls += ' cur';
+      if (st.status === 'ok' || st.status === 'no' || st.status === 'rev') cls += ' ' + st.status;
+      btn.className = cls;
+      btn.textContent = String(idx + 1);
+      btn.setAttribute('aria-label', `Q${idx + 1}`);
+      btn.addEventListener('click', () => {
+        quizSummaryOn = false; qIdx = idx; loadQuizQuestion();
+      });
+      dotsEl.appendChild(btn);
+    });
+  }
+
+  function applyMcAnswerVisuals(q, pickedIdx) {
+    const ok = pickedIdx === q.ans;
+    const btns = $('quizOptions').querySelectorAll('button');
+    btns.forEach((b, i) => {
+      b.disabled = true;
+      if (i === q.ans) b.classList.add('ok');
+      else if (i === pickedIdx && !ok) b.classList.add('no');
+    });
+    const fb = $('quizFeedback');
+    fb.hidden = false; fb.className = 'quizFb ' + (ok ? 'ok' : 'no');
+    fb.textContent = (ok ? (lang === 'zh' ? '\u2713 答對！ ' : '\u2713 Correct! ') : (lang === 'zh' ? '\u2717 答錯。 ' : '\u2717 Incorrect. ')) + (lang === 'zh' ? q.expZh : q.expEn);
+  }
+
+  function renderQuizSummary() {
+    quizSummaryOn = true;
+    const t = I18N[lang], list = qType === 'click3d' ? QUIZ_CLICK_QS : QUIZ_MC_QS, arr = quizState[qType];
+    recomputeQuizScore();
+    const pct = Math.round((qScore / list.length) * 100);
+    if ($('quizBody')) $('quizBody').hidden = true;
+    if ($('quizSummary')) $('quizSummary').hidden = false;
+    renderQuizDots(list);
+    if ($('quizProgress')) $('quizProgress').textContent = `${list.length} / ${list.length}`;
+    if ($('quizScore')) $('quizScore').textContent = (lang === 'zh' ? '得分：' : 'Score: ') + `${qScore} / ${list.length}`;
+    if ($('quizSumScore')) $('quizSumScore').textContent = `${qScore} / ${list.length} (${pct}%)`;
+    if ($('quizSumRemark')) {
+      $('quizSumRemark').textContent = pct >= 80
+        ? (lang === 'zh' ? '表現優秀！對跨科概念掌握紮實。' : 'Excellent! Strong grasp of Bio & Phy concepts.')
+        : (pct >= 50 ? (lang === 'zh' ? '不錯！可點擊錯題跳回 3D 複習。' : 'Good effort! Click any item below to review in 3D.')
+          : (lang === 'zh' ? '建議重溫各題 3D 情景與解析再挑戰！' : 'Click any item below to review the 3D scene and explanation.'));
+    }
+    if ($('btnQuizSumSwitch')) {
+      $('btnQuizSumSwitch').textContent = qType === 'click3d' ? t.qSumSwitchToMc : t.qSumSwitchToClick;
+    }
+    const listEl = $('quizSumList');
+    if (listEl) {
+      listEl.innerHTML = '';
+      list.forEach((q, idx) => {
+        const st = arr[idx];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.qidx = String(idx);
+        btn.className = 'quizSumItem' + (st.status !== 'unanswered' ? ' ' + st.status : '');
+        const stGlyph = st.status === 'ok' ? '\u2713' : (st.status === 'no' ? '\u2717' : (st.status === 'rev' ? '!' : '\u2022'));
+        const loTxt = (t.loLabels && t.loLabels[q.lo || 'both']) || '';
+        const promptTxt = (lang === 'zh' ? q.zh : q.en).replace(/\s+/g, ' ');
+        btn.innerHTML = `<span class="quizSumSt">${stGlyph}</span><span class="quizSumTxt"><b>Q${idx + 1}</b> [${loTxt}] ${promptTxt}</span>`;
+        btn.addEventListener('click', () => {
+          quizSummaryOn = false; qIdx = idx; loadQuizQuestion();
+        });
+        listEl.appendChild(btn);
+      });
+    }
+    requestAnimationFrame(() => updateCameraOffset());
+  }
 
   function applyScenarioCfg(cfg) {
     cutawayMode = cfg.view === 'front' ? 'auto' : 'cutaway';
@@ -5216,24 +5465,44 @@
   }
 
   function loadQuizQuestion() {
-    qAnswered = false; quizHighlight = null;
-    const list = qType === 'click3d' ? QUIZ_CLICK_QS : QUIZ_MC_QS;
-    const q = list[qIdx % list.length];
-    $('quizProgress').textContent = `${(qIdx % list.length) + 1} / ${list.length}`;
-    $('quizScore').textContent = (lang === 'zh' ? '得分：' : 'Score: ') + `${qScore} / ${list.length}`;
-    $('quizPrompt').textContent = lang === 'zh' ? q.zh : q.en;
-    $('quizFeedback').hidden = true; $('quizFeedback').className = 'quizFb';
-    $('btnQuizReveal').hidden = qType !== 'click3d';
+    quizSummaryOn = false;
+    if ($('quizBody')) $('quizBody').hidden = false;
+    if ($('quizSummary')) $('quizSummary').hidden = true;
+    const t = I18N[lang], list = qType === 'click3d' ? QUIZ_CLICK_QS : QUIZ_MC_QS;
+    qIdx = Math.max(0, Math.min(list.length - 1, qIdx));
+    const q = list[qIdx], st = quizState[qType][qIdx];
+    qAnswered = st.status !== 'unanswered';
+    quizHighlight = null;
 
-    document.querySelectorAll('#quizTypeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.qtype === qType));
+    applyQuizHeader(list, q);
+    renderQuizDots(list);
+    $('quizPrompt').textContent = lang === 'zh' ? q.zh : q.en;
+    const fb = $('quizFeedback'); fb.hidden = true; fb.className = 'quizFb';
+    if ($('btnQuizPrev')) $('btnQuizPrev').disabled = qIdx <= 0;
+    $('btnQuizReveal').hidden = qType !== 'click3d';
+    if ($('btnQuizNext')) $('btnQuizNext').textContent = qIdx >= list.length - 1 ? t.qFinish : t.qNext;
+
     const optsEl = $('quizOptions'); optsEl.innerHTML = '';
+    optsEl.className = 'quizOpts' + (qType === 'mc' ? ' quizOptsGrid' : '');
 
     if (qType === 'click3d') {
-      cutawayMode = 'cutaway'; setView('iso', cam.smooth);
-      applyViewLook(true);
+      presbyCase = 'only'; bifocalOn = false; FL = 0; curEye = 'normal'; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0;
+      lightPreset = 'normal'; pupilMm = 4.0; OPT.pupil = 0.004; cutawayMode = 'cutaway';
+      buildEyeGeom(); state.m = model(0); setView('iso', cam.smooth); paint();
       const hint = document.createElement('div'); hint.className = 'tiny';
       hint.textContent = lang === 'zh' ? '提示：可直接拖動旋轉 3D 眼球，再點擊目標器官結構。' : 'Tip: Orbit the 3D eye freely, then click the target organ directly.';
       optsEl.appendChild(hint);
+      if (st.status === 'ok') {
+        const o = ORGANS[q.target];
+        quizHighlight = { id: q.target, color: 0x34d399, intensity: 0.78 };
+        fb.hidden = false; fb.className = 'quizFb ok';
+        fb.textContent = (lang === 'zh' ? `\u2713 正確！那就是 ${o.zhN}。` : `\u2713 Correct! That is the ${o.enN}. `) + (lang === 'zh' ? o.zhD : o.enD);
+      } else if (st.status === 'rev') {
+        const o = ORGANS[q.target];
+        quizHighlight = { id: q.target, color: 0xffd479, intensity: 0.85 };
+        fb.hidden = false; fb.className = 'quizFb ok';
+        fb.textContent = (lang === 'zh' ? `答案：${o.zhN}。` : `Answer: ${o.enN}. `) + (lang === 'zh' ? o.zhD : o.enD);
+      }
     } else {
       applyScenarioCfg(q.cfg);
       const labels = lang === 'zh' ? q.optsZh : q.optsEn;
@@ -5243,29 +5512,26 @@
         btn.addEventListener('click', () => handleMcPick(idx, btn));
         optsEl.appendChild(btn);
       });
+      if (st.status !== 'unanswered' && st.picked != null) applyMcAnswerVisuals(q, st.picked);
     }
     applyOrganHighlights(); markDirty(false);
+    requestAnimationFrame(() => updateCameraOffset());
   }
-  function handleMcPick(idx, btnEl) {
-    if (qAnswered) return;
+
+  function handleMcPick(idx) {
+    if (qAnswered || qType !== 'mc') return;
     qAnswered = true;
-    const q = QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length];
-    const ok = idx === q.ans;
-    if (ok) qScore++;
-    const btns = $('quizOptions').querySelectorAll('button');
-    btns.forEach((b, i) => {
-      b.disabled = true;
-      if (i === q.ans) b.classList.add('ok');
-      else if (i === idx && !ok) b.classList.add('no');
-    });
-    const fb = $('quizFeedback');
-    fb.hidden = false; fb.className = 'quizFb ' + (ok ? 'ok' : 'no');
-    fb.textContent = (ok ? (lang === 'zh' ? '✓ 答對！ ' : '✓ Correct! ') : (lang === 'zh' ? '✗ 答錯。 ' : '✗ Incorrect. ')) + (lang === 'zh' ? q.expZh : q.expEn);
-    $('quizScore').textContent = (lang === 'zh' ? '得分：' : 'Score: ') + `${qScore} / ${QUIZ_MC_QS.length}`;
+    const list = QUIZ_MC_QS, q = list[qIdx], ok = idx === q.ans;
+    quizState.mc[qIdx] = { status: ok ? 'ok' : 'no', picked: idx };
+    recomputeQuizScore();
+    applyMcAnswerVisuals(q, idx);
+    renderQuizDots(list);
+    $('quizScore').textContent = (lang === 'zh' ? '得分：' : 'Score: ') + `${qScore} / ${list.length}`;
   }
+
   function handleQuiz3dClick(organId) {
     if (qAnswered || qType !== 'click3d') return;
-    const q = QUIZ_CLICK_QS[qIdx % QUIZ_CLICK_QS.length];
+    const list = QUIZ_CLICK_QS, q = list[qIdx];
     const ok = organId === q.target
       || (q.target === 'iris' && (organId === 'iris_circular' || organId === 'iris_radial'))
       || (q.target === 'nerve' && organId === 'blindspot')
@@ -5274,17 +5540,20 @@
     const targetInfo = ORGANS[q.target];
     const fb = $('quizFeedback'); fb.hidden = false;
     if (ok) {
-      qAnswered = true; qScore++;
+      qAnswered = true;
+      quizState.click3d[qIdx] = { status: 'ok', picked: organId };
+      recomputeQuizScore();
       quizHighlight = { id: q.target, color: 0x34d399, intensity: 0.78 };
       fb.className = 'quizFb ok';
-      fb.textContent = (lang === 'zh' ? `✓ 正確！那就是 ${clickedName}。` : `✓ Correct! That is the ${clickedName}. `)
+      fb.textContent = (lang === 'zh' ? `\u2713 正確！那就是 ${clickedName}。` : `\u2713 Correct! That is the ${clickedName}. `)
         + (lang === 'zh' ? targetInfo.zhD : targetInfo.enD);
-      $('quizScore').textContent = (lang === 'zh' ? '得分：' : 'Score: ') + `${qScore} / ${QUIZ_CLICK_QS.length}`;
+      renderQuizDots(list);
+      $('quizScore').textContent = (lang === 'zh' ? '得分：' : 'Score: ') + `${qScore} / ${list.length}`;
     } else {
       quizHighlight = { id: organId, color: 0xf87171, intensity: 0.65 };
       fb.className = 'quizFb no';
-      fb.textContent = lang === 'zh' ? `✗ 你點選的是「${clickedName}」，請再找找看（或按顯示答案）。`
-        : `✗ You clicked "${clickedName}". Try again or press Show Answer.`;
+      fb.textContent = lang === 'zh' ? `\u2717 你點選的是「${clickedName}」，請再找找看（或按顯示答案）。`
+        : `\u2717 You clicked "${clickedName}". Try again or press Show Answer.`;
     }
     applyOrganHighlights(); markDirty(false);
   }
@@ -5686,12 +5955,14 @@
     }
     if ($('btnSidePanel')) {
       $('btnSidePanel').classList.toggle('on', sidePanelOn && !theaterOn);
+      $('btnSidePanel').hidden = curMode === 'quiz';
     }
     if ($('btnShowSideFloat')) {
-      $('btnShowSideFloat').hidden = sidePanelOn || theaterOn;
+      $('btnShowSideFloat').hidden = sidePanelOn || theaterOn || curMode === 'quiz';
     }
     $('btnTheater').textContent = theaterOn ? t.btnTheaterExit : t.btnTheater;
     $('btnTheater').classList.toggle('on', theaterOn);
+    $('btnTheater').hidden = curMode === 'quiz';
   }
 
   function updateExamBanner() {
@@ -5786,12 +6057,15 @@
   function paint() {
     const m = state.m, t = I18N[lang], inCcv = curMode === 'concave', s2Open = isStage2dOpen();
     document.body.classList.toggle('concave-mode', inCcv);
+    document.body.classList.toggle('quiz-mode', curMode === 'quiz');
     document.body.classList.toggle('bio-mode', curMode === 'biology');
     document.body.classList.toggle('bio-defect', curMode === 'biology' && curEye !== 'normal');
     document.body.classList.toggle('theater', !inCcv && theaterOn);
-    document.body.classList.toggle('side-hidden', !sidePanelOn);
+    document.body.classList.toggle('side-hidden', !sidePanelOn || curMode === 'quiz');
     document.body.classList.toggle('stage2d-open', s2Open);
     document.body.classList.toggle('stage2d-closed', !s2Open && !theaterOn && (curMode === 'full' || curMode === 'physics' || curMode === 'biology'));
+    if ($('sidePanel')) $('sidePanel').hidden = curMode === 'quiz';
+    if ($('quizOverlay')) $('quizOverlay').hidden = curMode !== 'quiz';
     if ($('stage2d')) $('stage2d').hidden = !s2Open;
     if ($('concaveStage')) $('concaveStage').hidden = !inCcv;
     if (inCcv) { updateDock(); drawConcaveLab(); return; }
@@ -6040,7 +6314,7 @@
     if (labelsOn) layoutLabels();
     if (labOpenId) openLabCard(labOpenId);
     if (inspectOrganId) showInspectCard(inspectOrganId);
-    if (curMode === 'quiz') loadQuizQuestion();
+    if (curMode === 'quiz') { if (quizSummaryOn) renderQuizSummary(); else loadQuizQuestion(); }
     drawBioPlate(false);
     if (typeof tour !== 'undefined' && tour.active) {
       updateTourTriggerUI();
@@ -6284,6 +6558,8 @@
   function switchMode(mode) {
     if (typeof tour !== 'undefined' && tour.active && !tourInternalSwitch) stopTour({ restore: false });
     underwaterOn = false;
+    if (mode === 'quiz' && curMode !== 'quiz') captureQuizSnapshot();
+    if (mode !== 'quiz') { quizSnapshot = null; quizSummaryOn = false; }
     const leavingIsolated = (curMode === 'biology' || curMode === 'quiz') && mode !== 'biology' && mode !== 'quiz';
     quizHighlight = null; tween.active = false; stopGlassAnim();
     if (mode !== 'biology') bioDefectCause = 'eyeball';
@@ -6304,9 +6580,9 @@
       sidePanelOn = true; autoAcc = false; stage2dOn = true; s2ViewMode = 'corr'; rayDisplayMode = 'beam'; presbyCase = 'only'; bifocalOn = false;
       setModeCore('biology', { view: 'iso', eye: 'normal', curU: 'far', A: 0, FL: 0 });
     } else {
-      sidePanelOn = true; autoAcc = false;
+      autoAcc = false; quizTx = 0; quizTy = 0; syncQuizCardPosition();
       setModeCore('quiz', { view: 'iso', eye: 'normal', A: 0, FL: 0 });
-      qIdx = 0; qScore = 0; loadQuizQuestion();
+      resetQuizProgress(true); loadQuizQuestion();
     }
   }
   function resetAll() {
@@ -6327,7 +6603,7 @@
     buildEyeGeom(); syncPupilGeometry();
     setView((curMode === 'full' || curMode === 'physics') ? 'side' : 'iso', cam.smooth);
     state.m = model(state.A); paint(); updateCameraOffset();
-    if (curMode === 'quiz') { qIdx = 0; qScore = 0; loadQuizQuestion(); }
+    if (curMode === 'quiz') { quizTx = 0; quizTy = 0; syncQuizCardPosition(); resetQuizProgress(true); loadQuizQuestion(); }
   }
 
   /* ---------------- Event Bindings ---------------- */
@@ -6680,17 +6956,67 @@
 
   // Quiz listeners
   document.querySelectorAll('#quizTypeSeg button').forEach((b) => b.addEventListener('click', () => {
-    qType = b.dataset.qtype; qIdx = 0; qScore = 0; loadQuizQuestion();
+    qType = b.dataset.qtype; qIdx = 0; quizSummaryOn = false; recomputeQuizScore(); loadQuizQuestion();
   }));
+  $('btnQuizPrev').addEventListener('click', () => {
+    if (qIdx > 0) { qIdx--; loadQuizQuestion(); }
+  });
   $('btnQuizReveal').addEventListener('click', () => {
-    const q = QUIZ_CLICK_QS[qIdx % QUIZ_CLICK_QS.length], o = ORGANS[q.target];
-    qAnswered = true; quizHighlight = { id: q.target, color: 0xffd479, intensity: 0.85 };
+    const list = QUIZ_CLICK_QS, q = list[qIdx], o = ORGANS[q.target];
+    qAnswered = true;
+    if (quizState.click3d[qIdx].status !== 'ok') quizState.click3d[qIdx] = { status: 'rev', picked: q.target };
+    quizHighlight = { id: q.target, color: 0xffd479, intensity: 0.85 };
     const fb = $('quizFeedback'); fb.hidden = false; fb.className = 'quizFb ok';
     fb.textContent = (lang === 'zh' ? `答案：${o.zhN}。` : `Answer: ${o.enN}. `) + (lang === 'zh' ? o.zhD : o.enD);
+    renderQuizDots(list);
     applyOrganHighlights(); markDirty(false);
   });
-  $('btnQuizNext').addEventListener('click', () => { qIdx++; loadQuizQuestion(); });
-  $('btnQuizRestart').addEventListener('click', () => { qIdx = 0; qScore = 0; loadQuizQuestion(); });
+  $('btnQuizNext').addEventListener('click', () => {
+    const list = qType === 'click3d' ? QUIZ_CLICK_QS : QUIZ_MC_QS;
+    if (qIdx >= list.length - 1) { renderQuizSummary(); return; }
+    qIdx++; loadQuizQuestion();
+  });
+  $('btnQuizRestart').addEventListener('click', () => { resetQuizProgress(false); loadQuizQuestion(); });
+  $('btnQuizClose').addEventListener('click', exitQuizRestore);
+  $('btnQuizSumBack').addEventListener('click', () => { quizSummaryOn = false; loadQuizQuestion(); });
+  $('btnQuizSumSwitch').addEventListener('click', () => {
+    qType = qType === 'click3d' ? 'mc' : 'click3d'; qIdx = 0; quizSummaryOn = false; recomputeQuizScore(); loadQuizQuestion();
+  });
+  $('btnQuizSumRestart').addEventListener('click', () => { resetQuizProgress(false); loadQuizQuestion(); });
+  $('btnQuizSumExit').addEventListener('click', exitQuizRestore);
+  (() => {
+    const qOv = $('quizOverlay'); if (!qOv) return;
+    let drag = null;
+    if ($('quizDragHandle')) $('quizDragHandle').addEventListener('dblclick', (e) => {
+      e.stopPropagation(); quizTx = 0; quizTy = 0; syncQuizCardPosition();
+    });
+    qOv.addEventListener('pointerdown', (e) => {
+      if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button, input, #quizTypeSeg, #quizDots, #quizSumList')) return;
+      e.preventDefault(); e.stopPropagation();
+      const r = qOv.getBoundingClientRect();
+      const baseL = r.left - quizTx, baseT = r.top - quizTy;
+      drag = {
+        id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: quizTx, oy: quizTy,
+        minX: 8 - baseL, maxX: window.innerWidth - 8 - (baseL + r.width),
+        minY: 8 - baseT, maxY: window.innerHeight - 8 - (baseT + r.height),
+      };
+      try { qOv.setPointerCapture(e.pointerId); } catch (err) {}
+      qOv.classList.add('dragging');
+    });
+    qOv.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      quizTx = Math.min(drag.maxX, Math.max(drag.minX, drag.ox + (e.clientX - drag.sx)));
+      quizTy = Math.min(drag.maxY, Math.max(drag.minY, drag.oy + (e.clientY - drag.sy)));
+      syncQuizCardPosition();
+    });
+    const endDrag = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag = null; qOv.classList.remove('dragging');
+      try { if (qOv.hasPointerCapture(e.pointerId)) qOv.releasePointerCapture(e.pointerId); } catch (err) {}
+    };
+    qOv.addEventListener('pointerup', endDrag);
+    qOv.addEventListener('pointercancel', endDrag);
+  })();
 
   // Dock & Close buttons
   $('btnCutaway').addEventListener('click', () => setCutawayMode(isEffectiveIntact() ? 'cutaway' : 'intact'));
@@ -7730,7 +8056,7 @@
   }
   $('inspectClose').addEventListener('click', closeInspectCard);
   $('labCardClose').addEventListener('click', closeLabCard);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeLabCard(); closeInspectCard(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeLabCard(); closeInspectCard(); if (curMode === 'quiz') exitQuizRestore(); } });
 
   /* ---------------- Orbit, Pinch-to-Zoom & 3D Raycast Pick ---------------- */
   const raycaster = new T.Raycaster(), ptrNdc = new T.Vector2();
@@ -8002,7 +8328,7 @@
     get ccvState() { return { u: ccvIsInf ? Infinity : ccvU, uFinite: ccvU, isInf: ccvIsInf, f: ccvF, ho: ccvHo, geom: ccvGeom }; },
     get rayGroups() { return { axialBeamVis: rayGroup.visible, principalVis: principalGroup.visible, arrowsVis: arrowsGroup.visible, pRay1Vis: pRay1.solid.visible, pRay2Vis: pRay2.solid.visible, pRay3Vis: pRay3.solid.visible, getPRay1Pts: () => Array.from(pRay1.solid.geometry.attributes.position?.array || []), getPRay3Pts: () => Array.from(pRay3.solid.geometry.attributes.position?.array || []), getAxial0Pts: () => Array.from(rays[0][0].geometry.attributes.position?.array || []) }; },
     get theater() { return theaterOn; }, get underwaterOn() { return underwaterOn; }, get sidePanelOn() { return sidePanelOn; }, get stage2dOn() { return stage2dOn; }, get lensPipOn() { return lensPipOn; }, get pipMode() { return pipMode; }, get pipOrient() { return pipOrient; }, get irisMusclesOn() { return irisMusclesOn; }, get stage2dOpen() { return isStage2dOpen(); }, get s2Geom() { return s2Geom; }, get s2Zoom() { return s2Zoom; }, get ccvZoom() { return ccvZoom; }, get s2SplitFrac() { return s2SplitFrac; }, get labelsOn() { return labelsOn; },
-    get quiz() { return { qType, qIdx, qScore, qAnswered, mcCount: QUIZ_MC_QS.length, target: qType === 'click3d' ? QUIZ_CLICK_QS[qIdx % QUIZ_CLICK_QS.length].target : QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length].ans }; },
+    get quiz() { return { qType, qIdx, qScore, qAnswered, summaryOn: quizSummaryOn, clickCount: QUIZ_CLICK_QS.length, mcCount: QUIZ_MC_QS.length, target: qType === 'click3d' ? QUIZ_CLICK_QS[qIdx % QUIZ_CLICK_QS.length].target : QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length].ans }; },
     switchMode, setEye, setPresbyCase, setS2ViewMode, setCorrObjStyle, applyOneClickCorrection, getDefectPoints, setA, setAutoAcc, setAccSpeed, startAccPlayback, triggerAutoAccPlay, setRayDisplayMode, setPupil, setU, setUValue, setObjHeight, setObjectParams, setFL, doAutoFix, setView, applyLang,
     setTheater, setSidePanel, setStage2d, setLabels, setLensPip: (on) => { lensPipOn = !!on; paint(); }, setPipMode, setPipOrient, lensVisT,
     setS2Zoom: (z) => { s2Zoom = Math.max(0.45, Math.min(2.8, Number(z) || 1)); drawS3Imaging(); },
