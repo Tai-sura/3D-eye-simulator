@@ -966,7 +966,7 @@
   let autoAcc = false;
   let accSpeed = 1.0;
   const accAnim = { active: false, fromA: 0, toA: 0, progress: 0, baseDuration: 3.2 };
-  const glassAnim = { active: false, progress: 0, duration: 3.6, targetFL: 0 };
+  const glassAnim = { active: false, progress: 0, duration: 3.6, targetFL: 0, ignoreSpeed: false };
   const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   let rayDisplayMode = 'object'; // 'object' | 'beam'
   let ccvU = 36, ccvIsInf = false, ccvF = 18, ccvHo = 10, ccvGeom = null;
@@ -5927,12 +5927,17 @@
   }
   function stopGlassAnim() {
     glassAnim.active = false;
+    glassAnim.duration = 3.6;
+    glassAnim.ignoreSpeed = false;
     specLensGroup.position.y = 0;
   }
-  function triggerBioGlassPlay() {
+  function triggerBioGlassPlay(durSec) {
     if (curEye === 'normal') return;
-    if (glassAnim.active) {
+    const hasOverride = typeof durSec === 'number' && durSec > 0.2;
+    if (!hasOverride && glassAnim.active) {
       glassAnim.active = false;
+      glassAnim.duration = 3.6;
+      glassAnim.ignoreSpeed = false;
       state.m = model(state.A); paint(); return;
     }
     autoAcc = false; accAnim.active = false; tween.active = false; bifocalOn = false;
@@ -5946,11 +5951,13 @@
       buildEyeGeom();
       glassAnim.targetFL = nearCorneaRx(0.250, 4.0);
     } else {
-      presbyCase = 'only'; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 2.0;
+      presbyCase = 'only'; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = aMax();
       buildEyeGeom();
-      glassAnim.targetFL = nearCorneaRx(0.250, 2.0);
+      glassAnim.targetFL = nearCorneaRx(0.250, state.A);
     }
     FL = 0;
+    glassAnim.duration = hasOverride ? durSec : 3.6;
+    glassAnim.ignoreSpeed = hasOverride;
     glassAnim.progress = 0;
     glassAnim.active = true;
     state.m = model(state.A); paint();
@@ -6709,7 +6716,7 @@
         zh: ['近視', '凹透鏡', '遠視', '老花', '凸透鏡', '雙焦眼鏡'],
         en: ['Short-sight', 'concave lens', 'long-sight', 'old-sight', 'convex lens', 'bifocal'],
       },
-      camTrack: [[0, 1.50, 0.04, 52, 6.0], [0.55, 1.57, 0.02, 51, 2.0], [1, 1.48, 0.04, 50, -1.5]],
+      camTrack: [[0, 1.52, 0.04, 52, 5.5], [0.32, 1.55, 0.03, 51, 3.0], [0.64, 1.52, 0.03, 51, 3.5], [0.74, 1.12, 0.09, 52, 5.0], [1, 1.06, 0.11, 50, 4.0]],
       enter: (inst) => {
         tourHighlight = null; bioCvdMode = 'normal';
         curEye = 'myopia'; presbyCase = 'only'; bifocalOn = false;
@@ -6719,15 +6726,59 @@
         buildEyeGeom(); applyStage2dHeight(false);
         if (inst) applyOneClickCorrection();
         else { state.m = model(0); paint(); }
-        setCustomCamera(1.50, 0.04, 52, 6.0, !inst);
+        setCustomCamera(1.52, 0.04, 52, 5.5, !inst);
       },
       choreo: (p) => {
-        if (p >= 0.16 && Math.abs(activeSpecPower()) < 0.05 && !glassAnim.active && tour.lastChoreoKey !== 'glass') {
-          tour.lastChoreoKey = 'glass';
-          triggerBioGlassPlay();
-          return true;
+        const isEn = lang === 'en';
+        const t1 = isEn ? 0.35 : 0.32;
+        const t2 = isEn ? 0.73 : 0.68;
+        const t3 = isEn ? 0.86 : 0.84;
+        const t1Fix = isEn ? 0.14 : 0.13;
+        const t2Fix = isEn ? 0.50 : 0.46;
+        const slideDur = isEn ? 1.4 : 1.55;
+        let key = 'act1_blur';
+        if (p < t1Fix) key = 'act1_blur';
+        else if (p < t1) key = 'act1_fix';
+        else if (p < t2Fix) key = 'act2_blur';
+        else if (p < t2) key = 'act2_fix';
+        else if (p < t3) key = 'act3_bf_far';
+        else key = 'act3_bf_near';
+        if (tour.lastChoreoKey === key) return false;
+        tour.lastChoreoKey = key;
+        if (key === 'act1_blur') {
+          stopGlassAnim();
+          curEye = 'myopia'; presbyCase = 'only'; bifocalOn = false; FL = 0;
+          curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0;
+          s2ViewMode = 'corr'; rayDisplayMode = 'beam';
+          buildEyeGeom(); state.m = model(0); paint();
+        } else if (key === 'act1_fix') {
+          stopGlassAnim();
+          curEye = 'myopia'; presbyCase = 'only'; bifocalOn = false;
+          triggerBioGlassPlay(slideDur);
+        } else if (key === 'act2_blur') {
+          stopGlassAnim();
+          curEye = 'hyperopia'; presbyCase = 'only'; bifocalOn = false; FL = 0;
+          curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 4.0;
+          s2ViewMode = 'corr'; rayDisplayMode = 'beam';
+          buildEyeGeom(); state.m = model(4.0); paint();
+        } else if (key === 'act2_fix') {
+          stopGlassAnim();
+          curEye = 'hyperopia'; presbyCase = 'only'; bifocalOn = false;
+          triggerBioGlassPlay(slideDur);
+        } else if (key === 'act3_bf_far') {
+          stopGlassAnim();
+          curEye = 'presbyopia'; presbyCase = 'bifocal'; bifocalOn = true;
+          curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0;
+          s2ViewMode = 'corr'; rayDisplayMode = 'beam';
+          buildEyeGeom(); FL = activeSpecPower(); state.m = model(0); paint();
+        } else {
+          stopGlassAnim();
+          curEye = 'presbyopia'; presbyCase = 'bifocal'; bifocalOn = true;
+          curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = aMax();
+          s2ViewMode = 'corr'; rayDisplayMode = 'beam';
+          buildEyeGeom(); FL = activeSpecPower(); state.m = model(state.A); paint();
         }
-        return false;
+        return true;
       },
     },
     {
@@ -6911,10 +6962,34 @@
       renderIshihara74ToCanvas($('tourCvdPlate'), 48);
     } else if (st.id === 'defects') {
       const hasG = Math.abs(activeSpecPower()) >= 0.05 || (bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal');
-      act.innerHTML = `<button type="button" class="tourActBtn ${curEye === 'myopia' ? 'on' : ''}" data-tact="def-myopia">${zh ? '近視' : 'Short-sight'}</button>`
+      const gSliding = glassAnim.active && glassAnim.progress >= 0.22;
+      let defTxt = '';
+      if (curEye === 'myopia') {
+        defTxt = (hasG || gSliding)
+          ? (zh ? '1/3 近視：凹透鏡先發散光線 \u2192 焦點拉回視網膜' : '1/3 Short-sight: Concave lens diverges -> Sharp on retina')
+          : (zh ? '1/3 近視（未矯正）：平行光聚焦於視網膜前方' : '1/3 Short-sight (Uncorrected): Focus in front of retina');
+      } else if (curEye === 'hyperopia') {
+        defTxt = (hasG || gSliding)
+          ? (zh ? '2/3 遠視／老花：凸透鏡先會聚光線 \u2192 焦點拉回視網膜' : '2/3 Long/Old-sight: Convex lens converges -> Sharp on retina')
+          : (zh ? '2/3 遠視／老花（未矯正）：看近聚焦於視網膜後方' : '2/3 Long/Old-sight (Uncorrected): Focus behind retina');
+      } else if (curEye === 'presbyopia' && presbyCase === 'only') {
+        defTxt = (hasG || gSliding)
+          ? (zh ? '2/3 老花（單凸）：凸透鏡補償彈性不足 \u2192 看近清晰' : '2/3 Old-sight (Convex): Convex lens aids near focus')
+          : (zh ? '2/3 老花（未矯正）：調節力下降，看近聚焦視網膜後' : '2/3 Old-sight (Uncorrected): Weak accomm., behind retina');
+      } else {
+        defTxt = hasG
+          ? (curU === 'far'
+            ? (zh ? '3/3 雙焦鏡（看遠）：上區凹透鏡發散 \u2192 視網膜清晰' : '3/3 Bifocal (Far): Upper concave zone -> Sharp')
+            : (zh ? '3/3 雙焦鏡（看近）：下區凸透鏡會聚 \u2192 視網膜清晰' : '3/3 Bifocal (Near): Lower convex zone -> Sharp'))
+          : (zh ? '3/3 近視＋老花（除下眼鏡）：需上凹下凸雙焦鏡' : '3/3 Myopia + Old-sight (No glasses): Needs bifocal');
+      }
+      act.innerHTML = `<span class="tourActStatus">${defTxt}</span>`
+        + `<button type="button" class="tourActBtn ${curEye === 'myopia' ? 'on' : ''}" data-tact="def-myopia">${zh ? '近視' : 'Short-sight'}</button>`
         + `<button type="button" class="tourActBtn ${curEye === 'hyperopia' ? 'on' : ''}" data-tact="def-hyper">${zh ? '遠視' : 'Long-sight'}</button>`
-        + `<button type="button" class="tourActBtn ${curEye === 'presbyopia' && presbyCase === 'bifocal' ? 'on' : ''}" data-tact="def-bifocal">${zh ? '老花 · 雙焦鏡' : 'Old-sight · Bifocal'}</button>`
-        + `<button type="button" class="tourActBtn ${hasG ? 'on' : ''}" data-tact="def-glass">${zh ? (hasG ? '除下眼鏡' : '戴上矯正鏡片') : (hasG ? 'Remove Glasses' : 'Wear Glasses')}</button>`;
+        + `<button type="button" class="tourActBtn ${curEye === 'presbyopia' && presbyCase === 'only' ? 'on' : ''}" data-tact="def-presby">${zh ? '老花 (單凸)' : 'Old-sight (Convex)'}</button>`
+        + `<button type="button" class="tourActBtn ${curEye === 'presbyopia' && presbyCase === 'bifocal' ? 'on' : ''}" data-tact="def-bifocal">${zh ? '雙焦鏡 (遠\u2194近)' : 'Bifocal (Far/Near)'}</button>`
+        + `<button type="button" class="tourActBtn ${hasG ? 'on' : ''}" data-tact="def-glass">${zh ? (hasG ? '除下眼鏡' : '戴上矯正鏡片') : (hasG ? 'Remove Glasses' : 'Wear Glasses')}</button>`
+        + `<button type="button" class="tourActBtn" data-tact="def-replay">\u25b6 ${zh ? '重播三幕' : 'Replay 3 Acts'}</button>`;
     } else if (st.id === 'rayRules') {
       const ruleTxt = (rayFlags.r1 && !rayFlags.r2 && !rayFlags.r3)
         ? (zh ? 'Rule 1 (紅)：平行主軸入射 -> 折射通過像方焦點 F′' : 'Rule 1 (Red): Parallel to axis -> refracts through F prime')
@@ -7128,15 +7203,25 @@
     else if (act === 'cvd-protan') { bioCvdMode = 'protanopia'; drawBioPlate(true); drawLensPip(); }
     else if (act === 'cvd-deutan') { bioCvdMode = 'deuteranopia'; drawBioPlate(true); drawLensPip(); }
     else if (act === 'pip-orient') setPipOrient(pipOrient === 'brain' ? 'retina' : 'brain');
-    else if (act === 'def-myopia') { stopGlassAnim(); curEye = 'myopia'; presbyCase = 'only'; bifocalOn = false; FL = 0; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; buildEyeGeom(); applyOneClickCorrection(); }
-    else if (act === 'def-hyper') { stopGlassAnim(); curEye = 'hyperopia'; presbyCase = 'only'; bifocalOn = false; FL = 0; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 4.0; buildEyeGeom(); applyOneClickCorrection(); }
-    else if (act === 'def-bifocal') { stopGlassAnim(); curEye = 'presbyopia'; presbyCase = 'bifocal'; bifocalOn = true; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 2.0; buildEyeGeom(); FL = activeSpecPower(); state.m = model(state.A); paint(); }
+    else if (act === 'def-myopia') { stopGlassAnim(); curEye = 'myopia'; presbyCase = 'only'; bifocalOn = false; FL = 0; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; buildEyeGeom(); applyOneClickCorrection(); setCustomCamera(1.54, 0.03, 51, 3.5, true); }
+    else if (act === 'def-hyper') { stopGlassAnim(); curEye = 'hyperopia'; presbyCase = 'only'; bifocalOn = false; FL = 0; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 4.0; buildEyeGeom(); applyOneClickCorrection(); setCustomCamera(1.54, 0.03, 51, 3.5, true); }
+    else if (act === 'def-presby') { stopGlassAnim(); curEye = 'presbyopia'; presbyCase = 'only'; bifocalOn = false; FL = 0; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = aMax(); buildEyeGeom(); applyOneClickCorrection(); setCustomCamera(1.54, 0.03, 51, 3.5, true); }
+    else if (act === 'def-bifocal') {
+      stopGlassAnim();
+      const alreadyBifocal = curEye === 'presbyopia' && presbyCase === 'bifocal' && bifocalOn;
+      curEye = 'presbyopia'; presbyCase = 'bifocal'; bifocalOn = true;
+      if (alreadyBifocal && curU !== 'far') { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; }
+      else { curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = aMax(); }
+      buildEyeGeom(); FL = activeSpecPower(); state.m = model(state.A); paint();
+      setCustomCamera(1.12, 0.09, 52, 5.0, true);
+    }
     else if (act === 'def-glass') {
       stopGlassAnim();
       const hasG = Math.abs(activeSpecPower()) >= 0.05 || (bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal');
       if (hasG) { bifocalOn = false; FL = 0; state.m = model(state.A); paint(); }
       else applyOneClickCorrection();
     }
+    else if (act === 'def-replay') { setTourStage(5); return; }
     else if (act === 'rule-1') { rayFlags.r1 = true; rayFlags.r2 = false; rayFlags.r3 = false; rayFlags.bundle = false; paint(); }
     else if (act === 'rule-2') { rayFlags.r1 = false; rayFlags.r2 = true; rayFlags.r3 = false; rayFlags.bundle = false; paint(); }
     else if (act === 'rule-3') { rayFlags.r1 = false; rayFlags.r2 = false; rayFlags.r3 = true; rayFlags.bundle = false; paint(); }
@@ -7353,7 +7438,7 @@
     const animDt = Math.min(0.25, rawDt);
     last = now;
     if (glassAnim.active) {
-      glassAnim.progress = Math.min(1, glassAnim.progress + (animDt * accSpeed) / glassAnim.duration);
+      glassAnim.progress = Math.min(1, glassAnim.progress + (animDt * (glassAnim.ignoreSpeed ? 1 : accSpeed)) / glassAnim.duration);
       if (glassAnim.progress < 0.22) {
         FL = 0;
       } else if (glassAnim.progress < 0.88) {
@@ -7362,7 +7447,10 @@
       } else {
         FL = glassAnim.targetFL;
       }
-      if (glassAnim.progress >= 1) { FL = glassAnim.targetFL; glassAnim.active = false; specLensGroup.position.y = 0; }
+      if (glassAnim.progress >= 1) {
+        FL = glassAnim.targetFL; glassAnim.active = false; glassAnim.duration = 3.6; glassAnim.ignoreSpeed = false; specLensGroup.position.y = 0;
+        if (typeof tour !== 'undefined' && tour.active) renderTourActions(TOUR_STAGES[tour.stageIndex]);
+      }
       state.m = model(state.A);
       paint();
     } else if (accAnim.active) {
@@ -7523,6 +7611,21 @@
     get mode() { return curMode; }, get eye() { return curEye; }, get bioDefectCause() { return bioDefectCause; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get corrObjStyle() { return corrObjStyle; }, get bioCvdMode() { return bioCvdMode; }, get lang() { return lang; },
     get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, progress: tour.progress, tourFxActive: tourFxGroup.visible, audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'] }; },
     startTour, stopTour, setTourStage, toggleTourPlay, toggleTourVoice, toggleTourBilingual,
+    setTourProgress: (p) => {
+      if (!tour.active) return;
+      const clamped = Math.max(0, Math.min(1, Number(p) || 0));
+      tour.progress = clamped;
+      tour.manualInteract = false;
+      const st = TOUR_STAGES[tour.stageIndex];
+      if (st && st.camTrack) {
+        const kf = evalCamTrack(st.camTrack, clamped);
+        if (kf) setCustomCamera(kf[0], kf[1], kf[2], kf[3], false);
+      }
+      if (st && st.choreo) st.choreo(clamped);
+      renderTourActions(st);
+    },
+    get camAz() { return cam.az; },
+    get glassAnim() { return { active: glassAnim.active, targetFL: glassAnim.targetFL, progress: glassAnim.progress }; },
     get modelMode() { return modelMode; }, get glbLoaded() { return glbLoaded; }, get glbParts() { return Object.keys(glbParts); },
     get state() { return state; }, get objH() { return objH; }, get pupilMm() { return pupilMm; }, get FL() { return FL; },
     get autoAcc() { return autoAcc; }, get accSpeed() { return accSpeed; }, get accAnim() { return { ...accAnim }; }, get rayDisplayMode() { return rayDisplayMode; },

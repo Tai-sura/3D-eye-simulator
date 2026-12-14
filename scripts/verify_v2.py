@@ -763,18 +763,51 @@ with sync_playwright() as p:
     assert_true(u_page.evaluate("window.__v2.bioCvdMode === 'deuteranopia'") and "綠色盲" in u_page.locator(".tourActStatus").inner_text(),
                 "Expected Deuteranopia shortcut to switch bioCvdMode live")
 
-    # Stage 6: Defects + Bifocal + Top-docked clearance over #stage2d + Live ZH->EN translation
+    # Stage 6: Defects 3-Act Choreography (Myopia -> Hyperopia -> Bifocal 3/4) + Top-docked clearance over #stage2d
     u_page.locator('#tourNext').click()
     u_page.wait_for_timeout(120)
     ov6 = u_page.evaluate("""() => {
       const ov = document.getElementById('tourOverlay').getBoundingClientRect();
       const s2 = document.getElementById('stage2d').getBoundingClientRect();
-      return { idx: window.__v2.tour.stageIndex, topDock: document.getElementById('tourOverlay').classList.contains('top-dock'), ovBot: ov.bottom, s2Top: s2.top };
+      const st = document.querySelector('#tourActions .tourActStatus');
+      return { idx: window.__v2.tour.stageIndex, topDock: document.getElementById('tourOverlay').classList.contains('top-dock'), ovBot: ov.bottom, s2Top: s2.top, statusVis: !!st && st.offsetHeight > 0 };
     }""")
-    assert_true(ov6["idx"] == 5 and ov6["topDock"] and ov6["ovBot"] <= ov6["s2Top"] + 4,
-                f"Expected Stage 6 top-docked clear of #stage2d: {ov6}")
+    assert_true(ov6["idx"] == 5 and ov6["topDock"] and ov6["ovBot"] <= ov6["s2Top"] + 4 and ov6["statusVis"],
+                f"Expected Stage 6 top-docked clear of #stage2d with status pill: {ov6}")
+
+    # Verify Stage 6 3-Act Choreo progression via setTourProgress
+    u_page.evaluate("window.__v2.setTourProgress(0.05)")
+    assert_true(u_page.evaluate("window.__v2.eye === 'myopia' && Math.abs(window.__v2.FL) < 0.05 && window.__v2.state.m.defocus_mm < -0.5"),
+                "Stage 6 Act 1 blur (myopia) failed")
+    u_page.evaluate("window.__v2.setTourProgress(0.20)")
+    assert_true(u_page.evaluate("window.__v2.eye === 'myopia' && window.__v2.glassAnim.active && window.__v2.glassAnim.targetFL < -1.0"),
+                "Stage 6 Act 1 concave glass slide-in trigger failed")
+    u_page.evaluate("window.__v2.setTourProgress(0.38)")
+    assert_true(u_page.evaluate("window.__v2.eye === 'hyperopia' && Math.abs(window.__v2.FL) < 0.05 && window.__v2.state.m.defocus_mm > 0.5"),
+                "Stage 6 Act 2 blur (hyperopia behind retina) failed")
+    u_page.evaluate("window.__v2.setTourProgress(0.52)")
+    assert_true(u_page.evaluate("window.__v2.eye === 'hyperopia' && window.__v2.glassAnim.active && window.__v2.glassAnim.targetFL > 1.0"),
+                "Stage 6 Act 2 convex glass slide-in trigger failed")
+    u_page.evaluate("window.__v2.setTourProgress(0.74)")
+    assert_true(u_page.evaluate("window.__v2.eye === 'presbyopia' && window.__v2.bifocalOn && !Number.isFinite(window.__v2.state.m.u_mm) && Math.abs(window.__v2.state.m.defocus_mm) < 0.15 && window.__v2.camAz < 1.25"),
+                "Stage 6 Act 3 bifocal far (upper concave + 3/4 oblique cam) failed")
+    u_page.evaluate("window.__v2.setTourProgress(0.90)")
+    assert_true(u_page.evaluate("window.__v2.eye === 'presbyopia' && window.__v2.bifocalOn && Math.abs(window.__v2.state.m.u_mm - 250) < 1 && Math.abs(window.__v2.state.m.defocus_mm) < 0.15"),
+                "Stage 6 Act 3 bifocal near (lower convex) failed")
+
+    # Verify Stage 6 inline shortcuts
+    u_page.locator('#tourActions button[data-tact="def-presby"]').click()
+    assert_true(u_page.evaluate("window.__v2.eye === 'presbyopia' && window.__v2.presbyCase === 'only' && window.__v2.FL > 1.0 && Math.abs(window.__v2.state.m.defocus_mm) < 0.15"),
+                "Stage 6 def-presby shortcut failed")
+    u_page.locator('#tourActions button[data-tact="def-hyper"]').click()
+    assert_true(u_page.evaluate("window.__v2.eye === 'hyperopia' && window.__v2.FL > 1.0 && Math.abs(window.__v2.state.m.defocus_mm) < 0.15"),
+                "Stage 6 def-hyper shortcut failed")
     u_page.locator('#tourActions button[data-tact="def-bifocal"]').click()
-    assert_true(u_page.evaluate("window.__v2.eye === 'presbyopia' && window.__v2.bifocalOn"), "Stage 6 bifocal shortcut failed")
+    assert_true(u_page.evaluate("window.__v2.eye === 'presbyopia' && window.__v2.bifocalOn && Math.abs(window.__v2.state.m.u_mm - 250) < 1"),
+                "Stage 6 def-bifocal first click failed")
+    u_page.locator('#tourActions button[data-tact="def-bifocal"]').click()
+    assert_true(u_page.evaluate("window.__v2.eye === 'presbyopia' && window.__v2.bifocalOn && !Number.isFinite(window.__v2.state.m.u_mm)"),
+                "Stage 6 def-bifocal second click Far toggle failed")
 
     # Stage 7: Principal Ray Rules 1, 2, 3 interactive toggles
     u_page.locator('#tourPills button[data-tidx="6"]').click()
