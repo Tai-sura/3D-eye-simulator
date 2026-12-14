@@ -221,8 +221,19 @@
   #tourOverlay.top-dock{top:54px;bottom:auto;padding:7px 11px}
   #tourOverlay.dragging{cursor:grabbing;border-color:rgba(56,189,248,.82);box-shadow:0 16px 38px rgba(0,0,0,.72);user-select:none}
   #tourOverlay[hidden]{display:none}
-  #tourProgTrack{height:3px;border-radius:999px;background:rgba(148,163,184,.18);overflow:hidden;margin-bottom:7px}
-  #tourProgFill{width:0%;height:100%;background:linear-gradient(90deg,#38bdf8,#2dd4bf,#fbbf24);transition:width .12s linear}
+  #tourProgWrap{display:flex;align-items:center;gap:8px;margin-bottom:6px;user-select:none}
+  #tourProgTrack{position:relative;flex:1;height:5px;border-radius:999px;background:rgba(148,163,184,.22);cursor:pointer;touch-action:none}
+  #tourProgTrack::before{content:'';position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+  #tourProgTrack:hover,#tourProgWrap.scrubbing #tourProgTrack{height:7px}
+  #tourProgFill{width:0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#2dd4bf,#fbbf24);transition:width .1s linear;pointer-events:none}
+  #tourProgTicks{position:absolute;inset:0;pointer-events:none}
+  .tourTick{position:absolute;top:0;bottom:0;width:1.5px;background:rgba(6,12,24,.78);transform:translateX(-0.75px)}
+  #tourProgThumb{position:absolute;top:50%;left:0%;width:11px;height:11px;border-radius:50%;background:#fde68a;border:2px solid #0b1224;box-shadow:0 0 8px rgba(56,189,248,.85);transform:translate(-50%,-50%) scale(.82);transition:left .1s linear,transform .12s;pointer-events:none}
+  #tourProgTrack:hover #tourProgThumb,#tourProgWrap.scrubbing #tourProgThumb{transform:translate(-50%,-50%) scale(1.18);background:#fff}
+  #tourProgWrap.scrubbing #tourProgFill,#tourProgWrap.scrubbing #tourProgThumb{transition:none}
+  #tourProgTip{position:absolute;bottom:14px;left:0%;transform:translateX(-50%);padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;white-space:nowrap;color:#f8fafc;background:rgba(6,12,24,.94);border:1px solid rgba(56,189,248,.5);pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.5);z-index:2}
+  #tourProgTip[hidden]{display:none}
+  #tourTimeLbl{font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;color:#9bb3d8;white-space:nowrap;flex:none}
   .tourHead{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px}
   .tourHeadL{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto}
   #tourDragHandle{display:inline-flex;align-items:center;justify-content:center;padding:2px 4px;border-radius:4px;
@@ -881,7 +892,15 @@
 
 <!-- Guided 3D Cinema Tour Overlay -->
 <section id="tourOverlay" hidden aria-label="Guided 3D Tour">
-  <div id="tourProgTrack"><div id="tourProgFill"></div></div>
+  <div id="tourProgWrap" role="slider" tabindex="0" aria-label="Tour Timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div id="tourProgTrack">
+      <div id="tourProgFill"></div>
+      <div id="tourProgTicks" aria-hidden="true"></div>
+      <div id="tourProgThumb" aria-hidden="true"></div>
+      <div id="tourProgTip" hidden aria-hidden="true"></div>
+    </div>
+    <span id="tourTimeLbl" aria-live="off">0:00 / 2:24</span>
+  </div>
   <div class="tourHead">
     <div class="tourHeadL">
       <span id="tourDragHandle" data-tour-drag-handle="true" title="拖拉移動位置（雙擊重設） · Drag to move (dblclick reset)">
@@ -2995,7 +3014,8 @@
         item.pos.needsUpdate = true;
       }
       if (glbParts.Pupil_Backplate) {
-        glbParts.Pupil_Backplate.scale.setScalar(Math.max(1, (pupilMm / 2 + 0.45) / (0.25 * GLB_SCALE)));
+        const ps = Math.max(1, (pupilMm / 2 + 0.45) / (0.25 * GLB_SCALE));
+        glbParts.Pupil_Backplate.scale.set(ps, ps, 1);
       }
     }
     if (glbCustomAnatomy && glbCustomAnatomy.irisMuscles) {
@@ -6567,7 +6587,7 @@
   /* ---------------- Bilingual Guided 3D Cinema Tour (8 Stages + Multi-Keyframe Cam + 3D FX + Voiceover) ---------------- */
   let tourInternalSwitch = false, tourSnapshot = null, tourAudioEl = null, tourSpeechActive = false, tourEndWait = 0;
   const tour = {
-    active: false, stageIndex: 0, playing: true, voiceOn: true, bilingual: true,
+    active: false, stageIndex: 0, playing: true, voiceOn: true, bilingual: true, scrubbing: false,
     elapsed: 0, progress: 0, tx: 0, ty: 0,
     userCamOverride: false, manualInteract: false, fxTime: 0, lastChoreoKey: '',
   };
@@ -6650,7 +6670,15 @@
         rayDisplayMode = 'object'; cutawayMode = 'cutaway'; labelsOn = false; stage2dOn = false; sidePanelOn = false;
         lensPipOn = window.innerWidth > 767; pipMode = 'lens';
         buildEyeGeom(); setView('side', !inst);
-        startAccPlayback(0, 4.0, true);
+        state.A = inst ? 4.0 : 0; state.m = model(state.A); paint();
+      },
+      choreo: (p) => {
+        const targetA = p < 0.08 ? 0 : (p >= 0.72 ? 4.0 : +(4.0 * easeInOutCubic((p - 0.08) / 0.64)).toFixed(2));
+        if (curU === 'near' && Math.abs(targetA - state.A) < 0.03) return false;
+        autoAcc = false; accAnim.active = false; tween.aTarget = null;
+        curU = 'near'; uMm = 250; OPT.uObj = 0.250;
+        state.A = targetA; state.m = model(state.A); paint();
+        return true;
       },
     },
     {
@@ -6677,10 +6705,16 @@
       },
       choreo: (p) => {
         const want = p < 0.48 ? 'bright' : 'dim';
-        if (lightPreset === want) return false;
+        const tgtMm = want === 'bright' ? 2.2 : 6.5;
+        if (lightPreset === want && (!tour.scrubbing || Math.abs(pupilMm - tgtMm) < 0.05)) return false;
         lightPreset = want;
-        tween.pupilTarget = want === 'bright' ? 2.2 : 6.5;
-        tween.active = true;
+        if (tour.scrubbing) {
+          tween.pupilTarget = null; tween.active = false;
+          pupilMm = tgtMm; OPT.pupil = pupilMm / 1000;
+          state.m = model(state.A); paint();
+        } else {
+          tween.pupilTarget = tgtMm; tween.active = true;
+        }
         return true;
       },
     },
@@ -6768,7 +6802,8 @@
         } else if (key === 'act1_fix') {
           stopGlassAnim();
           curEye = 'myopia'; presbyCase = 'only'; bifocalOn = false;
-          triggerBioGlassPlay(slideDur);
+          if (tour.scrubbing) { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; buildEyeGeom(); applyOneClickCorrection(); }
+          else triggerBioGlassPlay(slideDur);
         } else if (key === 'act2_blur') {
           stopGlassAnim();
           curEye = 'hyperopia'; presbyCase = 'only'; bifocalOn = false; FL = 0;
@@ -6778,7 +6813,8 @@
         } else if (key === 'act2_fix') {
           stopGlassAnim();
           curEye = 'hyperopia'; presbyCase = 'only'; bifocalOn = false;
-          triggerBioGlassPlay(slideDur);
+          if (tour.scrubbing) { curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 4.0; buildEyeGeom(); applyOneClickCorrection(); }
+          else triggerBioGlassPlay(slideDur);
         } else if (key === 'act3_bf_far') {
           stopGlassAnim();
           curEye = 'presbyopia'; presbyCase = 'bifocal'; bifocalOn = true;
@@ -6896,7 +6932,7 @@
     }
     tourSpeechActive = false;
   }
-  function playTourAudio(stage, targetLang) {
+  function playTourAudio(stage, targetLang, startFrac = 0) {
     stopTourAudio();
     tourEndWait = 0;
     if (!tour.active || !tour.voiceOn || !tour.playing || !stage) return;
@@ -6906,6 +6942,12 @@
       a.preload = 'auto';
       a.src = src;
       tourAudioEl = a;
+      const frac = Math.max(0, Math.min(0.98, Number(startFrac) || 0));
+      const seekAudio = () => {
+        if (tourAudioEl !== a || frac <= 0.005 || !Number.isFinite(a.duration) || a.duration <= 0.2) return;
+        try { a.currentTime = Math.max(0, Math.min(a.duration - 0.15, frac * a.duration)); } catch (e) {}
+      };
+      if (frac > 0.005) a.addEventListener('loadedmetadata', seekAudio, { once: true });
       a.onended = () => { if (tourAudioEl === a) tourEndWait = 0.85; };
       a.onerror = () => {
         if (tourAudioEl !== a) return;
@@ -6919,6 +6961,7 @@
         }
       };
       try {
+        if (a.readyState >= 1) seekAudio();
         const p = a.play();
         if (p && typeof p.catch === 'function') p.catch(() => {});
       } catch (e) {}
@@ -7045,6 +7088,77 @@
         + `<button type="button" class="tourActBtn" data-tact="go-quiz">\u25b6 ${zh ? '進入 DSE 自測' : 'Start Quiz'}</button>`;
     }
   }
+  let lastTickLang = '';
+  function getTourTimelineMetrics() {
+    const isEn = lang === 'en';
+    const durs = TOUR_STAGES.map((s) => (isEn ? (s.durationSecEn || s.durationSec) : s.durationSec));
+    const starts = [];
+    let total = 0;
+    for (const d of durs) { starts.push(total); total += d; }
+    return { durs, starts, total };
+  }
+  function fmtTourSec(sec) {
+    const s = Math.max(0, Math.round(sec));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function updateTourProgVisual(stageIdx = tour.stageIndex, stageP = tour.progress) {
+    const met = getTourTimelineMetrics();
+    const idx = Math.max(0, Math.min(TOUR_STAGES.length - 1, stageIdx));
+    const p = Math.max(0, Math.min(1, stageP));
+    const curSec = met.starts[idx] + p * met.durs[idx];
+    const pct = met.total > 0 ? Math.max(0, Math.min(100, (curSec / met.total) * 100)) : 0;
+    const pf = $('tourProgFill'), th = $('tourProgThumb'), wr = $('tourProgWrap'), tm = $('tourTimeLbl'), tk = $('tourProgTicks');
+    if (pf) pf.style.width = pct.toFixed(2) + '%';
+    if (th) th.style.left = pct.toFixed(2) + '%';
+    if (wr) wr.setAttribute('aria-valuenow', String(Math.round(pct)));
+    if (tm) tm.textContent = `${fmtTourSec(curSec)} / ${fmtTourSec(met.total)}`;
+    if (tk && (lastTickLang !== lang || tk.childElementCount !== TOUR_STAGES.length - 1)) {
+      lastTickLang = lang;
+      tk.innerHTML = met.starts.slice(1).map((stSec) => `<span class="tourTick" style="left:${((stSec / met.total) * 100).toFixed(3)}%"></span>`).join('');
+    }
+  }
+  function seekTourGlobal(globalFrac, opts = {}) {
+    if (!tour.active) return;
+    const met = getTourTimelineMetrics();
+    const gf = Math.max(0, Math.min(0.999, Number(globalFrac) || 0));
+    const targetSec = gf * met.total;
+    let targetIdx = TOUR_STAGES.length - 1;
+    for (let i = 0; i < TOUR_STAGES.length; i++) {
+      if (targetSec < met.starts[i] + met.durs[i] || i === TOUR_STAGES.length - 1) { targetIdx = i; break; }
+    }
+    const localP = Math.max(0, Math.min(0.998, (targetSec - met.starts[targetIdx]) / Math.max(0.1, met.durs[targetIdx])));
+    const changedStage = targetIdx !== tour.stageIndex;
+    if (changedStage) {
+      setTourStage(targetIdx, { instant: true, silent: true });
+    }
+    const st = TOUR_STAGES[targetIdx];
+    tour.progress = localP;
+    tour.elapsed = localP * met.durs[targetIdx];
+    tour.manualInteract = false;
+    tour.userCamOverride = false;
+    tourEndWait = 0;
+    if (st.camTrack) {
+      const kf = evalCamTrack(st.camTrack, localP);
+      if (kf) setCustomCamera(kf[0], kf[1], kf[2], kf[3], false);
+    }
+    if (st.choreo) st.choreo(localP);
+    renderTourActions(st);
+    updateTourProgVisual(targetIdx, localP);
+    if (opts.commitAudio && tour.playing && tour.voiceOn) {
+      if (!changedStage && tourAudioEl && Number.isFinite(tourAudioEl.duration) && tourAudioEl.duration > 0.2) {
+        try {
+          tourAudioEl.currentTime = Math.max(0, Math.min(tourAudioEl.duration - 0.15, localP * tourAudioEl.duration));
+          const p = tourAudioEl.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (e) { playTourAudio(st, lang, localP); }
+      } else {
+        playTourAudio(st, lang, localP);
+      }
+    } else if (changedStage && !tour.playing) {
+      stopTourAudio();
+    }
+    markDirty(true);
+  }
   function renderTourUI() {
     const ov = $('tourOverlay'); if (!ov) return;
     ov.hidden = !tour.active;
@@ -7073,7 +7187,7 @@
     secEl.innerHTML = renderTourKeywords(st.subtitle[secLang], st.keywords[secLang], 'sec');
     renderTourActions(st);
     $('tourPills').innerHTML = TOUR_STAGES.map((s, i) => `<button type="button" class="tourPill ${i === tour.stageIndex ? 'on' : ''}" data-tidx="${i}">${s.short[priLang]}</button>`).join('');
-    $('tourProgFill').style.width = (((tour.stageIndex + Math.max(0, Math.min(1, tour.progress))) / TOUR_STAGES.length) * 100).toFixed(2) + '%';
+    updateTourProgVisual(tour.stageIndex, tour.progress);
     syncTourCardPosition();
   }
   function evalCamTrack(track, p) {
@@ -7172,7 +7286,7 @@
   function toggleTourPlay() {
     if (!tour.active) return;
     tour.playing = !tour.playing;
-    if (tour.playing) playTourAudio(TOUR_STAGES[tour.stageIndex], lang);
+    if (tour.playing) playTourAudio(TOUR_STAGES[tour.stageIndex], lang, tour.progress);
     else stopTourAudio();
     renderTourUI();
   }
@@ -7257,7 +7371,7 @@
       e.stopPropagation(); tour.tx = 0; tour.ty = 0; syncTourCardPosition();
     });
     ov.addEventListener('pointerdown', (e) => {
-      if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button, input, canvas')) return;
+      if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button, input, canvas, #tourProgWrap')) return;
       e.preventDefault(); e.stopPropagation();
       const r = ov.getBoundingClientRect();
       const baseL = r.left - tour.tx, baseT = r.top - tour.ty;
@@ -7282,6 +7396,69 @@
     };
     ov.addEventListener('pointerup', endDrag);
     ov.addEventListener('pointercancel', endDrag);
+  })();
+  (() => {
+    const trk = $('tourProgTrack'), wr = $('tourProgWrap'), tip = $('tourProgTip');
+    if (!trk || !wr) return;
+    let scrubId = null;
+    const calcFrac = (clientX) => {
+      const r = trk.getBoundingClientRect();
+      return r.width > 0 ? Math.max(0, Math.min(0.999, (clientX - r.left) / r.width)) : 0;
+    };
+    const showTip = (gf) => {
+      if (!tip) return;
+      const met = getTourTimelineMetrics(), sec = gf * met.total;
+      let si = TOUR_STAGES.length - 1;
+      for (let i = 0; i < TOUR_STAGES.length; i++) {
+        if (sec < met.starts[i] + met.durs[i] || i === TOUR_STAGES.length - 1) { si = i; break; }
+      }
+      const st = TOUR_STAGES[si];
+      tip.hidden = false;
+      tip.style.left = Math.max(8, Math.min(92, gf * 100)).toFixed(1) + '%';
+      tip.textContent = `${st.short[lang === 'en' ? 'en' : 'zh']} \u00b7 ${fmtTourSec(sec)}`;
+    };
+    trk.addEventListener('pointerdown', (e) => {
+      if (!tour.active || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault(); e.stopPropagation();
+      scrubId = e.pointerId;
+      tour.scrubbing = true;
+      wr.classList.add('scrubbing');
+      try { trk.setPointerCapture(e.pointerId); } catch (err) {}
+      const gf = calcFrac(e.clientX);
+      seekTourGlobal(gf, { commitAudio: false });
+      showTip(gf);
+    });
+    trk.addEventListener('pointermove', (e) => {
+      if (!tour.active) return;
+      const gf = calcFrac(e.clientX);
+      if (scrubId === e.pointerId && tour.scrubbing) {
+        seekTourGlobal(gf, { commitAudio: false });
+      }
+      showTip(gf);
+    });
+    const endScrub = (e) => {
+      if (scrubId !== e.pointerId || !tour.scrubbing) return;
+      const gf = calcFrac(e.clientX);
+      scrubId = null;
+      tour.scrubbing = false;
+      wr.classList.remove('scrubbing');
+      try { if (trk.hasPointerCapture(e.pointerId)) trk.releasePointerCapture(e.pointerId); } catch (err) {}
+      seekTourGlobal(gf, { commitAudio: true });
+      if (tip && e.type === 'pointercancel') tip.hidden = true;
+    };
+    trk.addEventListener('pointerup', endScrub);
+    trk.addEventListener('pointercancel', endScrub);
+    trk.addEventListener('pointerleave', () => { if (!tour.scrubbing && tip) tip.hidden = true; });
+    wr.addEventListener('keydown', (e) => {
+      if (!tour.active) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault(); e.stopPropagation();
+        const met = getTourTimelineMetrics();
+        const curSec = met.starts[tour.stageIndex] + tour.progress * met.durs[tour.stageIndex];
+        const curGf = met.total > 0 ? curSec / met.total : 0;
+        seekTourGlobal(curGf + (e.key === 'ArrowRight' ? 0.03 : -0.03), { commitAudio: true });
+      }
+    });
   })();
   window.addEventListener('keydown', (e) => {
     if (!tour.active) return;
@@ -7490,7 +7667,7 @@
       if (!still) tween.active = false;
       paint();
     }
-    if (typeof tour !== 'undefined' && tour.active && tour.playing) {
+    if (typeof tour !== 'undefined' && tour.active && tour.playing && !tour.scrubbing) {
       const st = TOUR_STAGES[tour.stageIndex];
       const dur = lang === 'en' ? (st.durationSecEn || st.durationSec) : st.durationSec;
       let nextP = tour.progress;
@@ -7508,8 +7685,7 @@
       if (tour.active) {
         if (Math.abs(nextP - tour.progress) > 0.004) {
           tour.progress = nextP;
-          const pf = $('tourProgFill');
-          if (pf) pf.style.width = (((tour.stageIndex + nextP) / TOUR_STAGES.length) * 100).toFixed(2) + '%';
+          updateTourProgVisual(tour.stageIndex, nextP);
         }
         if (!tour.userCamOverride && st.camTrack && cam.smooth) {
           const kf = evalCamTrack(st.camTrack, tour.progress);
@@ -7624,7 +7800,7 @@
   window.__v2 = {
     get mode() { return curMode; }, get eye() { return curEye; }, get bioDefectCause() { return bioDefectCause; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get corrObjStyle() { return corrObjStyle; }, get bioCvdMode() { return bioCvdMode; }, get lang() { return lang; },
     get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, progress: tour.progress, tourFxActive: tourFxGroup.visible, audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'] }; },
-    startTour, stopTour, setTourStage, toggleTourPlay, toggleTourVoice, toggleTourBilingual,
+    startTour, stopTour, setTourStage, toggleTourPlay, toggleTourVoice, toggleTourBilingual, seekTourGlobal,
     setTourProgress: (p) => {
       if (!tour.active) return;
       const clamped = Math.max(0, Math.min(1, Number(p) || 0));

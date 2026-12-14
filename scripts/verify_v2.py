@@ -749,7 +749,37 @@ with sync_playwright() as p:
     u_page.wait_for_timeout(120)
     u_page.locator('#tourActions button[data-tact="pupil-dim"]').click()
     u_page.wait_for_function("window.__v2.pupilMm >= 5.5", timeout=6000)
-    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 3 && window.__v2.pipMode === 'pupil' && window.__v2.pupilMm >= 5.5"), "Stage 4 dim pupil action failed")
+    bp_z = u_page.evaluate("""() => {
+      const T = window.THREE; let maxZ = -1e9, p = null;
+      window.__app.scene.traverse((o) => { if (o.isMesh && o.name === 'Pupil_Backplate') p = o; });
+      if (!p) return null;
+      p.updateWorldMatrix(true, false);
+      const pos = p.geometry.attributes.position, v = new T.Vector3();
+      for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(p.matrixWorld); if (v.z > maxZ) maxZ = v.z; }
+      return +maxZ.toFixed(2);
+    }""")
+    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 3 && window.__v2.pipMode === 'pupil' && window.__v2.pupilMm >= 5.5") and (bp_z is not None and bp_z < 9.0),
+                f"Stage 4 dim pupil or Pupil_Backplate Z behind iris failed: bp_z={bp_z}")
+
+    # Test Draggable 8-Chapter Timeline Scrubber (#tourProgWrap / #tourProgTrack)
+    tl_chk = u_page.evaluate("""() => ({
+      ticks: document.querySelectorAll('#tourProgTicks .tourTick').length,
+      time: document.getElementById('tourTimeLbl')?.innerText || ''
+    })""")
+    assert_true(tl_chk["ticks"] == 7 and "/" in tl_chk["time"], f"Expected 7 chapter ticks and time label: {tl_chk}")
+    trk_box = u_page.locator("#tourProgTrack").bounding_box()
+    u_page.mouse.click(trk_box["x"] + trk_box["width"] * 0.62, trk_box["y"] + trk_box["height"] / 2)
+    u_page.wait_for_timeout(100)
+    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 5") and u_page.evaluate("parseFloat(document.getElementById('tourProgFill').style.width) > 55") and u_page.evaluate("!document.getElementById('tourOverlay').style.getPropertyValue('--tx') || parseFloat(document.getElementById('tourOverlay').style.getPropertyValue('--tx')) === 0"),
+                f"Expected clicking 62% on timeline scrubber to jump into Stage 6 without dragging card: stage={u_page.evaluate('window.__v2.tour.stageIndex')}")
+    trk_box2 = u_page.locator("#tourProgTrack").bounding_box()
+    u_page.mouse.click(trk_box2["x"] + trk_box2["width"] * 0.28, trk_box2["y"] + trk_box2["height"] / 2)
+    u_page.wait_for_timeout(100)
+    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 2 && window.__v2.state.A > 0.3"),
+                "Expected clicking 28% on timeline scrubber to jump into Stage 3 with synchronized accommodation A > 0.3")
+    # Re-restore Stage 4 before continuing Stage 5 next check
+    u_page.locator('#tourPills button[data-tidx="3"]').click()
+    u_page.wait_for_timeout(100)
 
     # Stage 5: Retina, Yellow Spot & Red-Green Colour Blindness Shortcuts
     u_page.locator('#tourPills button[data-tidx="4"]').click()
