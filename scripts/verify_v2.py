@@ -959,29 +959,31 @@ with sync_playwright() as p:
     u_page.wait_for_timeout(120)
     assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 6"), "Expected jump to Stage 7 rayRules")
     u_page.evaluate("window.__v2.setTourProgress(0.20)")
-    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && !window.__v2.rayGroups.pRay2Vis && !window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'fp'") and "Rule 1" in u_page.locator("#tourActions .tourActStatus").inner_text(),
-                "Stage 7 Rule 1 + F' spotlight sync failed")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && !window.__v2.rayGroups.pRay2Vis && !window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'fp' && window.__v2.eyeGhostOn") and "Rule 1" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 Rule 1 + F' spotlight + ghost eyeball failed")
     u_page.evaluate("window.__v2.setTourProgress(0.50)")
-    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && !window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'nodal'") and "Rule 2" in u_page.locator("#tourActions .tourActStatus").inner_text(),
-                "Stage 7 Rule 2 + O/N spotlight sync failed")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && !window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'nodal' && window.__v2.eyeGhostOn") and "Rule 2" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 Rule 2 + O/N spotlight + ghost eyeball failed")
     u_page.evaluate("window.__v2.setTourProgress(0.75)")
-    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'f_obj'") and "Rule 3" in u_page.locator("#tourActions .tourActStatus").inner_text(),
-                "Stage 7 Rule 3 + F spotlight sync failed")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'f_obj' && window.__v2.eyeGhostOn") and "Rule 3" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 Rule 3 + F spotlight + ghost eyeball failed")
     u_page.evaluate("window.__v2.setTourProgress(0.94)")
-    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'img_pt'") and "交會" in u_page.locator("#tourActions .tourActStatus").inner_text(),
-                "Stage 7 all-rays convergence + img_pt spotlight sync failed")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'img_pt' && !window.__v2.eyeGhostOn") and "交會" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 all-rays convergence + full-eye review failed")
+    u_page.locator('#tourActions button[data-tact="rule-ghost"]').click()
+    assert_true(u_page.evaluate("window.__v2.eyeGhostOn"), "Expected rule-ghost toggle to turn Ghost Eye ON")
     u_page.locator('#tourActions button[data-tact="rule-1"]').click()
-    r1_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis })")
-    assert_true(r1_vis["r1"] and not r1_vis["r2"] and not r1_vis["r3"], f"Expected Stage 7 Rule 1 solo: {r1_vis}")
+    r1_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis, ghost: window.__v2.eyeGhostOn })")
+    assert_true(r1_vis["r1"] and not r1_vis["r2"] and not r1_vis["r3"] and r1_vis["ghost"], f"Expected Stage 7 Rule 1 solo + ghost: {r1_vis}")
     u_page.locator('#tourActions button[data-tact="rule-2"]').click()
-    r2_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis })")
-    assert_true((not r2_vis["r1"]) and r2_vis["r2"] and not r2_vis["r3"], f"Expected Stage 7 Rule 2 solo: {r2_vis}")
+    r2_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis, ghost: window.__v2.eyeGhostOn })")
+    assert_true((not r2_vis["r1"]) and r2_vis["r2"] and not r2_vis["r3"] and r2_vis["ghost"], f"Expected Stage 7 Rule 2 solo + ghost: {r2_vis}")
     u_page.locator('#tourActions button[data-tact="rule-3"]').click()
-    r3_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis })")
-    assert_true((not r3_vis["r1"]) and (not r3_vis["r2"]) and r3_vis["r3"], f"Expected Stage 7 Rule 3 solo: {r3_vis}")
+    r3_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis, ghost: window.__v2.eyeGhostOn })")
+    assert_true((not r3_vis["r1"]) and (not r3_vis["r2"]) and r3_vis["r3"] and r3_vis["ghost"], f"Expected Stage 7 Rule 3 solo + ghost: {r3_vis}")
     u_page.locator('#tourActions button[data-tact="rule-all"]').click()
-    rall_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis })")
-    assert_true(rall_vis["r1"] and rall_vis["r2"] and rall_vis["r3"], f"Expected Stage 7 All 3 rays visible: {rall_vis}")
+    rall_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis, ghost: window.__v2.eyeGhostOn })")
+    assert_true(rall_vis["r1"] and rall_vis["r2"] and rall_vis["r3"] and not rall_vis["ghost"], f"Expected Stage 7 All 3 rays visible + full eyeball: {rall_vis}")
 
     # Stage 8: Scaling (inf -> >2f -> 2f -> f-2f) & <f 4-Property Flip + Live EN switch + Esc restore
     u_page.locator('#tourPills button[data-tidx="7"]').click()
