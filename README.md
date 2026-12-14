@@ -1,13 +1,15 @@
 # 3D Eye Simulator · HKDSE 物理 × 生物眼球模擬器
 
 **官方線上入口（Uni+ 推廣頁）**：https://www.unipluseducation.com/ai-learning/humaneyesoptics  
-**Cloudflare Pages 內嵌直連**：https://uniplus-promotion-tools.pages.dev/biology/3d-eye-simulator/  
-**正式 GitHub 儲存庫**：https://github.com/UniPlusEducation/promotion-tools （目錄：`biology/3d-eye-simulator/`，根目錄 [index.html](index.html) 自動導向 `./eye-v2.html`）  
+**正式 GitHub 儲存庫**：https://github.com/UniPlusEducation/promotion-tools （目錄：`cross-topic/3d-eye-simulator/`，根目錄 [index.html](index.html) 自動導向 `./eye-v2.html`）  
 **本機／正式檔案**：**[eye-v2.html](eye-v2.html)**（舊 `Tai-sura/3D-eye-simulator` repo 已轉為 private 封存保留，不再更新）  
+**功能參考庫與 AI Agent 防錯手冊**：**[references/3d-eye-simulator-playbook.md](references/3d-eye-simulator-playbook.md)**（整理完整功能清單、24 項踩坑總結與可共享防錯檢查表）  
 
 本頁專為香港 HKDSE 物理（透鏡成像）× 生物（視覺調節與瞳孔反射）雙科教學設計：
-- **生物 3D 解剖與考綱對齊**：完整 6 條眼外肌（4 直肌＋上斜肌＋下斜肌，剖視時隱藏對側肌肉防遮擋）、3D／2D 分色虹膜環狀肌與放射狀肌、23 個可點擊構造（含結膜、房水、玻璃狀液、帶血管盲點視盤、黃斑）、石原氏「74」色盲圖（正常／紅／綠色盲）、180° 上下左右倒立視網膜預覽，以及 HKDSE 生物標準用詞與 2019 黃斑「只含視錐細胞」考試口訣；生物頁並提供**零計算 2D 光線圖、雙病因切換與戴鏡前後過渡動畫**。
-- **物理與雙模型模擬**：**正常／近視／遠視／老花**（含 **Case 1 單純老花** 與 **Case 2 近視＋老花 3D 雙焦眼鏡 Bifocal**）切換、**矯正虛像成於未矯正遠點／近點作圖（統一綠色物箭咀＋紫色虛線正立虛像箭咀）**、即時 **組合焦度公式**（$1/f_l + 1/f_e$）、**調節幅度 A = 0–15 D**（0.5x–2.0x 慢速播放）、**晶狀體／瞳孔肌／成像清晰度三頁簽放大視窗**、**2D 薄透鏡（n = 1）／矯正光路雙模式**、**全自訂面板開關／自由拖拉縮放**、獨立凹透鏡實驗室與 10 題雙語測驗。
+- **生物 3D 解剖與考綱對齊**：完整 6 條眼外肌（4 直肌＋上斜肌＋下斜肌，剖視時隱藏對側肌肉防遮擋）、3D／2D 分色虹膜環狀肌與放射狀肌（`Pupil_Backplate` 嚴格置於虹膜背面防穿幫）、23 個可點擊構造（含結膜、房水、玻璃狀液、帶血管盲點視盤、顳側 5° 視軸黃斑）、石原氏「74」色盲圖（正常／紅／綠色盲）、180° 上下左右倒立視網膜預覽，以及 HKDSE 生物標準用詞與 2019 黃斑「視錐為主／中央凹無桿」考試口訣；生物頁並提供**零計算 2D 光線圖、雙病因切換與戴鏡前後過渡動畫**。
+- **物理與雙模型模擬**：**正常／近視／遠視／老花**（含 **Case 1 單純老花** 與 **Case 2 近視＋老花 3D 雙焦眼鏡 Bifocal**）切換、**矯正虛像成於未矯正遠點／近點作圖（統一綠色物箭咀＋紫色虛線正立虛像箭咀）**、即時 **組合焦度公式**（$1/f_l + 1/f_e$）、**調節幅度 A = 0–15 D**（0.5x–2.0x 慢速播放）、**晶狀體／瞳孔肌／成像清晰度三頁簽放大視窗**、**2D 薄透鏡（n = 1）／矯正光路雙模式**、**全自訂面板開關／自由拖拉縮放**、獨立凹透鏡實驗室。
+- **八段雙語 3D 電影導覽與語音同步三重聚光**：內建 16 段 MiniMax 粵語女聲／英語男聲旁白 MP3、可拖拉 8 章節時間軸（支援停駐預覽與音軌精確同步）、第 1 段 ~1.8 秒全標籤速覽自動淡出＋1–8 段語音同步三重聚光（發光膠囊＋3D 脈衝光環＋器官呼吸發光＋字幕關鍵詞亮化），播畢第 8 段自動停止並切為「重播」。
+- **方案 A 浮動無遮罩雙語自測（`#quizOverlay`）**：8 題點擊 3D 器官（`/ 8`）＋ 10 題 2×2 情境選擇題（`/ 10`），附帶雙語 DSE 科目標籤（`Bio` / `Phy` / `Bio × Phy`）、跳題進度點、隱藏劇透橫幅、成績總結回顧頁與退出狀態還原。
 
 > **醫療免責聲明**：本頁為教學示意模擬，所有度數、視力及解剖比例（含教學誇張的晶狀體變厚幅度與矢狀剖視後極黃斑）僅作學科示範，**不能作醫療診斷或視力檢查**。
 
@@ -25,21 +27,23 @@ python -m http.server 8080               # 本機 HTTP，開 http://127.0.0.1:80
 start eye-v2.html                        # 或直接雙擊以 file:// 開啟（自動使用程序幾何眼球模型）
 ```
 
-**常用 URL 參數（`eye-v2.html`）**：`?lang=zh|en`、`?mode=full|physics|concave|biology|quiz`、`?eye=normal|myopia|hyperopia|presbyopia`、`?pcase=only|bifocal`、`?u=near|far|inf|80`（亦支援 `?u_mm=80`）、`?ho=2..20`、`?a=0..15`、`?pupil=2..7`、`?light=bright|normal|dim`、`?corr=1`、`?auto_acc=1`、`?labels=1`、`?panel=1|0`、`?pip=1|0`、`?pipmode=lens|pupil|view`、`?piporient=brain|retina`、`?view=side|iso|lens|front`。  
-預設開啟介面：置中全幅 3D 剖視眼球＋下方 2D 薄透鏡光線圖（`u = 80.0 mm`、`h₀ = 14.5 mm`，處於正常眼生理調節極限 $66.7\text{ mm}$ 以外，點按自動調節即自然調節至 `12.5 D` 清晰成像於視網膜），右側控制面板與左上放大視窗預設隱藏（可點右上角「顯示面板」或底欄按鈕隨時開啟）；三大面板皆可獨立隱藏／還原與拖拉邊界自由縮放（雙擊還原）。操作：3D 畫面拖動旋轉、滾輪縮放、雙擊重設；2D 畫布可直接拖曳物體箭嘴、滾輪縮放。
+**常用 URL 參數（`eye-v2.html`）**：`?lang=zh|en`、`?mode=full|physics|concave|biology|quiz`、`?eye=normal|myopia|hyperopia|presbyopia`、`?pcase=only|bifocal`、`?u=near|far|inf|80`（亦支援 `?u_mm=80`）、`?ho=2..20`、`?a=0..15`、`?pupil=2..7`、`?light=bright|normal|dim`、`?corr=1`、`?auto_acc=1`、`?labels=1`、`?panel=1|0`、`?pip=1|0`、`?pipmode=lens|pupil|view`、`?piporient=brain|retina`、`?view=side|iso|lens|front`、`?tour=1`、`?tstage=0..7`。  
+預設開啟介面：置中全幅 3D 剖視眼球＋下方 2D 光線圖（`u = 250 mm (25 cm)` 近物、`A = 4.0 D` 清晰落於視網膜），並附左上角「晶狀體／瞳孔肌／成像清晰度」放大視窗，右側控制面板預設隱藏（可點右上角「顯示控制面板」或底欄按鈕隨時開啟）；三大面板皆可獨立隱藏／還原與拖拉邊界自由縮放（雙擊還原）。操作：3D 畫面拖動旋轉、滾輪縮放、雙擊重設；2D 畫布可直接拖曳物體箭嘴、滾輪縮放。
 
 ## 檔案
 
 | 檔 | bytes／行數 | 說明 |
 |---|---|---|
-| `eye-v2.html` | **421,226 B（6,383 行）** | **正式入口**：與 `UniPlusEducation/promotion-tools` (`biology/3d-eye-simulator/eye-v2.html`) 同步，含 HKDSE 生物 6 眼外肌＋23 可點擊構造＋零計算生物 2D／戴鏡動畫＋物理雙焦／未矯正遠近點＋三頁簽放大窗＋自由縮放面板＋10 題測驗 |
+| `eye-v2.html` | **577,819 B（8,780 行）** | **正式入口**：與 `UniPlusEducation/promotion-tools` (`cross-topic/3d-eye-simulator/eye-v2.html`) 同步，含 HKDSE 雙科模擬、8 段語音同步三重聚光導覽與方案 A 浮動雙語自測 |
 | `index.html` | 631 B（15 行） | 根目錄導向頁，自動跳轉 `./eye-v2.html` 並保留 query／hash |
 | `assets/human_eye.glb` | 864,112 B | 16 部件解剖級 3D 眼球 GLB（Draco 壓縮，左眼模型 `+X` 顳側，矢狀剖視沿 `x=0` 切開） |
+| `audio/tour_{zh,en}/*.mp3` | 16 檔（合計 2,874,898 B） | 第 1–8 段中英導覽配音 MP3（粵語女聲／英語男聲） |
 | `eye-spike.html` | **211,930 B（3,662 行）** | **V1 原型封存**：早期階段 1–5 單檔實驗版（非對外正式入口） |
 | `vendor/three/three.js` | 1,315,715 B（54,575 行） | three.js **r169**，CommonJS build（由原 `three.cjs` 更名，內容未改），MIT 授權 |
 | `vendor/three/three-addons.js` | — | OrbitControls / GLTFLoader / DRACOLoader / RoomEnvironment bundle |
 | `vendor/three/LICENSE` | 1,081 B | three.js MIT 授權原文 |
-| `scripts/verify_v2.py` | **45,002 B（560 行）** | Playwright 端到端物理／生物／雙焦／三頁簽 PiP／戴鏡動畫／標籤／無障礙與雙語回歸驗證腳本 |
+| `scripts/verify_v2.py` | **85,751 B（1,066 行）** | Playwright 端到端回歸測試腳本（涵蓋物理／生物／雙焦／8 段聚光導覽／時間軸音畫同步／方案 A 自測／無障礙與雙語切換） |
+| `references/` | 7 份規格手冊 | 含 [完整功能參考庫與防錯指南](references/3d-eye-simulator-playbook.md) 及光學、渲染、Blender/Tripo 流程文件 |
 | `_check/` | — | 本地驗收輸出（`.gitignore` 排除，不作 git 追蹤） |
 
 three.js 來源：`npm pack three@0.169.0` → `package/build/three.cjs`（MIT，見 LICENSE），為確保靜態伺服器以 `application/javascript` MIME 回傳與啟用傳輸壓縮而更名為 `vendor/three/three.js`，內容 **byte-identical**（1,315,715 B），頁面以兩行 CommonJS shim 載入，無 import map／外部 CDN。

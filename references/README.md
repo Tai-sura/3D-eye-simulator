@@ -6,6 +6,7 @@ This folder holds curated offline specifications, rendering patterns, asset pipe
 
 | Document | Purpose |
 |---|---|
+| [3d-eye-simulator-playbook.md](./3d-eye-simulator-playbook.md) | **完整功能參考庫、24 項實戰踩坑 Postmortem 紀錄與 AI Agent 防錯開發規範**（對齊線上現行版本 `eye-v2.html`） |
 | [ocular-anatomy-optics-spec.md](./ocular-anatomy-optics-spec.md) | Biometric constants (Navarro/Gullstrand), anatomical part hierarchy, refractive defects, photoreceptor spectral curves, and exact thin-lens / blur-circle formulas |
 | [threejs-eye-rendering-guide.md](./threejs-eye-rendering-guide.md) | Three.js `MeshPhysicalMaterial` cornea/lens transmission, `RoomEnvironment` reflections, stencil clipping caps, GLSL pupil/melanin/cataract shaders, Draco/KTX2 loaders, and HTML+SVG callouts |
 | [blender-tripo-asset-pipeline.md](./blender-tripo-asset-pipeline.md) | End-to-end Blender 5.3 + Tripo3D API v3 + `gltf-transform` asset workflow, multi-mesh eye structure, PBR map baking, and Windows `toktx` setup |
