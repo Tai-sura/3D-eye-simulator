@@ -757,6 +757,8 @@ with sync_playwright() as p:
     # Pause auto-advance for deterministic interactive stage & shortcut checks, then resume before Escape
     u_page.locator("#tourPlay").click()
     assert_true(not u_page.evaluate("window.__v2.tour.playing"), "Expected #tourPlay click to pause tour")
+    u_page.locator('#tourPills button[data-tidx="0"]').click()
+    u_page.wait_for_timeout(100)
 
     # Stage 1 Option 1: ~1.8s full-label peek -> auto-hide -> sequential Organ Spotlight relay
     u_page.evaluate("window.__v2.setTourProgress(0.05)")
@@ -957,17 +959,17 @@ with sync_playwright() as p:
     u_page.wait_for_timeout(120)
     assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 6"), "Expected jump to Stage 7 rayRules")
     u_page.evaluate("window.__v2.setTourProgress(0.20)")
-    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && !window.__v2.rayGroups.pRay2Vis && !window.__v2.rayGroups.pRay3Vis") and "Rule 1" in u_page.locator("#tourActions .tourActStatus").inner_text(),
-                "Stage 7 Rule 1 sync failed")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && !window.__v2.rayGroups.pRay2Vis && !window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'fp'") and "Rule 1" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 Rule 1 + F' spotlight sync failed")
     u_page.evaluate("window.__v2.setTourProgress(0.50)")
-    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && !window.__v2.rayGroups.pRay3Vis") and "Rule 2" in u_page.locator("#tourActions .tourActStatus").inner_text(),
-                "Stage 7 Rule 2 sync failed")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && !window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'nodal'") and "Rule 2" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 Rule 2 + O/N spotlight sync failed")
     u_page.evaluate("window.__v2.setTourProgress(0.75)")
-    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && window.__v2.rayGroups.pRay3Vis") and "Rule 3" in u_page.locator("#tourActions .tourActStatus").inner_text(),
-                "Stage 7 Rule 3 sync failed")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'f_obj'") and "Rule 3" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 Rule 3 + F spotlight sync failed")
     u_page.evaluate("window.__v2.setTourProgress(0.94)")
-    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && window.__v2.rayGroups.pRay3Vis") and "交會" in u_page.locator("#tourActions .tourActStatus").inner_text(),
-                "Stage 7 all-rays convergence sync failed")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && window.__v2.rayGroups.pRay3Vis && window.__v2.tour.spotlightIds[0] === 'img_pt'") and "交會" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 all-rays convergence + img_pt spotlight sync failed")
     u_page.locator('#tourActions button[data-tact="rule-1"]').click()
     r1_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis })")
     assert_true(r1_vis["r1"] and not r1_vis["r2"] and not r1_vis["r3"], f"Expected Stage 7 Rule 1 solo: {r1_vis}")

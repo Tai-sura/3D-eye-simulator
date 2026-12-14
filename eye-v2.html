@@ -480,7 +480,9 @@
   .pipFoot b{color:#7ff7e4;font-weight:700}
   .pipNote{font-size:8.5px;color:var(--ink3);margin-top:2px;line-height:1.25;padding-right:14px}
 
-  #labLayer,#optLabLayer{position:fixed;inset:0;pointer-events:none;z-index:3}
+  #labLayer,#tourSpotLayer{position:fixed;inset:0;pointer-events:none;z-index:3}
+  #tourSpotLayer{z-index:4}
+  #optLabLayer{position:fixed;inset:0;pointer-events:none;z-index:5}
   #labLayer[hidden],#optLabLayer[hidden]{display:none}
   #labLines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
   #labLines path{fill:none;stroke:#dfe8fa;stroke-width:1;opacity:.72}
@@ -504,7 +506,6 @@
   .optTag[hidden]{display:none}
   .optTag.edge{transform:translate(0,-50%);left:14px;border-color:#3ad67a;color:#9ef5c1}
   #labLayer.tour-peek-fade{opacity:0;transition:opacity .45s ease}
-  #tourSpotLayer{position:fixed;inset:0;pointer-events:none;z-index:4}
   #tourSpotLayer[hidden]{display:none}
   #tourSpotLines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
   .spotLine{fill:none;stroke-width:2.2;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(0,0,0,.78))}
@@ -2562,7 +2563,7 @@
       }
     }
     if (tourSpotlightItems.length) {
-      const EXT_SPOT_IDS = new Set(['cornea', 'iris', 'iris_circular', 'iris_radial', 'pupil', 'spectacle', 'sclera', 'muscles']);
+      const EXT_SPOT_IDS = new Set(['cornea', 'iris', 'iris_circular', 'iris_radial', 'pupil', 'spectacle', 'sclera', 'muscles', 'fp', 'f_obj', 'nodal', 'img_pt']);
       const distScale = Math.max(0.75, Math.min(1.45, cam.dist / 48));
       const ripPhase = ((tSec * 0.92) % 1 + 1) % 1;
       for (let i = 0; i < Math.min(2, tourSpotlightItems.length); i++) {
@@ -2600,6 +2601,7 @@
     for (const tid of ids) {
       if (orgId === tid) return true;
       if ((tid === 'iris_circular' || tid === 'iris_radial') && orgId === 'iris') return true;
+      if (tid === 'nodal' && orgId === 'lens') return true;
       if (tid === 'blindspot' && orgId === 'nerve') return true;
     }
     return false;
@@ -4066,7 +4068,12 @@
   const chipEls = {}, labW = new Map();
   let chipsBuilt = false;
   function getOrganAnchor(id) {
-    if (id === 'spectacle') return [isGlbActive() ? 0.12 : 0, -7.6, OPT.apex + LENS_D * 1000];
+    const rx = isGlbActive() ? 0.12 : 0;
+    if (id === 'spectacle') return [rx, -7.6, OPT.apex + LENS_D * 1000];
+    if (id === 'fp') return Number.isFinite(lastOptPts.zFp) ? [rx, 0, lastOptPts.zFp] : [rx, 0, OPT.apex - eyeL()];
+    if (id === 'f_obj') return Number.isFinite(lastOptPts.zF) ? [rx, 0, lastOptPts.zF] : null;
+    if (id === 'nodal') return Number.isFinite(lastOptPts.zN) ? [rx, 0, lastOptPts.zN] : [rx, 0, 8.2];
+    if (id === 'img_pt') return (lastOptPts.hasImg && Number.isFinite(lastOptPts.zImg)) ? [rx, lastOptPts.yImg, lastOptPts.zImg] : [rx, 0, OPT.apex - eyeL()];
     const def = LAB_DEFS.find((d) => d.id === id);
     return def ? def.anchor() : null;
   }
@@ -4185,7 +4192,7 @@
       return;
     }
     const W = window.innerWidth, H = window.innerHeight, zh = lang === 'zh';
-    const INTACT_OK = new Set(['cornea', 'iris', 'iris_circular', 'iris_radial', 'pupil', 'spectacle', 'sclera', 'muscles']);
+    const INTACT_OK = new Set(['cornea', 'iris', 'iris_circular', 'iris_radial', 'pupil', 'spectacle', 'sclera', 'muscles', 'fp', 'f_obj', 'nodal', 'img_pt']);
     const intact = isEffectiveIntact();
     const s2 = $('stage2d'), ov = $('tourOverlay'), pip = $('lensPip');
     const ovVis = ov && !ov.hidden && getComputedStyle(ov).display !== 'none';
@@ -4297,9 +4304,9 @@
     const botLim = Math.max(topLim + 40, ((isStage2dOpen() && s2) ? s2.getBoundingClientRect().top : ((W <= 767 && sidePanelOn && !theaterOn) ? $('sidePanel').getBoundingClientRect().top : H - 64)) - 10);
     const pts = [
       { k: '2F', txt: '2F', y: 0, z: lastOptPts.z2F, dy: 14 },
-      { k: 'F', txt: 'F', y: 0, z: lastOptPts.zF, dy: lastOptPts.hasSpecNearObj ? 20 : 14 },
-      { k: 'N', txt: 'N', y: 0, z: lastOptPts.zN, dy: -18 },
-      { k: 'Fp', txt: 'F′', y: 0, z: lastOptPts.zFp, dy: 14 },
+      { k: 'F', txt: 'F', y: 0, z: lastOptPts.zF, dy: lastOptPts.hasSpecNearObj ? 26 : 26 },
+      { k: 'N', txt: 'N', y: 0, z: lastOptPts.zN, dy: -20 },
+      { k: 'Fp', txt: 'F′', y: 0, z: lastOptPts.zFp, dy: 26 },
       { k: '2Fp', txt: '2F′', y: 0, z: lastOptPts.z2Fp, dy: 14 },
     ];
     if (lastOptPts.hasObj) pts.push({ k: 'obj', txt: `↑ ${t.optObjLbl} (${lastOptPts.uTxt})`, y: lastOptPts.yObj, z: lastOptPts.zObj, dy: -18, pinLeft: true });
@@ -4307,7 +4314,7 @@
     else ensureOptTag('obj').hidden = true;
     if (lastOptPts.hasImg && Number.isFinite(lastOptPts.zImg)) {
       const onRet = Math.abs(lastOptPts.zImg - (OPT.apex - eyeL())) <= 0.15;
-      pts.push({ k: 'img', txt: onRet ? `${t.optImgLbl} ✓` : t.optImgLbl, y: lastOptPts.yImg, z: lastOptPts.zImg, dy: lastOptPts.yImg < -0.25 ? 14 : -22 });
+      pts.push({ k: 'img', txt: onRet ? `${t.optImgLbl} ✓` : t.optImgLbl, y: lastOptPts.yImg, z: lastOptPts.zImg, dy: lastOptPts.yImg < -0.25 ? 28 : -24 });
     } else ensureOptTag('img').hidden = true;
     if (lastOptPts.hasSpecVirt) {
       const vTxt = lastOptPts.virtKind === 'farPt' ? t.optFarPtLbl(lastOptPts.farPtCm) : t.optNearPtLbl(lastOptPts.nearPtCm);
@@ -7694,9 +7701,10 @@
         };
     }
     if (st.id === 'rayRules') {
-      if (rayFlags.r1 && !rayFlags.r2 && !rayFlags.r3) return { key: 'rr:1', items: [{ id: 'retina', nameZh: '像方焦點 F\u2032', nameEn: 'Focal point F\u2032', actZh: 'Rule 1 折向焦點', actEn: 'Rule 1 -> F\u2032', color: '#ff8c8c', side: 'R' }], kwZh: ['Rule 1', 'F\u2032'], kwEn: ['Rule 1', 'F prime'] };
-      if (rayFlags.r2 && !rayFlags.r3) return { key: 'rr:2', items: [{ id: 'lens', nameZh: '光心 O/N', nameEn: 'Optical centre O/N', actZh: 'Rule 2 直行不偏折', actEn: 'Rule 2 Straight line', color: '#4fd1a5', side: 'L' }], kwZh: ['Rule 2', 'O/N'], kwEn: ['Rule 2', 'O/N'] };
-      return { key: 'rr:3', items: [{ id: 'lens', actZh: '三線交會成像', actEn: '3 rays converge', color: '#ffd479', side: 'L' }], kwZh: ['Rule 3', 'F\u2192平行出射'], kwEn: ['Rule 3', 'converging'] };
+      if (rayFlags.r1 && !rayFlags.r2 && !rayFlags.r3) return { key: 'rr:1', items: [{ id: 'fp', nameZh: '像方焦點 F\u2032', nameEn: 'Focal point F\u2032', actZh: 'Rule 1 折向焦點', actEn: 'Rule 1 -> F\u2032', color: '#ff8c8c', side: 'R' }], kwZh: ['Rule 1', 'F\u2032'], kwEn: ['Rule 1', 'F prime'] };
+      if (rayFlags.r2 && !rayFlags.r3) return { key: 'rr:2', items: [{ id: 'nodal', nameZh: '光心 O/N', nameEn: 'Optical centre O/N', actZh: 'Rule 2 直行不偏折', actEn: 'Rule 2 Straight line', color: '#4fd1a5', side: 'L' }], kwZh: ['Rule 2', 'O/N'], kwEn: ['Rule 2', 'O/N'] };
+      if (rayFlags.r3 && !rayFlags.bundle) return { key: 'rr:3', items: [{ id: 'f_obj', nameZh: '物方焦點 F', nameEn: 'Object focus F', actZh: 'Rule 3 過 F 平行出射', actEn: 'Rule 3 via F -> //', color: '#ffd479', side: 'L' }], kwZh: ['Rule 3', 'F\u2192平行出射'], kwEn: ['Rule 3'] };
+      return { key: 'rr:all', items: [{ id: 'img_pt', nameZh: '實像交會點', nameEn: 'Real image focus', actZh: '三線交會成像', actEn: 'All 3 rays converge', color: '#ffd479', side: 'R' }], kwZh: ['Rule 1', 'Rule 2', 'Rule 3', 'F\u2192平行出射'], kwEn: ['converging'] };
     }
     if (st.id === 'magnifyFlip') {
       return p < 0.16
