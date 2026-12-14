@@ -706,7 +706,7 @@ with sync_playwright() as p:
     assert_true(bio_myo_init["uInf"] and bio_myo_init["def"] < -0.5 and bio_myo_init["focusPos"] == "front" and bio_myo_init["blurOn"] and not bio_myo_init["clearOn"],
                 f"Expected consistent far-blur state on ?mode=biology&eye=myopia: {bio_myo_init}")
 
-    # 7. Bilingual Guided 3D Cinema Tour + Stage 5 Red-Green Colour Blindness + 14 Audio MP3s
+    # 7. Bilingual 8-Stage Guided 3D Cinema Tour + Stage 5 CVD + Stage 7 Ray Rules + Stage 8 Scale & <f Flip + 16 Audio MP3s
     u_page.goto(V2_HTTP, wait_until="networkidle")
     u_page.wait_for_function("window.__ready === true", timeout=15000)
     assert_true(u_page.locator("#tourOverlay").is_hidden() and "導覽講解" in u_page.locator("#btnTour").inner_text(),
@@ -721,11 +721,11 @@ with sync_playwright() as p:
       secKw: document.querySelectorAll('#tourSubSecondary .tourKw.sec').length,
       pills: document.querySelectorAll('#tourPills .tourPill').length
     })""")
-    assert_true(t1["t"]["active"] and t1["t"]["stageCount"] == 7 and t1["t"]["stageIndex"] == 0 and "on" in t1["btnCls"] and "導覽中" in t1["btnTxt"] and t1["priKw"] >= 3 and t1["secKw"] >= 2 and t1["pills"] == 7,
-                f"Expected active bilingual Stage 1 tour overlay: {t1}")
+    assert_true(t1["t"]["active"] and t1["t"]["stageCount"] == 8 and t1["t"]["stageIndex"] == 0 and t1["t"]["tourFxActive"] and "on" in t1["btnCls"] and "導覽中" in t1["btnTxt"] and t1["priKw"] >= 3 and t1["secKw"] >= 2 and t1["pills"] == 8,
+                f"Expected active bilingual Stage 1 tour overlay (8 stages + 3D FX): {t1}")
 
     audio_checks = u_page.evaluate("""async () => {
-      const files = ['01-overview.mp3','02-cornea.mp3','03-accommodation.mp3','04-pupilReflex.mp3','05-retinaColor.mp3','06-defects.mp3','07-thinLensQuiz.mp3'];
+      const files = ['01-overview.mp3','02-cornea.mp3','03-accommodation.mp3','04-pupilReflex.mp3','05-retinaColor.mp3','06-defects.mp3','07-rayRules.mp3','08-magnifyFlip.mp3'];
       const res = [];
       for (const l of ['tour_zh', 'tour_en']) {
         for (const f of files) {
@@ -735,8 +735,8 @@ with sync_playwright() as p:
       }
       return res;
     }""")
-    assert_true(len(audio_checks) == 14 and all(a["status"] == 200 and a["len"] > 50000 for a in audio_checks),
-                f"Expected all 14 tour MP3s served HTTP 200 (>50KB): {audio_checks}")
+    assert_true(len(audio_checks) == 16 and all(a["status"] == 200 and a["len"] > 50000 for a in audio_checks),
+                f"Expected all 16 tour MP3s served HTTP 200 (>50KB): {audio_checks}")
     # Pause auto-advance for deterministic interactive stage & shortcut checks, then resume before Escape
     u_page.locator("#tourPlay").click()
     assert_true(not u_page.evaluate("window.__v2.tour.playing"), "Expected #tourPlay click to pause tour")
@@ -775,6 +775,38 @@ with sync_playwright() as p:
                 f"Expected Stage 6 top-docked clear of #stage2d: {ov6}")
     u_page.locator('#tourActions button[data-tact="def-bifocal"]').click()
     assert_true(u_page.evaluate("window.__v2.eye === 'presbyopia' && window.__v2.bifocalOn"), "Stage 6 bifocal shortcut failed")
+
+    # Stage 7: Principal Ray Rules 1, 2, 3 interactive toggles
+    u_page.locator('#tourPills button[data-tidx="6"]').click()
+    u_page.wait_for_timeout(120)
+    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 6"), "Expected jump to Stage 7 rayRules")
+    u_page.locator('#tourActions button[data-tact="rule-1"]').click()
+    r1_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis })")
+    assert_true(r1_vis["r1"] and not r1_vis["r2"] and not r1_vis["r3"], f"Expected Stage 7 Rule 1 solo: {r1_vis}")
+    u_page.locator('#tourActions button[data-tact="rule-2"]').click()
+    r2_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis })")
+    assert_true((not r2_vis["r1"]) and r2_vis["r2"] and not r2_vis["r3"], f"Expected Stage 7 Rule 2 solo: {r2_vis}")
+    u_page.locator('#tourActions button[data-tact="rule-3"]').click()
+    r3_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis })")
+    assert_true((not r3_vis["r1"]) and (not r3_vis["r2"]) and r3_vis["r3"], f"Expected Stage 7 Rule 3 solo: {r3_vis}")
+    u_page.locator('#tourActions button[data-tact="rule-all"]').click()
+    rall_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis })")
+    assert_true(rall_vis["r1"] and rall_vis["r2"] and rall_vis["r3"], f"Expected Stage 7 All 3 rays visible: {rall_vis}")
+
+    # Stage 8: Scaling (inf -> >2f -> 2f -> f-2f) & <f 4-Property Flip + Live EN switch + Esc restore
+    u_page.locator('#tourPills button[data-tidx="7"]').click()
+    u_page.wait_for_timeout(120)
+    u_page.locator('#tourActions button[data-tact="mag-gt2f"]').click()
+    assert_true(u_page.evaluate("window.__v2.state.m.imaging.mag < 0.95 && window.__v2.state.m.imaging.nature === 'real'"), "Expected >2f diminished real")
+    u_page.locator('#tourActions button[data-tact="mag-2f"]').click()
+    assert_true(u_page.evaluate("Math.abs(window.__v2.state.m.imaging.mag - 1.0) < 0.05 && window.__v2.state.m.imaging.nature === 'real'"), "Expected 2f same-size real")
+    u_page.locator('#tourActions button[data-tact="mag-f2f"]').click()
+    assert_true(u_page.evaluate("window.__v2.state.m.imaging.mag > 1.5 && window.__v2.state.m.imaging.nature === 'real'"), "Expected f-2f magnified real")
+    u_page.locator('#tourActions button[data-tact="mag-ltf"]').click()
+    assert_true(u_page.evaluate("window.__v2.state.m.imaging.nature === 'virtual' && window.__v2.state.m.imaging.mag > 1.5") and
+                u_page.locator(".tourActStatus.flip").is_visible() and "反轉" in u_page.locator(".tourActStatus.flip").inner_text(),
+                "Expected <f 4-property flip virtual magnified banner")
+
     u_page.locator('#langSeg button[data-lang="en"]').click()
     u_page.wait_for_timeout(80)
     en_mid = u_page.evaluate("""() => ({
@@ -783,10 +815,11 @@ with sync_playwright() as p:
       audioSrc: window.__v2.tour.audioSrc,
       btnTxt: document.getElementById('btnTour').innerText,
       vTxt: document.getElementById('tourVoiceBtn').innerText,
-      title: document.getElementById('tourTitle').innerText
+      title: document.getElementById('tourTitle').innerText,
+      flipTxt: document.querySelector('.tourActStatus.flip')?.innerText || ''
     })""")
-    assert_true(en_mid["active"] and en_mid["idx"] == 5 and "tour_en/" in en_mid["audioSrc"] and "Tour On" in en_mid["btnTxt"] and "EN Voice" in en_mid["vTxt"] and "Bifocal" in en_mid["title"],
-                f"Expected live ZH->EN tour translation without resetting stage: {en_mid}")
+    assert_true(en_mid["active"] and en_mid["idx"] == 7 and "08-magnifyFlip.mp3" in en_mid["audioSrc"] and "Tour On" in en_mid["btnTxt"] and "EN Voice" in en_mid["vTxt"] and "Flip" in en_mid["title"] and "FLIP:" in en_mid["flipTxt"],
+                f"Expected live ZH->EN Stage 8 translation without resetting stage: {en_mid}")
     u_page.locator('#tourBilingualBtn').click()
     assert_true(u_page.locator("#tourSubSecondary").is_hidden(), "Expected #tourBilingualBtn to hide secondary subtitle")
     u_page.locator('#tourBilingualBtn').click()
@@ -796,9 +829,9 @@ with sync_playwright() as p:
     assert_true(u_page.evaluate("window.__v2.tour.playing"), "Expected second #tourPlay click to resume tour")
     u_page.keyboard.press("Escape")
     u_page.wait_for_timeout(120)
-    restored = u_page.evaluate("({ active: window.__v2.tour.active, u: window.__v2.state.m.u_mm, A: window.__v2.state.A, eye: window.__v2.eye, side: window.__v2.sidePanelOn })")
-    assert_true((not restored["active"]) and restored["eye"] == "normal" and abs(restored["u"] - 250.0) < 0.2 and abs(restored["A"] - 4.0) < 0.05 and (not restored["side"]),
-                f"Expected Esc exit to restore pre-tour sharp 25cm state: {restored}")
+    restored = u_page.evaluate("({ active: window.__v2.tour.active, fx: window.__v2.tour.tourFxActive, u: window.__v2.state.m.u_mm, A: window.__v2.state.A, ho: window.__v2.objH, zoom: window.__v2.s2Zoom, split: window.__v2.s2SplitFrac, eye: window.__v2.eye, side: window.__v2.sidePanelOn })")
+    assert_true((not restored["active"]) and (not restored["fx"]) and restored["eye"] == "normal" and abs(restored["u"] - 250.0) < 0.2 and abs(restored["A"] - 4.0) < 0.05 and abs(restored["ho"] - 14.5) < 0.1 and abs(restored["zoom"] - 1.0) < 0.02 and (not restored["side"]),
+                f"Expected Esc exit to restore pre-tour sharp 25cm state + zoom/h0: {restored}")
     u_page.close()
 
     file_page = ctx.new_page()

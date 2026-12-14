@@ -251,6 +251,8 @@
   .tourActBtn.on{background:#125148;border-color:#5eead4;color:#fff;box-shadow:0 0 8px rgba(94,234,212,.25)}
   .tourActStatus{font-size:10.5px;color:#fcd34d;background:rgba(120,53,15,.35);border:1px solid rgba(251,191,36,.35);
     border-radius:5px;padding:2px 7px;white-space:nowrap}
+  .tourActStatus.flip{color:#f3e8ff;background:rgba(107,33,168,.55);border-color:rgba(192,132,252,.72);font-weight:700}
+  .tourDot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
   .tourCvdMini{display:inline-flex;align-items:center;gap:6px;padding:2px 6px 2px 3px;border-radius:6px;
     background:rgba(10,18,36,.78);border:1px solid rgba(148,163,184,.28)}
   #tourCvdPlate{display:block;width:44px;height:44px;border-radius:5px;background:#7a7a7a;flex:none}
@@ -2205,6 +2207,100 @@
     return { solid, virt, arrows: makeRayArrowPool(principalGroup, 4, aMat, 8) };
   }
   const pRay1 = makePrincipalRay(0xff6b6b), pRay2 = makePrincipalRay(0x5ce08a), pRay3 = makePrincipalRay(0xffb347);
+
+  /* ---------------- Dynamic Tour 3D FX (Ray Photons + Optic Nerve Impulses) ---------------- */
+  const tourFxGroup = new T.Group(); tourFxGroup.visible = false; group.add(tourFxGroup);
+  const tourPhotons = Array.from({ length: 15 }, () => {
+    const m = new T.Mesh(new T.SphereGeometry(0.24, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.94, depthTest: false, depthWrite: false }));
+    m.renderOrder = 10; m.visible = false; tourFxGroup.add(m); return m;
+  });
+  const tourNerves = Array.from({ length: 7 }, () => {
+    const m = new T.Mesh(new T.SphereGeometry(0.32, 12, 10), new T.MeshBasicMaterial({ color: 0xffd447, transparent: true, opacity: 0.96, depthTest: false, depthWrite: false }));
+    m.renderOrder = 10; m.visible = false; tourFxGroup.add(m); return m;
+  });
+  function samplePolyPts(pts, u) {
+    const n = Math.floor(pts.length / 3);
+    if (n < 2) return null;
+    let total = 0; const segs = [];
+    for (let i = 0; i < n - 1; i++) {
+      const dx = pts[(i + 1) * 3] - pts[i * 3], dy = pts[(i + 1) * 3 + 1] - pts[i * 3 + 1], dz = pts[(i + 1) * 3 + 2] - pts[i * 3 + 2];
+      const len = Math.hypot(dx, dy, dz);
+      total += len; segs.push(total);
+    }
+    if (total < 1e-4) return null;
+    const tgt = Math.max(0, Math.min(1, u)) * total;
+    let prev = 0;
+    for (let i = 0; i < segs.length; i++) {
+      if (tgt <= segs[i] || i === segs.length - 1) {
+        const segL = Math.max(1e-4, segs[i] - prev), f = Math.max(0, Math.min(1, (tgt - prev) / segL));
+        return [
+          pts[i * 3] + (pts[(i + 1) * 3] - pts[i * 3]) * f,
+          pts[i * 3 + 1] + (pts[(i + 1) * 3 + 1] - pts[i * 3 + 1]) * f,
+          pts[i * 3 + 2] + (pts[(i + 1) * 3 + 2] - pts[i * 3 + 2]) * f,
+        ];
+      }
+      prev = segs[i];
+    }
+    return null;
+  }
+  function updateTourFx(tSec) {
+    const show = typeof tour !== 'undefined' && tour.active && curMode !== 'concave';
+    tourFxGroup.visible = show;
+    if (!show) return;
+    for (const p of tourPhotons) p.visible = false;
+    for (const n of tourNerves) n.visible = false;
+    const intact = isEffectiveIntact(), rayX = isGlbActive() ? 0.12 : 0;
+    if (!intact) {
+      const activePolys = [];
+      if (principalGroup.visible) {
+        [[pRay1.solid, 0xff8c8c], [pRay2.solid, 0x7effa8], [pRay3.solid, 0xffd175]].forEach(([ln, col]) => {
+          if (!ln.visible) return;
+          const arr = ln.geometry.attributes.position?.array;
+          if (arr && arr.length >= 6) activePolys.push({ pts: arr, col });
+        });
+      } else if (rayGroup.visible) {
+        [0, 2, 4].forEach((idx, j) => {
+          const r = rays[idx]; if (!r || !r[0].visible || !r[1].visible) return;
+          const a = r[0].geometry.attributes.position?.array, b = r[1].geometry.attributes.position?.array;
+          if (a && a.length >= 6 && b && b.length >= 6) {
+            const combined = [...a, ...b.slice(3)];
+            activePolys.push({ pts: combined, col: j === 1 ? 0xfff0b8 : 0xffd580 });
+          }
+        });
+      }
+      let pIdx = 0;
+      const perRay = activePolys.length ? Math.floor(tourPhotons.length / activePolys.length) : 0;
+      for (const poly of activePolys) {
+        for (let k = 0; k < perRay && pIdx < tourPhotons.length; k++) {
+          const u = ((tSec * 0.42 + k / perRay) % 1 + 1) % 1;
+          const pos = samplePolyPts(poly.pts, u);
+          if (!pos) continue;
+          const ph = tourPhotons[pIdx++];
+          ph.position.set(rayX + pos[0], pos[1], pos[2]);
+          ph.material.color.setHex(poly.col);
+          const sc = 0.85 + 0.25 * Math.sin(u * Math.PI);
+          ph.scale.setScalar(sc);
+          ph.visible = true;
+        }
+      }
+    }
+    const st = TOUR_STAGES[tour.stageIndex];
+    if (st && (st.id === 'overview' || st.id === 'retinaColor') && !intact) {
+      const zRet = OPT.apex - eyeL();
+      const nervePts = [0, 0, zRet, -2.5, 0.2, zRet - 0.5, -5.4, 0.28, zRet - 7.6];
+      for (let k = 0; k < tourNerves.length; k++) {
+        const u = ((tSec * 0.55 + k / tourNerves.length) % 1 + 1) % 1;
+        const pos = samplePolyPts(nervePts, u);
+        if (!pos) continue;
+        const sp = tourNerves[k];
+        sp.position.set(pos[0], pos[1], pos[2]);
+        const pulse = 0.72 + 0.45 * Math.sin(u * Math.PI);
+        sp.scale.setScalar(pulse);
+        sp.material.opacity = 0.45 + 0.55 * Math.sin(u * Math.PI);
+        sp.visible = true;
+      }
+    }
+  }
 
   /* ---------------- Highlighting & Biology Physiology Sync ---------------- */
   let quizHighlight = null; // { id, color, intensity }
@@ -6447,17 +6543,18 @@
   $('btnTheater').addEventListener('click', () => setTheater(!theaterOn));
   $('btnReset').addEventListener('click', () => { if (typeof tour !== 'undefined' && tour.active) stopTour({ restore: false }); resetAll(); });
 
-  /* ---------------- Bilingual Guided 3D Cinema Tour (7 Stages + Voiceover) ---------------- */
+  /* ---------------- Bilingual Guided 3D Cinema Tour (8 Stages + Multi-Keyframe Cam + 3D FX + Voiceover) ---------------- */
   let tourInternalSwitch = false, tourSnapshot = null, tourAudioEl = null, tourSpeechActive = false, tourEndWait = 0;
   const tour = {
     active: false, stageIndex: 0, playing: true, voiceOn: true, bilingual: true,
     elapsed: 0, progress: 0, tx: 0, ty: 0,
+    userCamOverride: false, manualInteract: false, fxTime: 0, lastChoreoKey: '',
   };
   const TOUR_STAGES = [
     {
       id: 'overview', durationSec: 15, durationSecEn: 14,
       audioZh: 'audio/tour_zh/01-overview.mp3', audioEn: 'audio/tour_en/01-overview.mp3',
-      badge: { zh: '1/7 · 總覽', en: '1/7 · Overview' },
+      badge: { zh: '1/8 · 總覽', en: '1/8 · Overview' },
       short: { zh: '1. 總覽', en: '1. Overview' },
       title: { zh: '眼球結構與成像路徑總覽', en: 'Eye Structure & Optical Path' },
       subtitle: {
@@ -6468,19 +6565,29 @@
         zh: ['角膜', '晶狀體', '視網膜', '倒立縮小實像', '視神經'],
         en: ['cornea', 'lens', 'retina', 'inverted, diminished real image'],
       },
+      camTrack: [[0, 0.34, 0.14, 60, 0], [0.45, 0.72, 0.24, 56, 0], [1, 1.06, 0.20, 54, -1.5]],
       enter: (inst) => {
         tourHighlight = null; bioCvdMode = 'normal'; curEye = 'normal'; presbyCase = 'only'; bifocalOn = false; FL = 0;
-        autoAcc = false; accAnim.active = false; stopGlassAnim(); tween.active = false;
+        rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true;
         curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0;
         pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
-        cutawayMode = 'cutaway'; labelsOn = true; stage2dOn = false; sidePanelOn = false; lensPipOn = false; theaterOn = false;
-        buildEyeGeom(); setView('iso', !inst); state.m = model(0); paint();
+        cutawayMode = inst ? 'cutaway' : 'intact'; labelsOn = true; stage2dOn = false; sidePanelOn = false; lensPipOn = false; theaterOn = false;
+        buildEyeGeom(); setCustomCamera(inst ? 0.72 : 0.34, inst ? 0.24 : 0.14, inst ? 58 : 60, 0, false);
+        state.m = model(0); paint();
+      },
+      choreo: (p) => {
+        const wantCut = p >= 0.22;
+        if (wantCut !== (cutawayMode === 'cutaway')) {
+          setCutawayMode(wantCut ? 'cutaway' : 'intact');
+          return true;
+        }
+        return false;
       },
     },
     {
       id: 'cornea', durationSec: 14, durationSecEn: 11,
       audioZh: 'audio/tour_zh/02-cornea.mp3', audioEn: 'audio/tour_en/02-cornea.mp3',
-      badge: { zh: '2/7 · 角膜折射', en: '2/7 · Cornea' },
+      badge: { zh: '2/8 · 角膜折射', en: '2/8 · Cornea' },
       short: { zh: '2. 角膜折射', en: '2. Cornea' },
       title: { zh: '角膜：承擔約三分之二折射力', en: 'Cornea: ~2/3 of Eye Refraction' },
       subtitle: {
@@ -6491,17 +6598,18 @@
         zh: ['折射率差', '約 2/3 光線折射', '固定折射力', '微調焦距'],
         en: ['air-cornea', '~2/3', 'fixed refracting power', 'fine-tunes focus'],
       },
+      camTrack: [[0, 0.86, 0.14, 50, 5.5], [0.55, 1.24, 0.06, 40, 4.8], [1, 1.42, 0.03, 38, 4.2]],
       enter: (inst) => {
         tourHighlight = { id: 'cornea', color: 0x38bdf8, intensity: 0.55 };
         curEye = 'normal'; bifocalOn = false; FL = 0; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0;
         cutawayMode = 'cutaway'; labelsOn = true; stage2dOn = false; sidePanelOn = false; lensPipOn = false;
-        buildEyeGeom(); setCustomCamera(1.26, 0.06, 42, 4.5, !inst); state.m = model(0); paint();
+        buildEyeGeom(); setCustomCamera(0.86, 0.14, 50, 5.5, !inst); state.m = model(0); paint();
       },
     },
     {
       id: 'accommodation', durationSec: 16, durationSecEn: 14,
       audioZh: 'audio/tour_zh/03-accommodation.mp3', audioEn: 'audio/tour_en/03-accommodation.mp3',
-      badge: { zh: '3/7 · 晶狀體調節', en: '3/7 · Accomm.' },
+      badge: { zh: '3/8 · 晶狀體調節', en: '3/8 · Accomm.' },
       short: { zh: '3. 晶狀體調節', en: '3. Accomm.' },
       title: { zh: '視覺調節：越厚越近、越薄越遠', en: 'Accommodation: Thicker=Near, Thinner=Far' },
       subtitle: {
@@ -6512,9 +6620,11 @@
         zh: ['25 cm 近物', '睫狀肌收縮', '懸韌帶鬆弛', '變厚更凸'],
         en: ['25 cm', 'ciliary muscles contract', 'suspensory ligaments slacken', 'thickens'],
       },
+      camTrack: [[0, 1.57, 0.02, 54, 0], [0.55, 1.38, 0.08, 43, 2.8], [1, 1.28, 0.10, 41, 3.2]],
       enter: (inst) => {
         tourHighlight = { id: 'lens', color: 0x4fd1a5, intensity: 0.45 };
         curEye = 'normal'; bifocalOn = false; FL = 0; objH = 14.5;
+        rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true;
         curU = 'near'; uMm = 250; OPT.uObj = 0.250;
         rayDisplayMode = 'object'; cutawayMode = 'cutaway'; labelsOn = false; stage2dOn = false; sidePanelOn = false;
         lensPipOn = window.innerWidth > 767; pipMode = 'lens';
@@ -6525,7 +6635,7 @@
     {
       id: 'pupilReflex', durationSec: 15, durationSecEn: 15,
       audioZh: 'audio/tour_zh/04-pupilReflex.mp3', audioEn: 'audio/tour_en/04-pupilReflex.mp3',
-      badge: { zh: '4/7 · 瞳孔反射', en: '4/7 · Pupil' },
+      badge: { zh: '4/8 · 瞳孔反射', en: '4/8 · Pupil' },
       short: { zh: '4. 瞳孔反射', en: '4. Pupil' },
       title: { zh: '瞳孔反射：環狀肌與放射肌拮抗', en: 'Pupil Reflex: Circular & Radial Muscles' },
       subtitle: {
@@ -6536,18 +6646,27 @@
         zh: ['環狀肌收縮', '放射肌舒張', '瞳孔縮小', '瞳孔放大'],
         en: ['circular iris muscles', 'radial muscles', 'constrict', 'dilates'],
       },
+      camTrack: [[0, 0.36, 0.10, 50, 0], [0.45, 0.0, 0.0, 43, 0], [1, -0.26, 0.06, 45, 0]],
       enter: (inst) => {
         tourHighlight = null; curEye = 'normal'; bifocalOn = false; FL = 0; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0;
         cutawayMode = 'intact'; labelsOn = false; stage2dOn = false; sidePanelOn = false;
         lensPipOn = window.innerWidth > 767; pipMode = 'pupil';
         lightPreset = 'bright'; pupilMm = 2.2; OPT.pupil = 0.0022;
-        buildEyeGeom(); setView('front', !inst); state.m = model(0); paint();
+        buildEyeGeom(); setCustomCamera(0.36, 0.10, 50, 0, !inst); state.m = model(0); paint();
+      },
+      choreo: (p) => {
+        const want = p < 0.48 ? 'bright' : 'dim';
+        if (lightPreset === want) return false;
+        lightPreset = want;
+        tween.pupilTarget = want === 'bright' ? 2.2 : 6.5;
+        tween.active = true;
+        return true;
       },
     },
     {
       id: 'retinaColor', durationSec: 19, durationSecEn: 19,
       audioZh: 'audio/tour_zh/05-retinaColor.mp3', audioEn: 'audio/tour_en/05-retinaColor.mp3',
-      badge: { zh: '5/7 · 視網膜與色覺', en: '5/7 · Retina & Colour' },
+      badge: { zh: '5/8 · 視網膜與色覺', en: '5/8 · Retina & Colour' },
       short: { zh: '5. 視網膜與色盲', en: '5. Retina & CVD' },
       title: { zh: '黃斑、盲點、紅綠色盲與大腦正像', en: 'Yellow Spot, Blind Spot & Colour Blindness' },
       subtitle: {
@@ -6558,19 +6677,28 @@
         zh: ['黃斑', '只含視錐細胞', '盲點', '紅綠色盲', '大腦'],
         en: ['yellow spot', 'cones only', 'blind spot', 'red-green colour blindness', 'upright'],
       },
+      camTrack: [[0, 1.40, 0.10, 50, -3.5], [0.55, 1.12, 0.16, 44, -6.5], [1, 0.92, 0.20, 42, -7.8]],
       enter: (inst) => {
         tourHighlight = { id: 'fovea', color: 0xffd479, intensity: 0.72 };
+        bioCvdMode = 'normal';
         curEye = 'normal'; bifocalOn = false; FL = 0; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 4.0;
         pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
         cutawayMode = 'cutaway'; labelsOn = true; stage2dOn = false; sidePanelOn = false;
         lensPipOn = window.innerWidth > 767; pipMode = 'view'; pipOrient = 'brain';
-        buildEyeGeom(); setCustomCamera(1.06, 0.14, 44, -6.5, !inst); state.m = model(4.0); paint();
+        buildEyeGeom(); setCustomCamera(1.40, 0.10, 50, -3.5, !inst); state.m = model(4.0); paint();
+      },
+      choreo: (p) => {
+        const want = (p >= 0.50 && p < 0.84) ? 'protanopia' : 'normal';
+        if (bioCvdMode === want) return false;
+        bioCvdMode = want;
+        drawBioPlate(true); drawLensPip();
+        return true;
       },
     },
     {
       id: 'defects', durationSec: 19, durationSecEn: 16,
       audioZh: 'audio/tour_zh/06-defects.mp3', audioEn: 'audio/tour_en/06-defects.mp3',
-      badge: { zh: '6/7 · 視力缺陷', en: '6/7 · Defects' },
+      badge: { zh: '6/8 · 視力缺陷', en: '6/8 · Defects' },
       short: { zh: '6. 視力缺陷', en: '6. Defects' },
       title: { zh: '近視、遠視、老花與雙焦矯正', en: 'Short / Long / Old Sight & Bifocal Lenses' },
       subtitle: {
@@ -6581,36 +6709,104 @@
         zh: ['近視', '凹透鏡', '遠視', '老花', '凸透鏡', '雙焦眼鏡'],
         en: ['Short-sight', 'concave lens', 'long-sight', 'old-sight', 'convex lens', 'bifocal'],
       },
+      camTrack: [[0, 1.50, 0.04, 52, 6.0], [0.55, 1.57, 0.02, 51, 2.0], [1, 1.48, 0.04, 50, -1.5]],
       enter: (inst) => {
         tourHighlight = null; bioCvdMode = 'normal';
         curEye = 'myopia'; presbyCase = 'only'; bifocalOn = false;
         curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; FL = 0;
         cutawayMode = 'cutaway'; labelsOn = false; sidePanelOn = false; lensPipOn = false;
         stage2dOn = true; s2ViewMode = 'corr'; rayDisplayMode = 'beam'; s2SplitFrac = 0.36;
-        buildEyeGeom(); applyStage2dHeight(false); applyOneClickCorrection(); setView('side', !inst);
+        buildEyeGeom(); applyStage2dHeight(false);
+        if (inst) applyOneClickCorrection();
+        else { state.m = model(0); paint(); }
+        setCustomCamera(1.50, 0.04, 52, 6.0, !inst);
+      },
+      choreo: (p) => {
+        if (p >= 0.16 && Math.abs(activeSpecPower()) < 0.05 && !glassAnim.active && tour.lastChoreoKey !== 'glass') {
+          tour.lastChoreoKey = 'glass';
+          triggerBioGlassPlay();
+          return true;
+        }
+        return false;
       },
     },
     {
-      id: 'thinLensQuiz', durationSec: 17, durationSecEn: 16,
-      audioZh: 'audio/tour_zh/07-thinLensQuiz.mp3', audioEn: 'audio/tour_en/07-thinLensQuiz.mp3',
-      badge: { zh: '7/7 · 薄透鏡與自測', en: '7/7 · Thin Lens' },
-      short: { zh: '7. 薄透鏡與自測', en: '7. Thin Lens' },
-      title: { zh: 'DSE 薄透鏡成像規律與互動自測', en: 'HKDSE Thin-Lens Rules & Interactive Quiz' },
+      id: 'rayRules', durationSec: 19, durationSecEn: 20,
+      audioZh: 'audio/tour_zh/07-rayRules.mp3', audioEn: 'audio/tour_en/07-rayRules.mp3',
+      badge: { zh: '7/8 · 光線三定律', en: '7/8 · Ray Rules 1-3' },
+      short: { zh: '7. 光線三定律', en: '7. Ray Rules' },
+      title: { zh: '凸透鏡作圖三條主光線定律（Rule 1, 2, 3）', en: 'Three Principal Ray Rules (Rule 1, 2, 3)' },
       subtitle: {
-        zh: '下方 2D 空氣薄透鏡（n=1）與 3D 眼球玻璃體（n′=1.336）並列對照：可實時切換 25 cm、2f 等大實像與 <f 放大鏡虛像，或進入自測挑戰。',
-        en: 'Compare the 2D air thin lens (n=1) alongside the 3D eye (n′=1.336): switch 25 cm, 2f same-size real image, and <f virtual magnifier, or launch the DSE Quiz!',
+        zh: '於對稱的 u = 2f 逐條示範：紅線 Rule 1 平行主軸→過像方焦點 F′；綠線 Rule 2 過光心 O/N 直行；橙線 Rule 3 過 F→平行出射，三線交會成像。',
+        en: 'Step-by-step at symmetric u = 2f: Red Rule 1 parallel -> F prime; Green Rule 2 optical centre O/N straight; Orange Rule 3 through F -> exits parallel, converging at image.',
       },
       keywords: {
-        zh: ['2D 空氣薄透鏡', '3D 眼球玻璃體', '2f 等大實像', '<f 放大鏡虛像', '自測'],
-        en: ['2D air thin lens', '3D eye', '2f same-size', '<f virtual magnifier', 'Quiz'],
+        zh: ['Rule 1', 'F′', 'Rule 2', 'O/N', 'Rule 3', 'F→平行出射'],
+        en: ['Rule 1', 'F prime', 'Rule 2', 'O/N', 'Rule 3', 'converging'],
       },
+      camTrack: [[0, 1.57, 0.02, 54, 1.0], [0.5, 1.46, 0.04, 52, 0.0], [1, 1.57, 0.02, 54, -1.0]],
       enter: (inst) => {
-        tourHighlight = null; bioCvdMode = 'normal';
-        curEye = 'normal'; presbyCase = 'only'; bifocalOn = false; FL = 0; objH = 14.5;
-        curU = 'custom'; uMm = 36; OPT.uObj = 0.036; state.A = 0;
+        tourHighlight = { id: 'lens', color: 0x7eb3ff, intensity: 0.40 };
+        bioCvdMode = 'normal'; curEye = 'normal'; presbyCase = 'only'; bifocalOn = false; FL = 0;
+        objH = 9.0; s2Zoom = 0.95; s2SplitFrac = 0.36;
+        curU = 'custom'; uMm = 36.0; OPT.uObj = 0.036; state.A = 0;
+        rayFlags.r1 = true; rayFlags.r2 = inst ? true : false; rayFlags.r3 = inst ? true : false; rayFlags.bundle = !!inst;
         cutawayMode = 'cutaway'; labelsOn = false; sidePanelOn = false; lensPipOn = false;
-        stage2dOn = true; s2ViewMode = 'lens'; rayDisplayMode = 'object'; s2SplitFrac = 0.36;
+        stage2dOn = true; s2ViewMode = 'lens'; rayDisplayMode = 'object';
         buildEyeGeom(); applyStage2dHeight(false); setView('side', !inst); state.m = model(0); paint();
+      },
+      choreo: (p) => {
+        const key = p < 0.34 ? 'r1' : (p < 0.66 ? 'r12' : 'r123');
+        if (tour.lastChoreoKey === key) return false;
+        tour.lastChoreoKey = key;
+        rayFlags.r1 = true;
+        rayFlags.r2 = key !== 'r1';
+        rayFlags.r3 = key === 'r123';
+        rayFlags.bundle = key === 'r123';
+        paint();
+        return true;
+      },
+    },
+    {
+      id: 'magnifyFlip', durationSec: 23, durationSecEn: 23,
+      audioZh: 'audio/tour_zh/08-magnifyFlip.mp3', audioEn: 'audio/tour_en/08-magnifyFlip.mp3',
+      badge: { zh: '8/8 · 比例與 <f 反轉', en: '8/8 · Scale & <f Flip' },
+      short: { zh: '8. 放大縮小與反轉', en: '8. Scale & Flip' },
+      title: { zh: '物距變化：實像放大縮小 → 跨 F 全反轉（+自測）', en: 'Object Distance: Real Scaling -> <f Full Flip (+Quiz)' },
+      subtitle: {
+        zh: '由 ∞ 移近經 >2f（縮小）、2f（等大 m=1×）至 f–2f（倒立放大實像）；一旦跨過 F 進入 u < f，性質即時全反轉為同側、正立放大虛像！',
+        en: 'Moving in from infinity scales the inverted real image from point -> diminished -> 2f same-size -> magnified; crossing u < f flips all properties to an erect virtual magnifier!',
+      },
+      keywords: {
+        zh: ['>2f', '2f', 'f–2f', '倒立放大實像', 'u < f', '正立放大虛像'],
+        en: ['>2f', '2f same-size', 'magnified', 'u < f', 'flips', 'erect virtual'],
+      },
+      camTrack: [[0, 1.57, 0.02, 54, 0], [0.55, 1.48, 0.04, 52, 2.0], [1, 1.42, 0.05, 56, 4.5]],
+      enter: (inst) => {
+        tourHighlight = null; bioCvdMode = 'normal'; curEye = 'normal'; presbyCase = 'only'; bifocalOn = false; FL = 0;
+        objH = 6.5; s2Zoom = 0.90; s2SplitFrac = 0.36;
+        rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true;
+        if (inst) { curU = 'custom'; uMm = 36.0; OPT.uObj = 0.036; }
+        else { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; }
+        state.A = 0;
+        cutawayMode = 'cutaway'; labelsOn = false; sidePanelOn = false; lensPipOn = false;
+        stage2dOn = true; s2ViewMode = 'lens'; rayDisplayMode = 'object';
+        buildEyeGeom(); applyStage2dHeight(false); setView('side', !inst); state.m = model(0); paint();
+      },
+      choreo: (p) => {
+        let nextU = Infinity, tag = 'inf';
+        if (p < 0.14) { nextU = Infinity; tag = 'inf'; }
+        else if (p < 0.32) { nextU = 72 - 36 * ((p - 0.14) / 0.18); tag = 'scan1:' + nextU.toFixed(1); }
+        else if (p < 0.44) { nextU = 36.0; tag = '2f'; }
+        else if (p < 0.62) { nextU = 36.0 - 11.5 * ((p - 0.44) / 0.18); tag = 'scan2:' + nextU.toFixed(1); }
+        else if (p < 0.69) { nextU = 18.0; tag = 'eqf'; }
+        else { nextU = 11.7; tag = 'ltf'; }
+        if (tour.lastChoreoKey === tag) return false;
+        tour.lastChoreoKey = tag;
+        if (!Number.isFinite(nextU)) { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; }
+        else { curU = Math.abs(nextU - 250) < 0.5 ? 'near' : 'custom'; uMm = nextU; OPT.uObj = nextU / 1000; }
+        state.m = model(0); paint();
+        return true;
       },
     },
   ];
@@ -6719,11 +6915,45 @@
         + `<button type="button" class="tourActBtn ${curEye === 'hyperopia' ? 'on' : ''}" data-tact="def-hyper">${zh ? '遠視' : 'Long-sight'}</button>`
         + `<button type="button" class="tourActBtn ${curEye === 'presbyopia' && presbyCase === 'bifocal' ? 'on' : ''}" data-tact="def-bifocal">${zh ? '老花 · 雙焦鏡' : 'Old-sight · Bifocal'}</button>`
         + `<button type="button" class="tourActBtn ${hasG ? 'on' : ''}" data-tact="def-glass">${zh ? (hasG ? '除下眼鏡' : '戴上矯正鏡片') : (hasG ? 'Remove Glasses' : 'Wear Glasses')}</button>`;
-    } else if (st.id === 'thinLensQuiz') {
-      act.innerHTML = `<button type="button" class="tourActBtn ${Math.abs(state.m.u_mm - 250) < 2 ? 'on' : ''}" data-tact="thin-25">${zh ? '25 cm 對焦' : '25 cm Sharp'}</button>`
-        + `<button type="button" class="tourActBtn ${Math.abs(state.m.u_mm - 36) < 1 ? 'on' : ''}" data-tact="thin-2f">${zh ? 'u = 2f 等大實像' : 'u = 2f Same-size'}</button>`
-        + `<button type="button" class="tourActBtn ${state.m.u_mm < 15 ? 'on' : ''}" data-tact="thin-virt">${zh ? 'u < f 放大鏡虛像' : 'u < f Magnifier'}</button>`
-        + `<button type="button" class="tourActBtn" data-tact="go-quiz">\u25b6 ${zh ? '進入 DSE 自測' : 'Start DSE Quiz'}</button>`;
+    } else if (st.id === 'rayRules') {
+      const ruleTxt = (rayFlags.r1 && !rayFlags.r2 && !rayFlags.r3)
+        ? (zh ? 'Rule 1 (紅)：平行主軸入射 -> 折射通過像方焦點 F′' : 'Rule 1 (Red): Parallel to axis -> refracts through F prime')
+        : (!rayFlags.r1 && rayFlags.r2 && !rayFlags.r3)
+          ? (zh ? 'Rule 2 (綠)：通過光心 O / 節點 N -> 方向不變直行' : 'Rule 2 (Green): Through optical centre O / N -> undeviated')
+          : (!rayFlags.r1 && !rayFlags.r2 && rayFlags.r3)
+            ? (zh ? 'Rule 3 (橙)：通過物方焦點 F -> 折射後平行主軸出射' : 'Rule 3 (Orange): Through object focus F -> exits parallel')
+            : (rayFlags.r1 && rayFlags.r2 && !rayFlags.r3)
+              ? (zh ? 'Rule 1 + Rule 2：兩線交於像點，確定倒立等大實像' : 'Rule 1 + Rule 2: Intersect to locate inverted image')
+              : (zh ? '三條主光線齊集，精準交會於像點 (u = 2f)' : 'All 3 principal rays converge cleanly at the image (u = 2f)');
+      act.innerHTML = `<span class="tourActStatus">${ruleTxt}</span>`
+        + `<button type="button" class="tourActBtn ${rayFlags.r1 && !rayFlags.r2 && !rayFlags.r3 ? 'on' : ''}" data-tact="rule-1"><i class="tourDot" style="background:#ff6b6b"></i>Rule 1 (//\u2192F\u2032)</button>`
+        + `<button type="button" class="tourActBtn ${!rayFlags.r1 && rayFlags.r2 && !rayFlags.r3 ? 'on' : ''}" data-tact="rule-2"><i class="tourDot" style="background:#5ce08a"></i>Rule 2 (O/N)</button>`
+        + `<button type="button" class="tourActBtn ${!rayFlags.r1 && !rayFlags.r2 && rayFlags.r3 ? 'on' : ''}" data-tact="rule-3"><i class="tourDot" style="background:#ffb347"></i>Rule 3 (F\u2192//)</button>`
+        + `<button type="button" class="tourActBtn ${rayFlags.r1 && rayFlags.r2 && rayFlags.r3 ? 'on' : ''}" data-tact="rule-all">${zh ? '三線齊開' : 'All 3 Rays'}</button>`
+        + `<button type="button" class="tourActBtn" data-tact="rule-replay">\u25b6 ${zh ? '逐條重播' : 'Replay Sequence'}</button>`;
+    } else if (st.id === 'magnifyFlip') {
+      const m = state.m, im = m.imaging, uNow = m.u_mm;
+      let statusCls = 'tourActStatus', statusTxt = '';
+      if (!Number.isFinite(uNow)) {
+        statusTxt = zh ? '實像 · 極小點像 · F′處 (u = ∞)' : 'Real · Point image @ F′ (u = inf)';
+      } else if (im.isParallel) {
+        statusTxt = zh ? '臨界分界 u = f：平行光出射・不成像' : 'Boundary u = f: Parallel exit · No image';
+      } else if (im.nature === 'virtual') {
+        statusCls = 'tourActStatus flip';
+        statusTxt = zh ? `全特徵反轉：虛像 · 正立 · 同側 · 放大 m=${im.mag.toFixed(2)}\u00d7` : `FLIP: Virtual · Erect · Same Side · Mag m=${im.mag.toFixed(2)}\u00d7`;
+      } else {
+        const sizeZh = im.mag < 0.95 ? '縮小' : (im.mag <= 1.05 ? '等大' : '放大');
+        const sizeEn = im.mag < 0.95 ? 'Diminished' : (im.mag <= 1.05 ? 'Same-size' : 'Magnified');
+        statusTxt = zh ? `實像 · 倒立 · 異側 · ${sizeZh} m=${im.mag.toFixed(2)}\u00d7` : `Real · Inverted · Opposite · ${sizeEn} m=${im.mag.toFixed(2)}\u00d7`;
+      }
+      act.innerHTML = `<span class="${statusCls}">${statusTxt}</span>`
+        + `<button type="button" class="tourActBtn ${!Number.isFinite(uNow) ? 'on' : ''}" data-tact="mag-inf">\u221e</button>`
+        + `<button type="button" class="tourActBtn ${Number.isFinite(uNow) && uNow > 42 ? 'on' : ''}" data-tact="mag-gt2f">&gt;2f</button>`
+        + `<button type="button" class="tourActBtn ${Math.abs(uNow - 36) < 1.5 ? 'on' : ''}" data-tact="mag-2f">2f (${zh ? '等大' : '1\u00d7'})</button>`
+        + `<button type="button" class="tourActBtn ${uNow > 19.5 && uNow < 34 ? 'on' : ''}" data-tact="mag-f2f">f\u20132f (${zh ? '放大實' : 'Mag Real'})</button>`
+        + `<button type="button" class="tourActBtn ${uNow < 16.5 ? 'on' : ''}" data-tact="mag-ltf">&lt;f ${zh ? '反轉虛像' : 'Virtual Flip'}</button>`
+        + `<button type="button" class="tourActBtn" data-tact="mag-replay">\u25b6 ${zh ? '重播掃描' : 'Replay Scan'}</button>`
+        + `<button type="button" class="tourActBtn" data-tact="go-quiz">\u25b6 ${zh ? '進入 DSE 自測' : 'Start Quiz'}</button>`;
     }
   }
   function renderTourUI() {
@@ -6757,11 +6987,33 @@
     $('tourProgFill').style.width = (((tour.stageIndex + Math.max(0, Math.min(1, tour.progress))) / TOUR_STAGES.length) * 100).toFixed(2) + '%';
     syncTourCardPosition();
   }
+  function evalCamTrack(track, p) {
+    if (!track || !track.length) return null;
+    if (p <= track[0][0]) return track[0].slice(1);
+    const lastKf = track[track.length - 1];
+    if (p >= lastKf[0]) return lastKf.slice(1);
+    for (let i = 0; i < track.length - 1; i++) {
+      const a = track[i], b = track[i + 1];
+      if (p >= a[0] && p <= b[0]) {
+        const span = Math.max(1e-4, b[0] - a[0]), raw = (p - a[0]) / span, s = raw * raw * (3 - 2 * raw);
+        return [
+          a[1] + (b[1] - a[1]) * s,
+          a[2] + (b[2] - a[2]) * s,
+          a[3] + (b[3] - a[3]) * s,
+          (a[4] || 0) + ((b[4] || 0) - (a[4] || 0)) * s,
+        ];
+      }
+    }
+    return lastKf.slice(1);
+  }
   function setTourStage(idx, opts = {}) {
     const i = ((idx % TOUR_STAGES.length) + TOUR_STAGES.length) % TOUR_STAGES.length;
     tour.stageIndex = i;
     tour.elapsed = 0;
     tour.progress = 0;
+    tour.userCamOverride = false;
+    tour.manualInteract = false;
+    tour.lastChoreoKey = '';
     tourEndWait = 0;
     autoAcc = false; accAnim.active = false; stopGlassAnim(); tween.active = false;
     const st = TOUR_STAGES[i];
@@ -6774,6 +7026,7 @@
     renderTourUI();
     updateCameraOffset();
     place();
+    updateTourFx(tour.fxTime);
     if (labelsOn) layoutLabels();
     else { labLayer.hidden = true; closeLabCard(); }
     layoutOpticalLabels();
@@ -6784,10 +7037,11 @@
       tourSnapshot = {
         mode: curMode, eye: curEye, bioDefectCause, presbyCase, bifocalOn,
         curU, uMm, A: state.A, FL, objH, pupilMm, lightPreset,
-        bioCvdMode, cutawayMode, labelsOn, sidePanelOn, stage2dOn, s2SplitFrac,
+        bioCvdMode, cutawayMode, labelsOn, sidePanelOn, stage2dOn, s2SplitFrac, s2Zoom,
+        rayFlags: { ...rayFlags },
         lensPipOn, pipMode, pipOrient, s2ViewMode, rayDisplayMode, view: state.view, theaterOn,
       };
-      tour.tx = 0; tour.ty = 0;
+      tour.tx = 0; tour.ty = 0; tour.fxTime = 0;
     }
     tour.active = true;
     tour.playing = true;
@@ -6799,6 +7053,7 @@
     if (!tour.active) return;
     tour.active = false;
     tourHighlight = null;
+    tourFxGroup.visible = false;
     stopTourAudio();
     const snap = tourSnapshot;
     tourSnapshot = null;
@@ -6811,6 +7066,8 @@
       pupilMm = snap.pupilMm; OPT.pupil = pupilMm / 1000; lightPreset = snap.lightPreset;
       bioCvdMode = snap.bioCvdMode; cutawayMode = snap.cutawayMode; labelsOn = snap.labelsOn;
       sidePanelOn = snap.sidePanelOn; stage2dOn = snap.stage2dOn; s2SplitFrac = snap.s2SplitFrac ?? 0.44;
+      s2Zoom = snap.s2Zoom ?? 1.0;
+      if (snap.rayFlags) Object.assign(rayFlags, snap.rayFlags);
       lensPipOn = snap.lensPipOn; pipMode = snap.pipMode; pipOrient = snap.pipOrient;
       s2ViewMode = snap.s2ViewMode; rayDisplayMode = snap.rayDisplayMode; theaterOn = snap.theaterOn;
       applyStage2dHeight(false);
@@ -6856,6 +7113,7 @@
   if ($('tourActions')) $('tourActions').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-tact]'); if (!b) return;
     const act = b.dataset.tact;
+    tour.manualInteract = true;
     if (act === 'cutaway') setCutawayMode(isEffectiveIntact() ? 'cutaway' : 'intact');
     else if (act === 'labels') setLabels(!labelsOn);
     else if (act === 'cornea-far') { setU('far'); setA(0); }
@@ -6870,17 +7128,26 @@
     else if (act === 'cvd-protan') { bioCvdMode = 'protanopia'; drawBioPlate(true); drawLensPip(); }
     else if (act === 'cvd-deutan') { bioCvdMode = 'deuteranopia'; drawBioPlate(true); drawLensPip(); }
     else if (act === 'pip-orient') setPipOrient(pipOrient === 'brain' ? 'retina' : 'brain');
-    else if (act === 'def-myopia') { curEye = 'myopia'; presbyCase = 'only'; bifocalOn = false; FL = 0; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; buildEyeGeom(); applyOneClickCorrection(); }
-    else if (act === 'def-hyper') { curEye = 'hyperopia'; presbyCase = 'only'; bifocalOn = false; FL = 0; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 4.0; buildEyeGeom(); applyOneClickCorrection(); }
-    else if (act === 'def-bifocal') { curEye = 'presbyopia'; presbyCase = 'bifocal'; bifocalOn = true; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 2.0; buildEyeGeom(); FL = activeSpecPower(); state.m = model(state.A); paint(); }
+    else if (act === 'def-myopia') { stopGlassAnim(); curEye = 'myopia'; presbyCase = 'only'; bifocalOn = false; FL = 0; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; buildEyeGeom(); applyOneClickCorrection(); }
+    else if (act === 'def-hyper') { stopGlassAnim(); curEye = 'hyperopia'; presbyCase = 'only'; bifocalOn = false; FL = 0; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 4.0; buildEyeGeom(); applyOneClickCorrection(); }
+    else if (act === 'def-bifocal') { stopGlassAnim(); curEye = 'presbyopia'; presbyCase = 'bifocal'; bifocalOn = true; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 2.0; buildEyeGeom(); FL = activeSpecPower(); state.m = model(state.A); paint(); }
     else if (act === 'def-glass') {
+      stopGlassAnim();
       const hasG = Math.abs(activeSpecPower()) >= 0.05 || (bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal');
       if (hasG) { bifocalOn = false; FL = 0; state.m = model(state.A); paint(); }
       else applyOneClickCorrection();
     }
-    else if (act === 'thin-25') { setU('near'); setA(4.0); }
-    else if (act === 'thin-2f') { setA(0); setUValue(36); }
-    else if (act === 'thin-virt') { setA(0); setUValue(11); }
+    else if (act === 'rule-1') { rayFlags.r1 = true; rayFlags.r2 = false; rayFlags.r3 = false; rayFlags.bundle = false; paint(); }
+    else if (act === 'rule-2') { rayFlags.r1 = false; rayFlags.r2 = true; rayFlags.r3 = false; rayFlags.bundle = false; paint(); }
+    else if (act === 'rule-3') { rayFlags.r1 = false; rayFlags.r2 = false; rayFlags.r3 = true; rayFlags.bundle = false; paint(); }
+    else if (act === 'rule-all') { rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true; paint(); }
+    else if (act === 'rule-replay') { setTourStage(6); return; }
+    else if (act === 'mag-inf') { setA(0); setU('far'); }
+    else if (act === 'mag-gt2f') { setA(0); setUValue(58); }
+    else if (act === 'mag-2f') { setA(0); setUValue(36); }
+    else if (act === 'mag-f2f') { setA(0); setUValue(25); }
+    else if (act === 'mag-ltf') { setA(0); setUValue(11.7); }
+    else if (act === 'mag-replay') { setTourStage(7); return; }
     else if (act === 'go-quiz') { stopTour({ restore: false }); switchMode('quiz'); return; }
     if (tour.active) renderTourActions(TOUR_STAGES[tour.stageIndex]);
   });
@@ -7032,6 +7299,7 @@
   }
 
   canvas.addEventListener('pointerdown', (e) => {
+    if (typeof tour !== 'undefined' && tour.active) tour.userCamOverride = true;
     activePts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     canvas.setPointerCapture(e.pointerId);
     if (activePts.size === 1) { cam.drag = true; cam.px = downX = e.clientX; cam.py = downY = e.clientY; canvas.classList.add('drag'); }
@@ -7074,7 +7342,7 @@
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.tDist = Math.max(26, Math.min(180, cam.tDist * Math.exp(e.deltaY * 0.0012))); markDirty(true); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (typeof tour !== 'undefined' && tour.active) tour.userCamOverride = true; cam.tDist = Math.max(26, Math.min(180, cam.tDist * Math.exp(e.deltaY * 0.0012))); markDirty(true); }, { passive: false });
   canvas.addEventListener('dblclick', () => setView(state.view, cam.smooth));
 
   /* ---------------- Main Dirty-Flag Render Loop ---------------- */
@@ -7135,11 +7403,25 @@
         nextP = Math.min(1, tour.elapsed / dur);
         if (tour.elapsed >= dur) setTourStage(tour.stageIndex + 1);
       }
-      if (tour.active && Math.abs(nextP - tour.progress) > 0.004) {
-        tour.progress = nextP;
-        const pf = $('tourProgFill');
-        if (pf) pf.style.width = (((tour.stageIndex + nextP) / TOUR_STAGES.length) * 100).toFixed(2) + '%';
+      if (tour.active) {
+        if (Math.abs(nextP - tour.progress) > 0.004) {
+          tour.progress = nextP;
+          const pf = $('tourProgFill');
+          if (pf) pf.style.width = (((tour.stageIndex + nextP) / TOUR_STAGES.length) * 100).toFixed(2) + '%';
+        }
+        if (!tour.userCamOverride && st.camTrack && cam.smooth) {
+          const kf = evalCamTrack(st.camTrack, tour.progress);
+          if (kf) { cam.tAz = kf[0]; cam.tEl = kf[1]; cam.tDist = kf[2]; cam.tTz = kf[3]; }
+        }
+        if (!tour.manualInteract && st.choreo && st.choreo(tour.progress)) {
+          renderTourActions(st);
+        }
+        tour.fxTime += animDt;
+        updateTourFx(tour.fxTime);
+        needsRender = true;
       }
+    } else if (typeof tour !== 'undefined' && tour.active) {
+      updateTourFx(tour.fxTime);
     }
     const eps = 1e-4;
     const moving = Math.abs(cam.tAz - cam.az) > eps || Math.abs(cam.tEl - cam.el) > eps
@@ -7239,13 +7521,13 @@
 
   window.__v2 = {
     get mode() { return curMode; }, get eye() { return curEye; }, get bioDefectCause() { return bioDefectCause; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get corrObjStyle() { return corrObjStyle; }, get bioCvdMode() { return bioCvdMode; }, get lang() { return lang; },
-    get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, progress: tour.progress, audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'] }; },
+    get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, progress: tour.progress, tourFxActive: tourFxGroup.visible, audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'] }; },
     startTour, stopTour, setTourStage, toggleTourPlay, toggleTourVoice, toggleTourBilingual,
     get modelMode() { return modelMode; }, get glbLoaded() { return glbLoaded; }, get glbParts() { return Object.keys(glbParts); },
     get state() { return state; }, get objH() { return objH; }, get pupilMm() { return pupilMm; }, get FL() { return FL; },
     get autoAcc() { return autoAcc; }, get accSpeed() { return accSpeed; }, get accAnim() { return { ...accAnim }; }, get rayDisplayMode() { return rayDisplayMode; },
     get ccvState() { return { u: ccvIsInf ? Infinity : ccvU, uFinite: ccvU, isInf: ccvIsInf, f: ccvF, ho: ccvHo, geom: ccvGeom }; },
-    get rayGroups() { return { axialBeamVis: rayGroup.visible, principalVis: principalGroup.visible, arrowsVis: arrowsGroup.visible, pRay3Vis: pRay3.solid.visible, getPRay1Pts: () => Array.from(pRay1.solid.geometry.attributes.position?.array || []), getPRay3Pts: () => Array.from(pRay3.solid.geometry.attributes.position?.array || []), getAxial0Pts: () => Array.from(rays[0][0].geometry.attributes.position?.array || []) }; },
+    get rayGroups() { return { axialBeamVis: rayGroup.visible, principalVis: principalGroup.visible, arrowsVis: arrowsGroup.visible, pRay1Vis: pRay1.solid.visible, pRay2Vis: pRay2.solid.visible, pRay3Vis: pRay3.solid.visible, getPRay1Pts: () => Array.from(pRay1.solid.geometry.attributes.position?.array || []), getPRay3Pts: () => Array.from(pRay3.solid.geometry.attributes.position?.array || []), getAxial0Pts: () => Array.from(rays[0][0].geometry.attributes.position?.array || []) }; },
     get theater() { return theaterOn; }, get sidePanelOn() { return sidePanelOn; }, get stage2dOn() { return stage2dOn; }, get lensPipOn() { return lensPipOn; }, get pipMode() { return pipMode; }, get pipOrient() { return pipOrient; }, get irisMusclesOn() { return irisMusclesOn; }, get stage2dOpen() { return isStage2dOpen(); }, get s2Geom() { return s2Geom; }, get s2Zoom() { return s2Zoom; }, get ccvZoom() { return ccvZoom; }, get s2SplitFrac() { return s2SplitFrac; }, get labelsOn() { return labelsOn; },
     get quiz() { return { qType, qIdx, qScore, qAnswered, mcCount: QUIZ_MC_QS.length, target: qType === 'click3d' ? QUIZ_CLICK_QS[qIdx % QUIZ_CLICK_QS.length].target : QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length].ans }; },
     switchMode, setEye, setPresbyCase, setS2ViewMode, setCorrObjStyle, applyOneClickCorrection, getDefectPoints, setA, setAutoAcc, setAccSpeed, startAccPlayback, triggerAutoAccPlay, setRayDisplayMode, setPupil, setU, setUValue, setObjHeight, setObjectParams, setFL, doAutoFix, setView, applyLang,
