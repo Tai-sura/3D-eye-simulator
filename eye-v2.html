@@ -301,6 +301,7 @@
   .tourBtn.on{background:rgba(14,165,233,.22);border-color:rgba(56,189,248,.68);color:#bae6fd}
   .tourPlayBtn.paused{background:rgba(245,158,11,.2);border-color:rgba(251,191,36,.65);color:#fde68a}
   .tourCloseBtn{padding:3px 7px;font-size:13px;line-height:1}
+  .mobOnlyBtn{display:none}
   .tourBody{display:flex;flex-direction:column;gap:4px}
   .tourSubPri{margin:0;font-size:12.5px;line-height:1.48;color:#eaf2ff}
   .tourSubSec{margin:0;font-size:11px;line-height:1.4;color:#9bb3d8}
@@ -542,15 +543,39 @@
     #langSeg button{padding:3px 7px;font-size:10.5px}
     #modeTabs{order:3;width:100%;justify-content:center}
     #modeTabs button{flex:1;padding:5px 2px;font-size:10.5px}
-    #tourOverlay{left:10px;right:10px;width:auto;bottom:8px;top:auto;max-height:43vh;overflow-y:auto;
-      padding:8px 10px;transform:translate(var(--tx,0px),var(--ty,0px))}
-    #tourOverlay.top-dock{top:122px;bottom:auto;max-height:36vh}
+    #tourOverlay{left:8px;right:8px;width:auto;bottom:8px;top:auto;max-height:44vh;overflow:hidden;display:flex;flex-direction:column;
+      padding:7px 9px;transform:none;border-radius:10px;touch-action:pan-x pan-y;cursor:default}
+    #tourOverlay.top-dock{top:auto;bottom:8px;max-height:44vh;padding:7px 9px}
+    #tourOverlay.mob-folded{padding:6px 9px}
+    #tourOverlay.mob-folded .tourBody,#tourOverlay.mob-folded #tourPills{display:none}
+    #tourOverlay.mob-folded #tourProgWrap{margin-bottom:4px}
+    #tourOverlay.mob-folded .tourHead{margin-bottom:0}
+    #tourProgWrap{margin-bottom:4px;gap:6px}
+    #tourTimeLbl{font-size:9.5px}
+    .tourHead{margin-bottom:4px;gap:4px;flex-wrap:nowrap}
+    .tourHeadL{flex:1 1 auto;min-width:0;overflow:hidden}
+    #tourDragHandle{display:none}
+    #tourBadge{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:9.5px;padding:1px 5px}
+    .tourHeadR{flex:none;flex-wrap:nowrap;gap:2px}
+    .tourHeadR .tourBtn{padding:2px 5px;font-size:9.5px;line-height:1.15}
+    .mobOnlyBtn{display:inline-flex;align-items:center;justify-content:center}
+    #tour2dBtn[hidden]{display:none}
+    #tourActions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px;margin-top:3px;padding-top:4px;-webkit-overflow-scrolling:touch}
+    #tourActions::-webkit-scrollbar,#tourPills::-webkit-scrollbar{display:none}
+    .tourActBtn,.tourActStatus{padding:2px 7px;font-size:10px;flex:none}
+    .tourRatioBar{min-width:260px;height:18px;font-size:9.5px;flex:none}
+    .tourCvdMini{flex:none}
+    #tourPills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;margin-top:4px;padding-top:4px;-webkit-overflow-scrolling:touch}
+    .tourPill{padding:2px 7px;font-size:10px;flex:none}
+    body.tour-active #topBar,body.tour-active #dock,body.tour-active #btnShow2dFloat,body.tour-active #btnShowSideFloat{display:none!important}
+    body.tour-active #lensPip{top:8px;left:8px;width:156px}
     #quizOverlay{left:10px;right:10px;width:auto;bottom:8px;top:auto;max-height:46vh;overflow-y:auto;
       padding:8px 10px;transform:translate(var(--qtx,0px),var(--qty,0px))}
     .quizOpts.quizOptsGrid,.quizSumList{grid-template-columns:1fr}
-    #tourTitle{font-size:12px}
-    .tourSubPri{font-size:11.5px}
-    .tourSubSec{font-size:10px}
+    #tourTitle{display:none}
+    .tourSubPri{font-size:11px;line-height:1.36;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .tourSubSec{font-size:9.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .tourSubSec[hidden]{display:none}
     #dock,body.side-hidden #dock{top:86px;bottom:auto;left:10px;right:10px;transform:none;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:3px;transition:none}
     #dock button{padding:4px 7px;font-size:10px;flex:0 0 auto}
     body.theater #dock{left:10px;top:auto;bottom:12px}
@@ -563,6 +588,10 @@
     #lensPip{top:126px;left:10px;width:214px}
     #stage2d{left:10px;right:10px;top:auto;bottom:calc(22vh + 10px);height:auto;max-height:38vh;padding:5px 8px;gap:3px;z-index:6}
     body.side-hidden #stage2d{bottom:8px;max-height:48vh}
+    body.tour-active #stage2d{left:8px;right:8px;bottom:var(--tour-mob-h,176px);max-height:none;padding:4px 7px;gap:2px}
+    body.tour-active #stage2d #s2SplitBar,body.tour-active #stage2d #bio2dBar,body.tour-active #stage2d #bio2dPlayBar,body.tour-active #stage2d .s2CtrlBar,body.tour-active #stage2d .d2Head,body.tour-active #stage2d #s3LiveLine,body.tour-active #stage2d #s3TblDetails{display:none!important}
+    body.tour-active #stage2d .d2Grid{height:94px;min-height:94px}
+    body.tour-active #stage2d #s3ExamLine{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.5px;line-height:1.25}
     #s2SplitBar{display:none}
     #concaveStage{top:86px;left:10px;right:10px;bottom:auto;max-height:calc(64vh - 88px);padding:6px 8px;gap:4px}
     #stage2d .dragTip,#concaveStage .dragTip{display:none}
@@ -987,6 +1016,8 @@
       <button type="button" id="tourNext" class="tourBtn" aria-label="Next Stage">&#8250;</button>
       <button type="button" id="tourVoiceBtn" class="tourBtn on"></button>
       <button type="button" id="tourBilingualBtn" class="tourBtn on" data-tour-bilingual-toggle="true"></button>
+      <button type="button" id="tour2dBtn" class="tourBtn mobOnlyBtn" hidden aria-label="Toggle 2D Diagram">2D</button>
+      <button type="button" id="tourFoldBtn" class="tourBtn mobOnlyBtn" aria-label="Minimize Tour Card">&#9662;</button>
       <button type="button" id="tourClose" class="tourBtn tourCloseBtn" aria-label="Exit Tour">×</button>
     </div>
   </div>
@@ -3941,7 +3972,13 @@
   }
   function framing() {
     const w = window.innerWidth, s2 = isStage2dOpen();
-    if (w <= 767) return { ty: theaterOn ? -2 : 0, scale: theaterOn ? 1.15 : (s2 ? 1.72 : 1.52) };
+    if (w <= 767) {
+      if (typeof tour !== 'undefined' && tour.active) {
+        const shortMob = window.innerHeight < 680;
+        return { ty: 0, scale: s2 ? (shortMob ? 1.56 : 1.42) : (shortMob ? 1.38 : 1.28) };
+      }
+      return { ty: theaterOn ? -2 : 0, scale: theaterOn ? 1.15 : (s2 ? 1.72 : 1.52) };
+    }
     if (s2 && !theaterOn) {
       const h = window.innerHeight;
       const sTop = $('stage2d') ? $('stage2d').getBoundingClientRect().top : Math.round(h * 0.56);
@@ -4035,9 +4072,15 @@
       }
       camera.setViewOffset(w, h, pw / 2, oy, w, h);
     } else {
-      const sTop = (s2 && $('stage2d')) ? $('stage2d').getBoundingClientRect().top : (quizVis ? qOv.getBoundingClientRect().top : (sideOpen ? $('sidePanel').getBoundingClientRect().top : h - 18));
-      const topClear = $('dock') ? ($('dock').getBoundingClientRect().bottom + 4) : 116;
-      const freeCenter = (topClear + Math.max(topClear + 120, sTop)) / 2;
+      const ov = $('tourOverlay'), tourVis = typeof tour !== 'undefined' && tour.active && ov && !ov.hidden;
+      const sTop = Math.min(
+        (s2 && $('stage2d')) ? $('stage2d').getBoundingClientRect().top : h,
+        tourVis ? ov.getBoundingClientRect().top : h,
+        quizVis ? qOv.getBoundingClientRect().top : h,
+        sideOpen ? $('sidePanel').getBoundingClientRect().top : h - 18
+      );
+      const topClear = tourVis ? 8 : ($('dock') ? ($('dock').getBoundingClientRect().bottom + 4) : 116);
+      const freeCenter = (topClear + Math.max(topClear + 110, sTop)) / 2;
       const oyMob = Math.max(0, Math.round(h / 2 - freeCenter));
       camera.setViewOffset(w, h, 0, oyMob, w, h);
     }
@@ -4082,7 +4125,9 @@
   }
   window.addEventListener('resize', () => {
     applyPanelSizes(false);
-    applyStage2dHeight(false); resize();
+    applyStage2dHeight(false);
+    if (typeof tour !== 'undefined' && tour.active) renderTourUI();
+    resize();
     if (isStage2dOpen()) drawS3Imaging();
     if (curMode === 'concave') drawConcaveLab();
     drawLensPip();
@@ -4255,11 +4300,12 @@
       });
     }
     const s2Top = (isStage2dOpen() && s2) ? s2.getBoundingClientRect().top : H;
-    let topLim = W <= 767 ? 128 : 66;
-    let botLim = Math.min(s2Top, H - 58) - 10;
+    const isMobTour = W <= 767 && ovVis;
+    let topLim = isMobTour ? 10 : (W <= 767 ? 128 : 66);
+    let botLim = Math.min(s2Top, H - (isMobTour ? 12 : 58)) - 8;
     if (ovR) {
-      if (ov.classList.contains('top-dock') && ovR.bottom < H * 0.55) topLim = Math.max(topLim, Math.round(ovR.bottom + 10));
-      else if (ovR.top > H * 0.45) botLim = Math.min(botLim, Math.round(ovR.top - 10));
+      if (!isMobTour && ov.classList.contains('top-dock') && ovR.bottom < H * 0.55) topLim = Math.max(topLim, Math.round(ovR.bottom + 10));
+      else if (isMobTour || ovR.top > H * 0.45) botLim = Math.min(botLim, Math.round(ovR.top - 8));
     }
     botLim = Math.max(topLim + 44, botLim);
     const placed = [];
@@ -4348,28 +4394,46 @@
     optLabLayer.hidden = false;
     const W = window.innerWidth, H = window.innerHeight, t = I18N[lang], rayX = isGlbActive() ? 0.12 : 0;
     const maxR = (W > 767 && sidePanelOn && !theaterOn) ? $('sidePanel').getBoundingClientRect().left - 10 : W - 10;
-    const topLim = W <= 767 ? 124 : 62;
-    const s2 = $('stage2d');
-    const botLim = Math.max(topLim + 40, ((isStage2dOpen() && s2) ? s2.getBoundingClientRect().top : ((W <= 767 && sidePanelOn && !theaterOn) ? $('sidePanel').getBoundingClientRect().top : H - 64)) - 10);
-    const pts = [
+    const inTour = typeof tour !== 'undefined' && tour.active;
+    const isMobTour = W <= 767 && inTour;
+    const topLim = isMobTour ? 12 : (W <= 767 ? 124 : 62);
+    const s2 = $('stage2d'), ov = $('tourOverlay');
+    const ovTop = (inTour && ov && !ov.hidden) ? ov.getBoundingClientRect().top : H;
+    const baseBot = Math.min(
+      (isStage2dOpen() && s2) ? s2.getBoundingClientRect().top : H - (isMobTour ? 14 : 64),
+      ovTop,
+      (W <= 767 && !inTour && sidePanelOn && !theaterOn) ? $('sidePanel').getBoundingClientRect().top : H
+    );
+    const botLim = Math.max(topLim + 40, baseBot - 10);
+    const pts = isMobTour ? [
+      { k: 'F', txt: 'F', y: 0, z: lastOptPts.zF, dy: 24 },
+      { k: 'N', txt: 'N', y: 0, z: lastOptPts.zN, dy: -20 },
+      { k: 'Fp', txt: 'F′', y: 0, z: lastOptPts.zFp, dy: 24 },
+    ] : [
       { k: '2F', txt: '2F', y: 0, z: lastOptPts.z2F, dy: 14 },
       { k: 'F', txt: 'F', y: 0, z: lastOptPts.zF, dy: lastOptPts.hasSpecNearObj ? 26 : 26 },
       { k: 'N', txt: 'N', y: 0, z: lastOptPts.zN, dy: -20 },
       { k: 'Fp', txt: 'F′', y: 0, z: lastOptPts.zFp, dy: 26 },
       { k: '2Fp', txt: '2F′', y: 0, z: lastOptPts.z2Fp, dy: 14 },
     ];
-    if (lastOptPts.hasObj) pts.push({ k: 'obj', txt: `↑ ${t.optObjLbl} (${lastOptPts.uTxt})`, y: lastOptPts.yObj, z: lastOptPts.zObj, dy: -18, pinLeft: true });
+    if (isMobTour) {
+      ensureOptTag('2F').hidden = true;
+      ensureOptTag('2Fp').hidden = true;
+      ensureOptTag('obj').hidden = true;
+      ensureOptTag('specVirt').hidden = true;
+      ensureOptTag('specNearObj').hidden = true;
+    } else if (lastOptPts.hasObj) pts.push({ k: 'obj', txt: `↑ ${t.optObjLbl} (${lastOptPts.uTxt})`, y: lastOptPts.yObj, z: lastOptPts.zObj, dy: -18, pinLeft: true });
     else if (curU === 'far' && showRulesInMode() && rayDisplayMode === 'beam') pts.push({ k: 'obj', txt: `↑ ${t.farObjTag}`, y: 0, z: 44, dy: 24, pinLeft: true });
     else ensureOptTag('obj').hidden = true;
     if (lastOptPts.hasImg && Number.isFinite(lastOptPts.zImg)) {
       const onRet = Math.abs(lastOptPts.zImg - (OPT.apex - eyeL())) <= 0.15;
       pts.push({ k: 'img', txt: onRet ? `${t.optImgLbl} ✓` : t.optImgLbl, y: lastOptPts.yImg, z: lastOptPts.zImg, dy: lastOptPts.yImg < -0.25 ? 28 : -24 });
     } else ensureOptTag('img').hidden = true;
-    if (lastOptPts.hasSpecVirt) {
+    if (!isMobTour && lastOptPts.hasSpecVirt) {
       const vTxt = lastOptPts.virtKind === 'farPt' ? t.optFarPtLbl(lastOptPts.farPtCm) : t.optNearPtLbl(lastOptPts.nearPtCm);
       pts.push({ k: 'specVirt', txt: vTxt, y: lastOptPts.virtKind === 'nearPt' ? (lastOptPts.ySpecVirt + 4.4) : lastOptPts.ySpecVirt, z: lastOptPts.zSpecVirt, dy: lastOptPts.virtKind === 'farPt' ? 20 : -16, clampX: true });
     } else ensureOptTag('specVirt').hidden = true;
-    if (lastOptPts.hasSpecNearObj) {
+    if (!isMobTour && lastOptPts.hasSpecNearObj) {
       pts.push({ k: 'specNearObj', txt: t.optNormalNearLbl, y: 4.2, z: lastOptPts.zSpecNearObj, dy: -14, clampX: true });
     } else ensureOptTag('specNearObj').hidden = true;
     if (lastOptPts.bfActiveZone) {
@@ -7293,7 +7357,7 @@
   let tourInternalSwitch = false, tourSnapshot = null, tourAudioEl = null, tourAudioMeta = null, tourSpeechActive = false, tourEndWait = 0;
   let tourSpotlightItems = [], tourActiveKws = { zh: [], en: [] };
   const tour = {
-    active: false, stageIndex: 0, playing: true, voiceOn: true, bilingual: true, scrubbing: false,
+    active: false, stageIndex: 0, playing: true, voiceOn: true, bilingual: true, scrubbing: false, mobFolded: false,
     elapsed: 0, progress: 0, tx: 0, ty: 0,
     userCamOverride: false, manualInteract: false, userLabelsToggled: false, fxTime: 0, lastChoreoKey: '', lastSpotKey: '',
   };
@@ -7867,9 +7931,26 @@
   }
   function syncTourCardPosition() {
     const ov = $('tourOverlay'); if (!ov) return;
-    ov.classList.toggle('top-dock', isStage2dOpen());
-    ov.style.setProperty('--tx', tour.tx.toFixed(1) + 'px');
-    ov.style.setProperty('--ty', tour.ty.toFixed(1) + 'px');
+    const isMob = window.innerWidth <= 767;
+    ov.classList.toggle('top-dock', !isMob && isStage2dOpen());
+    ov.style.setProperty('--tx', (isMob ? 0 : tour.tx).toFixed(1) + 'px');
+    ov.style.setProperty('--ty', (isMob ? 0 : tour.ty).toFixed(1) + 'px');
+  }
+  function syncMobileTourLayout() {
+    const ov = $('tourOverlay');
+    const isMob = window.innerWidth <= 767;
+    if (!ov || !isMob || !tour.active) {
+      document.documentElement.style.removeProperty('--tour-mob-h');
+      if (ov) ov.classList.remove('mob-folded');
+      return;
+    }
+    ov.classList.toggle('mob-folded', !!tour.mobFolded);
+    const h = Math.max(54, ov.offsetHeight || 160);
+    document.documentElement.style.setProperty('--tour-mob-h', (h + 14) + 'px');
+    const activePill = $('tourPills')?.querySelector('.tourPill.on');
+    if (activePill && typeof activePill.scrollIntoView === 'function') {
+      try { activePill.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {}
+    }
   }
   function renderTourActions(st) {
     const act = $('tourActions'); if (!act) return;
@@ -8065,7 +8146,7 @@
     const ov = $('tourOverlay'); if (!ov) return;
     ov.hidden = !tour.active;
     document.body.classList.toggle('tour-active', tour.active);
-    if (!tour.active) return;
+    if (!tour.active) { syncMobileTourLayout(); return; }
     const st = TOUR_STAGES[tour.stageIndex] || TOUR_STAGES[0];
     const priLang = lang, secLang = lang === 'zh' ? 'en' : 'zh';
     $('tourBadge').textContent = st.badge[priLang];
@@ -8077,12 +8158,27 @@
     playBtn.textContent = tour.playing ? (lang === 'zh' ? '\u23f8 暫停' : '\u23f8 Pause') : (isTourFinished() ? (lang === 'zh' ? '\u21ba 重播' : '\u21ba Replay') : (lang === 'zh' ? '\u25b6 繼續' : '\u25b6 Play'));
     playBtn.classList.toggle('paused', !tour.playing);
     const vBtn = $('tourVoiceBtn');
+    const isMobUi = window.innerWidth <= 767;
     vBtn.classList.toggle('on', tour.voiceOn);
-    vBtn.textContent = lang === 'zh' ? '粵語旁白' : 'EN Voice';
+    vBtn.textContent = isMobUi ? (lang === 'zh' ? '旁白' : 'Voice') : (lang === 'zh' ? '粵語旁白' : 'EN Voice');
     vBtn.title = lang === 'zh' ? '粵語女聲真人感旁白開關' : 'English Male Voiceover Toggle';
     const biBtn = $('tourBilingualBtn');
     biBtn.classList.toggle('on', tour.bilingual);
-    biBtn.textContent = lang === 'zh' ? '雙語字幕' : 'ZH/EN';
+    biBtn.textContent = isMobUi ? (lang === 'zh' ? '雙語' : 'Bi') : (lang === 'zh' ? '雙語字幕' : 'ZH/EN');
+    const t2dBtn = $('tour2dBtn');
+    if (t2dBtn) {
+      const can2d = curMode === 'full' || curMode === 'physics' || curMode === 'biology';
+      t2dBtn.hidden = !(isMobUi && tour.stageIndex >= 5 && can2d);
+      t2dBtn.classList.toggle('on', isStage2dOpen());
+      t2dBtn.textContent = '2D';
+      t2dBtn.title = lang === 'zh' ? '開關精簡 2D 光路圖' : 'Toggle Compact 2D Ray Diagram';
+    }
+    const foldBtn = $('tourFoldBtn');
+    if (foldBtn) {
+      foldBtn.textContent = tour.mobFolded ? '\u25b4' : '\u25be';
+      foldBtn.setAttribute('aria-expanded', tour.mobFolded ? 'false' : 'true');
+      foldBtn.title = tour.mobFolded ? (lang === 'zh' ? '展開導覽字幕' : 'Expand Tour') : (lang === 'zh' ? '收合導覽卡（看全眼球）' : 'Minimize Tour Card');
+    }
     $('tourSubPrimary').innerHTML = renderTourKeywords(st.subtitle[priLang], st.keywords[priLang], 'pri');
     const secEl = $('tourSubSecondary');
     secEl.hidden = !tour.bilingual;
@@ -8092,6 +8188,7 @@
     syncTourKeywordActive();
     updateTourProgVisual(tour.stageIndex, tour.progress);
     syncTourCardPosition();
+    syncMobileTourLayout();
     layoutTourSpotlight();
   }
   function evalCamTrack(track, p) {
@@ -8148,20 +8245,25 @@
         mode: curMode, eye: curEye, bioDefectCause, presbyCase, bifocalOn,
         curU, uMm, A: state.A, FL, objH, pupilMm, lightPreset,
         bioCvdMode, cutawayMode, labelsOn, sidePanelOn, stage2dOn, s2SplitFrac, s2Zoom,
-        rayFlags: { ...rayFlags },
+        rayFlags: { ...rayFlags }, bilingual: tour.bilingual,
         lensPipOn, pipMode, pipOrient, s2ViewMode, rayDisplayMode, view: state.view, theaterOn,
       };
-      tour.tx = 0; tour.ty = 0; tour.fxTime = 0;
+      tour.tx = 0; tour.ty = 0; tour.fxTime = 0; tour.mobFolded = false;
+      if (window.innerWidth <= 767) tour.bilingual = false;
     }
     tour.active = true;
     tour.playing = true;
     updateTourTriggerUI();
     setTourStage(idx, { instant: true });
+    if (window.innerWidth <= 767) {
+      requestAnimationFrame(() => { syncMobileTourLayout(); if (isStage2dOpen()) drawS3Imaging(); updateCameraOffset(); place(); layoutOpticalLabels(); });
+    }
   }
   function stopTour(opts = {}) {
     const { restore = true } = opts;
     if (!tour.active) return;
     tour.active = false;
+    tour.mobFolded = false;
     tourHighlight = null;
     tourSpotlightItems = [];
     tourActiveKws = { zh: [], en: [] };
@@ -8175,6 +8277,7 @@
     stopTourAudio();
     const snap = tourSnapshot;
     tourSnapshot = null;
+    if (snap && typeof snap.bilingual === 'boolean') tour.bilingual = snap.bilingual;
     updateTourTriggerUI();
     renderTourUI();
     if (restore && snap) {
@@ -8234,7 +8337,7 @@
   }
   function toggleTourBilingual() {
     tour.bilingual = !tour.bilingual;
-    if (tour.active) renderTourUI();
+    if (tour.active) { renderTourUI(); updateCameraOffset(); place(); if (labelsOn) layoutLabels(); layoutOpticalLabels(); }
   }
   if ($('btnTour')) $('btnTour').addEventListener('click', () => (tour.active ? stopTour({ restore: true }) : startTour(0)));
   if ($('tourPrev')) $('tourPrev').addEventListener('click', () => setTourStage(tour.stageIndex - 1));
@@ -8242,6 +8345,20 @@
   if ($('tourPlay')) $('tourPlay').addEventListener('click', toggleTourPlay);
   if ($('tourVoiceBtn')) $('tourVoiceBtn').addEventListener('click', toggleTourVoice);
   if ($('tourBilingualBtn')) $('tourBilingualBtn').addEventListener('click', toggleTourBilingual);
+  if ($('tour2dBtn')) $('tour2dBtn').addEventListener('click', () => {
+    setStage2d(!isStage2dOpen());
+    renderTourUI();
+    updateCameraOffset(); place();
+    if (labelsOn) layoutLabels();
+    layoutOpticalLabels();
+  });
+  if ($('tourFoldBtn')) $('tourFoldBtn').addEventListener('click', () => {
+    tour.mobFolded = !tour.mobFolded;
+    renderTourUI();
+    updateCameraOffset(); place();
+    if (labelsOn) layoutLabels();
+    layoutOpticalLabels();
+  });
   if ($('tourClose')) $('tourClose').addEventListener('click', () => stopTour({ restore: true }));
   if ($('tourPills')) $('tourPills').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-tidx]'); if (!b) return;
@@ -8313,7 +8430,7 @@
       e.stopPropagation(); tour.tx = 0; tour.ty = 0; syncTourCardPosition();
     });
     ov.addEventListener('pointerdown', (e) => {
-      if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button, input, canvas, #tourProgWrap')) return;
+      if (window.innerWidth <= 767 || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button, input, canvas, #tourProgWrap, #tourActions, #tourPills')) return;
       e.preventDefault(); e.stopPropagation();
       const r = ov.getBoundingClientRect();
       const baseL = r.left - tour.tx, baseT = r.top - tour.ty;
@@ -8751,7 +8868,7 @@
 
   window.__v2 = {
     get mode() { return curMode; }, get eye() { return curEye; }, get bioDefectCause() { return bioDefectCause; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get corrObjStyle() { return corrObjStyle; }, get bioCvdMode() { return bioCvdMode; }, get lang() { return lang; },
-    get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, progress: tour.progress, tourFxActive: tourFxGroup.visible, spotlightIds: tourSpotlightItems.map((it) => it.id), audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'], audioActualSrc: tourAudioMeta ? tourAudioMeta.src : null, audioStageIdx: tourAudioMeta ? tourAudioMeta.stageIdx : -1 }; },
+    get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, mobFolded: tour.mobFolded, progress: tour.progress, tourFxActive: tourFxGroup.visible, spotlightIds: tourSpotlightItems.map((it) => it.id), audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'], audioActualSrc: tourAudioMeta ? tourAudioMeta.src : null, audioStageIdx: tourAudioMeta ? tourAudioMeta.stageIdx : -1 }; },
     startTour, stopTour, setTourStage, toggleTourPlay, toggleTourVoice, toggleTourBilingual, seekTourGlobal,
     triggerTourAutoAdvance: () => { if (tour.active) { tour.playing = true; tourEndWait = 0.001; } },
     setTourProgress: (p) => {
@@ -8816,6 +8933,7 @@
   const markReadyAfterFrame = () => {
     if (tour.active) { tour.elapsed = 0; tour.progress = 0; last = performance.now(); renderTourUI(); }
     applyStage2dHeight(false);
+    syncMobileTourLayout();
     updateCameraOffset();
     applyViewLook(true); place();
     if (isStage2dOpen()) drawS3Imaging();
@@ -8825,7 +8943,7 @@
     layoutOpticalLabels();
     renderer.render(scene, camera);
     needsRender = false; labelsDirty = false;
-    requestAnimationFrame(() => { if (labelsOn) layoutLabels(); layoutOpticalLabels(); window.__ready = true; });
+    requestAnimationFrame(() => { syncMobileTourLayout(); updateCameraOffset(); place(); if (isStage2dOpen()) drawS3Imaging(); if (labelsOn) layoutLabels(); layoutOpticalLabels(); window.__ready = true; });
   };
   if (modelMode === 'glb' && isHttpOrigin) loadHumanEyeGlb().finally(markReadyAfterFrame);
   else { ensureProcEye(); markReadyAfterFrame(); }

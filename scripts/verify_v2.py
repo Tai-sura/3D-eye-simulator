@@ -1053,10 +1053,84 @@ with sync_playwright() as p:
     file_page.wait_for_function("window.__ready === true", timeout=15000)
     f_mode = file_page.evaluate("window.__v2.modelMode")
     assert_true(f_mode == "simple", f"Expected procedural fallback over file://, got {f_mode}")
+    file_page.close()
+
+    # Mobile Cinema Tour checks (390x580 embedded phone viewport)
+    mob_ctx = browser.new_context(viewport={"width": 390, "height": 580}, device_scale_factor=2)
+    mob_page = mob_ctx.new_page()
+    mob_errs = []
+    mob_page.on("pageerror", lambda err: mob_errs.append(f"mob pageerror: {err}"))
+    mob_page.on("console", lambda msg: mob_errs.append(f"mob.{msg.type}: {msg.text}") if msg.type == "error" else None)
+    mob_page.goto(f"{V2_HTTP}?tour=1", wait_until="networkidle")
+    mob_page.wait_for_function("window.__ready === true", timeout=20000)
+    mob_s1 = mob_page.evaluate("""() => {
+      const ov = document.getElementById('tourOverlay').getBoundingClientRect();
+      const topBar = getComputedStyle(document.getElementById('topBar')).display;
+      const dock = getComputedStyle(document.getElementById('dock')).display;
+      const dh = getComputedStyle(document.getElementById('tourDragHandle')).display;
+      const titleDisp = getComputedStyle(document.getElementById('tourTitle')).display;
+      const badge = document.getElementById('tourBadge').getBoundingClientRect();
+      const headR = document.querySelector('#tourOverlay .tourHeadR').getBoundingClientRect();
+      return {
+        t: window.__v2.tour,
+        topBar, dock, dh, titleDisp,
+        badgeRight: badge.right, headRLeft: headR.left,
+        ovTop: ov.top, ovBot: ov.bottom, ovH: ov.height,
+        sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+        t2dHid: document.getElementById('tour2dBtn').hidden,
+        foldVis: !document.getElementById('tourFoldBtn').hidden,
+      };
+    }""")
+    assert_true(mob_s1["t"]["active"] and (not mob_s1["t"]["bilingual"]) and (not mob_s1["t"]["mobFolded"]) and
+                mob_s1["topBar"] == "none" and mob_s1["dock"] == "none" and mob_s1["dh"] == "none" and mob_s1["titleDisp"] == "none" and
+                mob_s1["badgeRight"] <= mob_s1["headRLeft"] - 1 and
+                mob_s1["t2dHid"] and mob_s1["foldVis"] and mob_s1["sw"] <= mob_s1["iw"] + 1 and mob_s1["ovH"] <= 230,
+                f"Expected compact mobile cinema tour Stage 1 at 390x580: {mob_s1}")
+    mob_page.locator('#tourPills button[data-tidx="2"]').click()
+    mob_page.wait_for_timeout(120)
+    mob_page.locator('#tourFoldBtn').click()
+    mob_page.wait_for_timeout(80)
+    mob_folded = mob_page.evaluate("({ folded: window.__v2.tour.mobFolded, ovH: document.getElementById('tourOverlay').getBoundingClientRect().height, pillsDisp: getComputedStyle(document.getElementById('tourPills')).display })")
+    assert_true(mob_folded["folded"] and mob_folded["pillsDisp"] == "none" and mob_folded["ovH"] <= 85,
+                f"Expected #tourFoldBtn to collapse card to mini playback bar: {mob_folded}")
+    mob_page.locator('#tourFoldBtn').click()
+    mob_page.wait_for_timeout(80)
+    mob_page.locator('#tourPills button[data-tidx="5"]').click()
+    mob_page.wait_for_timeout(180)
+    mob_s6 = mob_page.evaluate("""() => {
+      const ov = document.getElementById('tourOverlay').getBoundingClientRect();
+      const s2 = document.getElementById('stage2d').getBoundingClientRect();
+      const ctrlDisp = getComputedStyle(document.querySelector('#stage2d .s2CtrlBar')).display;
+      const badge = document.getElementById('tourBadge').getBoundingClientRect();
+      const headR = document.querySelector('#tourOverlay .tourHeadR').getBoundingClientRect();
+      return {
+        idx: window.__v2.tour.stageIndex,
+        s2Open: window.__v2.stage2dOpen,
+        t2dHid: document.getElementById('tour2dBtn').hidden,
+        ctrlDisp,
+        badgeRight: badge.right, headRLeft: headR.left,
+        s2Top: s2.top, s2Bot: s2.bottom, s2H: s2.height,
+        ovTop: ov.top, ovH: ov.height,
+        free3dH: s2.top,
+      };
+    }""")
+    assert_true(mob_s6["idx"] == 5 and mob_s6["s2Open"] and (not mob_s6["t2dHid"]) and mob_s6["ctrlDisp"] == "none" and
+                mob_s6["badgeRight"] <= mob_s6["headRLeft"] - 1 and
+                mob_s6["s2H"] <= 145 and mob_s6["s2Bot"] <= mob_s6["ovTop"] + 2 and mob_s6["free3dH"] >= 165,
+                f"Expected unobstructed 3D zone + docked minimal 2D ray strip in Stage 6 on 390x580: {mob_s6}")
+    mob_page.locator('#tour2dBtn').click()
+    mob_page.wait_for_timeout(80)
+    assert_true(not mob_page.evaluate("window.__v2.stage2dOpen"), "Expected #tour2dBtn to hide Stage 6 2D diagram on mobile")
+    mob_page.locator('#tourClose').click()
+    mob_page.wait_for_timeout(120)
+    assert_true(mob_page.evaluate("!window.__v2.tour.active && getComputedStyle(document.getElementById('topBar')).display !== 'none'"),
+                "Expected mobile exit tour to restore #topBar")
+    mob_page.close()
+    mob_ctx.close()
 
     clearcoat_warns = [w for w in warns if "clearcoat" in w.lower()]
-    assert_true(len(errors) == 0 and len(file_errs) == 0 and len(clearcoat_warns) == 0,
-                f"Console/Page errors or clearcoat warnings: errors={errors + file_errs}, clearcoat_warns={clearcoat_warns}")
+    assert_true(len(errors) == 0 and len(file_errs) == 0 and len(mob_errs) == 0 and len(clearcoat_warns) == 0,
+                f"Console/Page errors or clearcoat warnings: errors={errors + file_errs + mob_errs}, clearcoat_warns={clearcoat_warns}")
     print("ALL V2 PLAYWRIGHT CHECKS PASSED:", {
         "glb_parts": glb_cnt, "fovea_stats": fovea_stats, "sliders_aria_count": len(sliders_aria), "ipad_1180_s2": ipad_s2,
         "auto_acc_250mm": ac1, "drag_auto_acc": ac2,
