@@ -858,6 +858,14 @@ with sync_playwright() as p:
     assert_true(u_page.evaluate("window.__v2.eye === 'presbyopia' && window.__v2.bifocalOn && !Number.isFinite(window.__v2.state.m.u_mm)"),
                 "Stage 6 def-bifocal second click Far toggle failed")
 
+    # Verify Stage 6->7 auto-advance clears bifocal/glasses and enters clean bare-eye Stage 7 (u=2f=36mm, thin-lens object rays)
+    u_page.evaluate("window.__v2.setTourProgress(0.90); window.__v2.triggerTourAutoAdvance();")
+    u_page.wait_for_function("window.__v2.tour.stageIndex === 6", timeout=4000)
+    u_page.wait_for_timeout(120)
+    u_page.evaluate("if (window.__v2.tour.playing) window.__v2.toggleTourPlay()")
+    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 6 && window.__v2.eye === 'normal' && !window.__v2.bifocalOn && Math.abs(window.__v2.FL) < 0.01 && window.__v2.s2ViewMode === 'lens' && window.__v2.rayDisplayMode === 'object' && Math.abs(window.__v2.state.m.u_mm - 36.0) < 0.2"),
+                "Stage 6->7 auto-advance leaked Stage 6 bifocal state into Stage 7")
+
     # Stage 7: Principal Ray Rules 1, 2, 3 audio-synced choreo + interactive toggles
     u_page.locator('#tourPills button[data-tidx="6"]').click()
     u_page.wait_for_timeout(120)

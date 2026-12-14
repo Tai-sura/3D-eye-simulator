@@ -7008,10 +7008,17 @@
         buildEyeGeom(); applyStage2dHeight(false); setView('side', !inst); state.m = model(0); paint();
       },
       choreo: (p) => {
+        let dirtyState = false;
+        if (curEye !== 'normal' || bifocalOn || Math.abs(FL) >= 0.01 || s2ViewMode !== 'lens' || rayDisplayMode !== 'object' || underwaterOn) {
+          underwaterOn = false; curEye = 'normal'; presbyCase = 'only'; bifocalOn = false; FL = 0;
+          curU = 'custom'; uMm = 36.0; OPT.uObj = 0.036; state.A = 0;
+          s2ViewMode = 'lens'; rayDisplayMode = 'object'; objH = 9.0;
+          buildEyeGeom(); state.m = model(0); dirtyState = true;
+        }
         const isEn = lang === 'en';
         const tR2 = isEn ? 0.44 : 0.38, tR3 = isEn ? 0.72 : 0.62, tAll = isEn ? 0.91 : 0.86;
         const key = p < tR2 ? 'r1' : (p < tR3 ? 'r12' : (p < tAll ? 'r123' : 'all'));
-        if (tour.lastChoreoKey === key) return false;
+        if (tour.lastChoreoKey === key && !dirtyState) return false;
         tour.lastChoreoKey = key;
         rayFlags.r1 = true;
         rayFlags.r2 = key !== 'r1';
@@ -7842,19 +7849,19 @@
     if (typeof tour !== 'undefined' && tour.active && tour.playing && !tour.scrubbing) {
       const st = TOUR_STAGES[tour.stageIndex];
       const dur = lang === 'en' ? (st.durationSecEn || st.durationSec) : st.durationSec;
-      let nextP = tour.progress;
+      let nextP = tour.progress, stageAdvanced = false;
       if (tourEndWait > 0) {
         tourEndWait -= animDt;
         nextP = 1;
-        if (tourEndWait <= 0) setTourStage(tour.stageIndex + 1);
+        if (tourEndWait <= 0) { setTourStage(tour.stageIndex + 1); stageAdvanced = true; }
       } else if (tourAudioEl && Number.isFinite(tourAudioEl.duration) && tourAudioEl.duration > 0.2 && !tourAudioEl.paused) {
         nextP = Math.min(1, tourAudioEl.currentTime / tourAudioEl.duration);
       } else {
         tour.elapsed += animDt;
         nextP = Math.min(1, tour.elapsed / dur);
-        if (tour.elapsed >= dur) setTourStage(tour.stageIndex + 1);
+        if (tour.elapsed >= dur) { setTourStage(tour.stageIndex + 1); stageAdvanced = true; }
       }
-      if (tour.active) {
+      if (tour.active && !stageAdvanced) {
         if (Math.abs(nextP - tour.progress) > 0.004) {
           tour.progress = nextP;
           updateTourProgVisual(tour.stageIndex, nextP);
@@ -7973,6 +7980,7 @@
     get mode() { return curMode; }, get eye() { return curEye; }, get bioDefectCause() { return bioDefectCause; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get corrObjStyle() { return corrObjStyle; }, get bioCvdMode() { return bioCvdMode; }, get lang() { return lang; },
     get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, progress: tour.progress, tourFxActive: tourFxGroup.visible, audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'] }; },
     startTour, stopTour, setTourStage, toggleTourPlay, toggleTourVoice, toggleTourBilingual, seekTourGlobal,
+    triggerTourAutoAdvance: () => { if (tour.active) { tour.playing = true; tourEndWait = 0.001; } },
     setTourProgress: (p) => {
       if (!tour.active) return;
       const clamped = Math.max(0, Math.min(1, Number(p) || 0));
