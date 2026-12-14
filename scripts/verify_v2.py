@@ -946,6 +946,26 @@ with sync_playwright() as p:
     u_page.locator('#langSeg button[data-lang="zh"]').click()
     u_page.locator("#tourPlay").click()
     assert_true(u_page.evaluate("window.__v2.tour.playing"), "Expected second #tourPlay click to resume tour")
+
+    # Stage 8 end must stop cleanly (no auto-loop back to Stage 1) in both ZH and EN; Replay restarts at Stage 1
+    u_page.evaluate("window.__v2.triggerTourAutoAdvance()")
+    u_page.wait_for_timeout(180)
+    zh_end = u_page.evaluate("({ active: window.__v2.tour.active, idx: window.__v2.tour.stageIndex, playing: window.__v2.tour.playing, progress: window.__v2.tour.progress, playTxt: document.getElementById('tourPlay').innerText })")
+    assert_true(zh_end["active"] and zh_end["idx"] == 7 and (not zh_end["playing"]) and zh_end["progress"] >= 0.99 and "重播" in zh_end["playTxt"],
+                f"Expected ZH Stage 8 completion to stop cleanly without looping: {zh_end}")
+    u_page.locator('#langSeg button[data-lang="en"]').click()
+    u_page.wait_for_timeout(80)
+    assert_true("Replay" in u_page.locator("#tourPlay").inner_text(), f"Expected EN Replay label: {u_page.locator('#tourPlay').inner_text()}")
+    u_page.evaluate("window.__v2.triggerTourAutoAdvance()")
+    u_page.wait_for_timeout(180)
+    en_end = u_page.evaluate("({ active: window.__v2.tour.active, idx: window.__v2.tour.stageIndex, playing: window.__v2.tour.playing, playTxt: document.getElementById('tourPlay').innerText })")
+    assert_true(en_end["active"] and en_end["idx"] == 7 and (not en_end["playing"]) and "Replay" in en_end["playTxt"],
+                f"Expected EN Stage 8 completion to stop cleanly without looping: {en_end}")
+    u_page.locator('#langSeg button[data-lang="zh"]').click()
+    u_page.locator("#tourPlay").click()
+    u_page.wait_for_timeout(120)
+    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 0 && window.__v2.tour.playing"), "Expected clicking Replay after Stage 8 end to restart at Stage 1")
+
     u_page.keyboard.press("Escape")
     u_page.wait_for_timeout(120)
     restored = u_page.evaluate("({ active: window.__v2.tour.active, fx: window.__v2.tour.tourFxActive, u: window.__v2.state.m.u_mm, A: window.__v2.state.A, ho: window.__v2.objH, zoom: window.__v2.s2Zoom, split: window.__v2.s2SplitFrac, eye: window.__v2.eye, side: window.__v2.sidePanelOn })")

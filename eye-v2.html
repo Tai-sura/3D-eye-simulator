@@ -7669,7 +7669,7 @@
     $('tourNext').title = lang === 'zh' ? '下一段' : 'Next Stage';
     $('tourClose').title = lang === 'zh' ? '退出導覽 (Esc)' : 'Exit Tour (Esc)';
     const playBtn = $('tourPlay');
-    playBtn.textContent = tour.playing ? (lang === 'zh' ? '\u23f8 暫停' : '\u23f8 Pause') : (lang === 'zh' ? '\u25b6 繼續' : '\u25b6 Play');
+    playBtn.textContent = tour.playing ? (lang === 'zh' ? '\u23f8 暫停' : '\u23f8 Pause') : (isTourFinished() ? (lang === 'zh' ? '\u21ba 重播' : '\u21ba Replay') : (lang === 'zh' ? '\u25b6 繼續' : '\u25b6 Play'));
     playBtn.classList.toggle('paused', !tour.playing);
     const vBtn = $('tourVoiceBtn');
     vBtn.classList.toggle('on', tour.voiceOn);
@@ -7781,8 +7781,27 @@
       applyOrganHighlights(); markDirty(true);
     }
   }
+  function isTourFinished() {
+    return tour.active && !tour.playing && tour.stageIndex >= TOUR_STAGES.length - 1 && tour.progress >= 0.995;
+  }
+  function finishTourAtEnd() {
+    if (!tour.active) return;
+    const st = TOUR_STAGES[tour.stageIndex] || TOUR_STAGES[TOUR_STAGES.length - 1];
+    const dur = lang === 'en' ? (st.durationSecEn || st.durationSec) : st.durationSec;
+    tour.playing = false;
+    tour.progress = 1;
+    tour.elapsed = dur;
+    tourEndWait = 0;
+    stopTourAudio();
+    renderTourUI();
+  }
   function toggleTourPlay() {
     if (!tour.active) return;
+    if (isTourFinished()) {
+      tour.playing = true;
+      setTourStage(0, { instant: true });
+      return;
+    }
     tour.playing = !tour.playing;
     if (tour.playing) playTourAudio(TOUR_STAGES[tour.stageIndex], lang, tour.progress);
     else stopTourAudio();
@@ -8179,13 +8198,21 @@
       if (tourEndWait > 0) {
         tourEndWait -= animDt;
         nextP = 1;
-        if (tourEndWait <= 0) { setTourStage(tour.stageIndex + 1); stageAdvanced = true; }
+        if (tourEndWait <= 0) {
+          if (tour.stageIndex >= TOUR_STAGES.length - 1) finishTourAtEnd();
+          else setTourStage(tour.stageIndex + 1);
+          stageAdvanced = true;
+        }
       } else if (tourAudioEl && Number.isFinite(tourAudioEl.duration) && tourAudioEl.duration > 0.2 && !tourAudioEl.paused) {
         nextP = Math.min(1, tourAudioEl.currentTime / tourAudioEl.duration);
       } else {
         tour.elapsed += animDt;
         nextP = Math.min(1, tour.elapsed / dur);
-        if (tour.elapsed >= dur) { setTourStage(tour.stageIndex + 1); stageAdvanced = true; }
+        if (tour.elapsed >= dur) {
+          if (tour.stageIndex >= TOUR_STAGES.length - 1) finishTourAtEnd();
+          else setTourStage(tour.stageIndex + 1);
+          stageAdvanced = true;
+        }
       }
       if (tour.active && !stageAdvanced) {
         if (Math.abs(nextP - tour.progress) > 0.004) {
