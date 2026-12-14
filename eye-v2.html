@@ -1810,7 +1810,7 @@
     const bgTex = new T.CanvasTexture(bc); bgTex.colorSpace = T.SRGBColorSpace;
     scene.background = bgTex;
   }
-  const camera = new T.PerspectiveCamera(38, 1, 0.5, 800);
+  const camera = new T.PerspectiveCamera(38, 1, 2.0, 800);
   const target = new T.Vector3(0, 0, 0);
 
   if (window.THREE_ADDONS && window.THREE_ADDONS.RoomEnvironment) {
@@ -2545,7 +2545,7 @@
         transparent: true, opacity: 0.88, side: T.DoubleSide, depthWrite: false,
       });
       const mesh = tagAnatMesh(new T.Mesh(geo, mat), 'iris_circular');
-      mesh.renderOrder = 3;
+      mesh.renderOrder = 4;
       mesh.userData.irisMeta = meta;
       mesh.userData.cutaway = cutaway;
       return mesh;
@@ -2576,7 +2576,7 @@
         transparent: true, opacity: 0.84, side: T.DoubleSide, depthWrite: false,
       });
       const mesh = tagAnatMesh(new T.Mesh(geo, mat), 'iris_radial');
-      mesh.renderOrder = 3;
+      mesh.renderOrder = 4;
       mesh.userData.irisMeta = meta;
       mesh.userData.cutaway = cutaway;
       return mesh;
@@ -2660,14 +2660,15 @@
     const outerGrid = [], innerGrid = [];
     for (let i = 0; i <= nP; i++) {
       const t = i / nP;
-      const phi = 0.495 + 0.195 * t; // Anteriorly touches iris root (0.495), posteriorly joins choroid/ora serrata (0.690)
+      const phi = 0.522 + 0.143 * t; // Cleanly bridges iris root (0.522) -> choroid (0.665) without penetrating Iris/Retina cutaways
       const bulge = Math.sin(Math.pow(t, 0.85) * Math.PI) * 0.145;
       const oRow = [], iRow = [];
       for (let j = 0; j <= nT; j++) {
         const th = thetas[j];
         const folds = 0.028 * Math.sin(t * Math.PI) * (0.5 + 0.5 * Math.cos(44 * th));
-        const pO = glbGlobePt(phi, th, 0.084); // Flush against inner sclera / continuous with choroid!
-        const pI = glbGlobePt(phi, th, 0.150 + bulge + folds);
+        const pO = glbGlobePt(phi, th, 0.112); // Seated cleanly inside Sclera_Cutaway inner wall
+        const pI = glbGlobePt(phi, th, 0.165 + bulge + folds);
+        if (j === 0 || j === nT) { pO.x += 0.008; pI.x += 0.008; } // Proud of x=0 cutaway plane (~0.08 mm) to prevent Z-fighting
         const io = pos.length / 3;
         pos.push(pO.x, pO.y, pO.z); col.push(cMus.r, cMus.g, cMus.b); innerW.push(0);
         baseDirs.push(Math.cos(th), Math.sin(th));
@@ -2699,7 +2700,10 @@
     cilGeo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     cilGeo.setIndex(idx); cilGeo.computeVertexNormals();
     const cilOrig = new Float32Array(pos);
-    const cilMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.02, envMapIntensity: 0.85, side: T.DoubleSide });
+    const cilMat = new T.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.34, metalness: 0.02, envMapIntensity: 0.85, side: T.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    });
     const cilMesh = tagAnatMesh(new T.Mesh(cilGeo, cilMat), 'ciliary');
     cilMesh.name = 'Ciliary_Body';
     parent.add(cilMesh);
@@ -2727,10 +2731,10 @@
     zonGeo.setIndex(zIdx);
     const zonMat = new T.MeshStandardMaterial({
       color: 0xdff2ff, emissive: 0x3b82f6, emissiveIntensity: 0.14, roughness: 0.25,
-      transparent: true, opacity: 0.88, side: T.DoubleSide,
+      transparent: true, opacity: 0.88, side: T.DoubleSide, depthWrite: false,
     });
     const zonMesh = tagAnatMesh(new T.Mesh(zonGeo, zonMat), 'zonules');
-    zonMesh.name = 'Zonules';
+    zonMesh.name = 'Zonules'; zonMesh.renderOrder = 2;
     parent.add(zonMesh);
 
     const update = (tVis, isIntact) => {
@@ -2755,7 +2759,7 @@
       const halfW = 0.0065;
       for (let k = 0; k < zp.count; k++) {
         const th = zMeta[k * 4], layer = zMeta[k * 4 + 1], u = zMeta[k * 4 + 2], side = zMeta[k * 4 + 3];
-        const pCil = glbGlobePt(0.580, th, 0.295);
+        const pCil = glbGlobePt(0.590, th, 0.305);
         pCil.x -= Math.cos(th) * pullIn;
         pCil.y -= Math.sin(th) * pullIn;
         pCil.z += pullFwd + layer * 0.030;
@@ -2877,8 +2881,9 @@
       const mesh = tagAnatMesh(new T.Mesh(cGeo, new T.MeshPhysicalMaterial({
         color: 0xffd9de, emissive: 0x5c2430, emissiveIntensity: 0.08, roughness: 0.10, clearcoat: 1.0,
         transparent: true, opacity: 0.20, side: T.DoubleSide, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
       })), 'conjunctiva');
-      mesh.renderOrder = 2;
+      mesh.renderOrder = 4;
       return mesh;
     };
     objs.conjIntact = makeConj(false); objs.conjIntact.name = 'Conjunctiva_Intact';
@@ -3122,17 +3127,26 @@
               m.transparent = true; m.opacity = 0.14; m.color.set(0xeef8ff); m.roughness = 0.02; if ('clearcoat' in m) m.clearcoat = 1.0; m.envMapIntensity = 2.0; m.depthWrite = false; m.side = T.FrontSide;
             } else if (child.name === 'Cornea_Cutaway') {
               m.transparent = true; m.opacity = 0.26; m.color.set(0xdcf0ff); m.roughness = 0.04; if ('clearcoat' in m) m.clearcoat = 1.0; m.envMapIntensity = 1.6; m.depthWrite = false; m.side = T.DoubleSide;
+              m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; child.renderOrder = 4;
             } else if (child.name === 'Lens') {
               glbLensObj = child; glbLensMat = m;
-              m.transparent = true; m.opacity = 0.46; m.color.set(0xb8e6ff); m.roughness = 0.06; if ('clearcoat' in m) m.clearcoat = 1.0; m.envMapIntensity = 2.0; m.depthWrite = false; m.side = T.DoubleSide;
+              m.transparent = true; m.opacity = 0.46; m.color.set(0xb8e6ff); m.roughness = 0.06; if ('clearcoat' in m) m.clearcoat = 1.0; m.envMapIntensity = 2.0; m.depthWrite = false; m.side = T.DoubleSide; child.renderOrder = 3;
             } else if (child.name === 'Zonules') {
-              m.transparent = true; m.opacity = 0.78; m.color.set(0xe0e8f2); m.roughness = 0.25; m.depthWrite = true; m.envMapIntensity = 0.95;
+              m.transparent = true; m.opacity = 0.78; m.color.set(0xe0e8f2); m.roughness = 0.25; m.depthWrite = false; m.envMapIntensity = 0.95; child.renderOrder = 2;
             } else if (child.name === 'Fovea_Macula') {
               if (child.geometry) child.geometry.dispose();
               child.geometry = buildEnhancedMaculaGeom();
               m.vertexColors = true; m.map = null; m.color.set(0xffffff);
               m.emissive.set(0xd9901c); m.emissiveIntensity = 0.34;
               m.roughness = 0.40; m.envMapIntensity = 0.9; m.side = T.DoubleSide;
+            } else if (child.name === 'Iris_Cutaway') {
+              m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1;
+            } else if (child.name === 'Choroid_Cutaway') {
+              m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1;
+            } else if (child.name === 'Sclera_Cutaway') {
+              m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = 2; m.polygonOffsetUnits = 2;
+            } else if (child.name === 'Retina_Cutaway') {
+              m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = 0.5; m.polygonOffsetUnits = 0.5;
             } else {
               m.envMapIntensity = 0.85;
             }
