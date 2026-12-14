@@ -813,6 +813,46 @@ with sync_playwright() as p:
     u_page.wait_for_timeout(100)
     assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 2 && window.__v2.state.A > 0.3"),
                 "Expected clicking 28% on timeline scrubber to jump into Stage 3 with synchronized accommodation A > 0.3")
+
+    # Playing scrubber drag/click across chapters must switch audioActualSrc & audioStageIdx (never replay old stage MP3)
+    u_page.locator('#tourPills button[data-tidx="0"]').click()
+    u_page.locator("#tourPlay").click()
+    u_page.wait_for_timeout(120)
+    assert_true(u_page.evaluate("window.__v2.tour.playing && window.__v2.tour.audioStageIdx === 0 && (window.__v2.tour.audioActualSrc || '').includes('01-overview.mp3')"),
+                f"Expected Stage 1 active audio before scrub: {u_page.evaluate('window.__v2.tour')}")
+    tb_play = u_page.locator("#tourProgTrack").bounding_box()
+    u_page.mouse.move(tb_play["x"] + tb_play["width"] * 0.05, tb_play["y"] + tb_play["height"] / 2)
+    u_page.mouse.down()
+    u_page.mouse.move(tb_play["x"] + tb_play["width"] * 0.60, tb_play["y"] + tb_play["height"] / 2, steps=6)
+    u_page.mouse.up()
+    u_page.wait_for_timeout(180)
+    scrub6 = u_page.evaluate("window.__v2.tour")
+    assert_true(scrub6["stageIndex"] == 5 and scrub6["audioStageIdx"] == 5 and "06-defects.mp3" in (scrub6["audioActualSrc"] or ""),
+                f"Expected dragging timeline to 60% to switch audio from 01-overview to 06-defects: {scrub6}")
+
+    u_page.locator('#tourPills button[data-tidx="6"]').click()
+    u_page.wait_for_timeout(120)
+    assert_true(u_page.evaluate("window.__v2.tour.audioStageIdx === 6 && (window.__v2.tour.audioActualSrc || '').includes('07-rayRules.mp3')"),
+                f"Expected Stage 7 pill to play 07-rayRules.mp3: {u_page.evaluate('window.__v2.tour')}")
+    tb_play2 = u_page.locator("#tourProgTrack").bounding_box()
+    u_page.mouse.click(tb_play2["x"] + tb_play2["width"] * 0.36, tb_play2["y"] + tb_play2["height"] / 2)
+    u_page.wait_for_timeout(180)
+    scrub4 = u_page.evaluate("window.__v2.tour")
+    assert_true(scrub4["stageIndex"] == 3 and scrub4["audioStageIdx"] == 3 and "04-pupilReflex.mp3" in (scrub4["audioActualSrc"] or ""),
+                f"Expected clicking 36% from Stage 7 to switch audio to 04-pupilReflex.mp3: {scrub4}")
+
+    u_page.locator('#langSeg button[data-lang="en"]').click()
+    u_page.wait_for_timeout(120)
+    tb_en = u_page.locator("#tourProgTrack").bounding_box()
+    u_page.mouse.click(tb_en["x"] + tb_en["width"] * 0.28, tb_en["y"] + tb_en["height"] / 2)
+    u_page.wait_for_timeout(180)
+    scrub3_en = u_page.evaluate("window.__v2.tour")
+    assert_true(scrub3_en["stageIndex"] == 2 and scrub3_en["audioStageIdx"] == 2 and "tour_en/03-accommodation.mp3" in (scrub3_en["audioActualSrc"] or ""),
+                f"Expected EN scrubber jump to 28% to play tour_en/03-accommodation.mp3: {scrub3_en}")
+
+    u_page.locator('#langSeg button[data-lang="zh"]').click()
+    u_page.locator("#tourPlay").click()
+    u_page.wait_for_timeout(100)
     # Re-restore Stage 4 before continuing Stage 5 next check
     u_page.locator('#tourPills button[data-tidx="3"]').click()
     u_page.wait_for_timeout(100)

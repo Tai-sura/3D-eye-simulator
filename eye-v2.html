@@ -7038,7 +7038,7 @@
   $('btnReset').addEventListener('click', () => { if (typeof tour !== 'undefined' && tour.active) stopTour({ restore: false }); resetAll(); });
 
   /* ---------------- Bilingual Guided 3D Cinema Tour (8 Stages + Multi-Keyframe Cam + 3D FX + Voiceover) ---------------- */
-  let tourInternalSwitch = false, tourSnapshot = null, tourAudioEl = null, tourSpeechActive = false, tourEndWait = 0;
+  let tourInternalSwitch = false, tourSnapshot = null, tourAudioEl = null, tourAudioMeta = null, tourSpeechActive = false, tourEndWait = 0;
   const tour = {
     active: false, stageIndex: 0, playing: true, voiceOn: true, bilingual: true, scrubbing: false,
     elapsed: 0, progress: 0, tx: 0, ty: 0,
@@ -7413,6 +7413,7 @@
       try { tourAudioEl.pause(); tourAudioEl.onended = null; tourAudioEl.onerror = null; tourAudioEl.src = ''; } catch (e) {}
       tourAudioEl = null;
     }
+    tourAudioMeta = null;
     if (tourSpeechActive && typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (e) {}
     }
@@ -7424,20 +7425,27 @@
     if (!tour.active || !tour.voiceOn || !tour.playing || !stage) return;
     const src = targetLang === 'zh' ? stage.audioZh : stage.audioEn;
     if (src && isHttpOrigin) {
+      const stageIdx = TOUR_STAGES.indexOf(stage);
       const a = document.createElement('audio');
       a.preload = 'auto';
       a.src = src;
       tourAudioEl = a;
+      tourAudioMeta = { stageIdx, lang: targetLang, src };
       const frac = Math.max(0, Math.min(0.98, Number(startFrac) || 0));
-      const seekAudio = () => {
-        if (tourAudioEl !== a || frac <= 0.005 || !Number.isFinite(a.duration) || a.duration <= 0.2) return;
-        try { a.currentTime = Math.max(0, Math.min(a.duration - 0.15, frac * a.duration)); } catch (e) {}
+      const startPlayback = () => {
+        if (tourAudioEl !== a || !tour.active || !tour.playing || tour.scrubbing) return;
+        try {
+          if (frac > 0.005 && Number.isFinite(a.duration) && a.duration > 0.2) {
+            a.currentTime = Math.max(0, Math.min(a.duration - 0.15, frac * a.duration));
+          }
+          const p = a.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (e) {}
       };
-      if (frac > 0.005) a.addEventListener('loadedmetadata', seekAudio, { once: true });
       a.onended = () => { if (tourAudioEl === a) tourEndWait = 0.85; };
       a.onerror = () => {
         if (tourAudioEl !== a) return;
-        tourAudioEl = null;
+        tourAudioEl = null; tourAudioMeta = null;
         if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
           const u = new SpeechSynthesisUtterance(stage.subtitle[targetLang]);
           u.lang = targetLang === 'zh' ? 'zh-HK' : 'en-US';
@@ -7446,11 +7454,12 @@
           try { window.speechSynthesis.speak(u); } catch (e) {}
         }
       };
-      try {
-        if (a.readyState >= 1) seekAudio();
-        const p = a.play();
-        if (p && typeof p.catch === 'function') p.catch(() => {});
-      } catch (e) {}
+      if (frac > 0.005 && a.readyState < 1) {
+        a.addEventListener('loadedmetadata', startPlayback, { once: true });
+        try { a.load(); } catch (e) {}
+      } else {
+        startPlayback();
+      }
       return;
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -7624,9 +7633,11 @@
       if (targetSec < met.starts[i] + met.durs[i] || i === TOUR_STAGES.length - 1) { targetIdx = i; break; }
     }
     const localP = Math.max(0, Math.min(0.998, (targetSec - met.starts[targetIdx]) / Math.max(0.1, met.durs[targetIdx])));
+    const wasFinished = isTourFinished();
     const changedStage = targetIdx !== tour.stageIndex;
     if (changedStage) {
       setTourStage(targetIdx, { instant: true, silent: true });
+      if (!opts.commitAudio) stopTourAudio();
     }
     const st = TOUR_STAGES[targetIdx];
     tour.progress = localP;
@@ -7641,8 +7652,11 @@
     if (st.choreo) st.choreo(localP);
     renderTourActions(st);
     updateTourProgVisual(targetIdx, localP);
+    if (!changedStage && wasFinished && !isTourFinished()) renderTourUI();
     if (opts.commitAudio && tour.playing && tour.voiceOn) {
-      if (!changedStage && tourAudioEl && Number.isFinite(tourAudioEl.duration) && tourAudioEl.duration > 0.2) {
+      const wantSrc = lang === 'zh' ? st.audioZh : st.audioEn;
+      const sameAudio = Boolean(tourAudioEl && tourAudioMeta && tourAudioMeta.stageIdx === targetIdx && tourAudioMeta.lang === lang && tourAudioMeta.src === wantSrc);
+      if (sameAudio && Number.isFinite(tourAudioEl.duration) && tourAudioEl.duration > 0.2) {
         try {
           tourAudioEl.currentTime = Math.max(0, Math.min(tourAudioEl.duration - 0.15, localP * tourAudioEl.duration));
           const p = tourAudioEl.play();
@@ -7946,6 +7960,7 @@
       e.preventDefault(); e.stopPropagation();
       scrubId = e.pointerId;
       tour.scrubbing = true;
+      if (tourAudioEl) try { tourAudioEl.pause(); } catch (err) {}
       wr.classList.add('scrubbing');
       try { trk.setPointerCapture(e.pointerId); } catch (err) {}
       const gf = calcFrac(e.clientX);
@@ -8331,7 +8346,7 @@
 
   window.__v2 = {
     get mode() { return curMode; }, get eye() { return curEye; }, get bioDefectCause() { return bioDefectCause; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get corrObjStyle() { return corrObjStyle; }, get bioCvdMode() { return bioCvdMode; }, get lang() { return lang; },
-    get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, progress: tour.progress, tourFxActive: tourFxGroup.visible, audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'] }; },
+    get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, progress: tour.progress, tourFxActive: tourFxGroup.visible, audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'], audioActualSrc: tourAudioMeta ? tourAudioMeta.src : null, audioStageIdx: tourAudioMeta ? tourAudioMeta.stageIdx : -1 }; },
     startTour, stopTour, setTourStage, toggleTourPlay, toggleTourVoice, toggleTourBilingual, seekTourGlobal,
     triggerTourAutoAdvance: () => { if (tour.active) { tour.playing = true; tourEndWait = 0.001; } },
     setTourProgress: (p) => {
