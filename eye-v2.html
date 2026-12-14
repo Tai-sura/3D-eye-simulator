@@ -264,6 +264,19 @@
     border-radius:5px;padding:2px 7px;white-space:nowrap}
   .tourActStatus.flip{color:#f3e8ff;background:rgba(107,33,168,.55);border-color:rgba(192,132,252,.72);font-weight:700}
   .tourDot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
+  .tourRatioBar{display:flex;align-items:stretch;width:100%;height:20px;border-radius:6px;overflow:hidden;border:1px solid rgba(148,163,184,.28);background:rgba(8,14,28,.85);font-size:10px;font-weight:700}
+  .tourRatioSeg{display:flex;align-items:center;justify-content:center;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .2s}
+  .tourRatioSeg.cornea{flex:2 1 0;background:rgba(14,165,233,.20);color:#7dd3fc;border-right:1px solid rgba(148,163,184,.25)}
+  .tourRatioSeg.lens{flex:1 1 0;background:rgba(16,185,129,.16);color:#6ee7b7}
+  .tourRatioSeg.cornea.hi{background:rgba(14,165,233,.42);color:#fff;box-shadow:inset 0 0 10px rgba(56,189,248,.45)}
+  .tourRatioSeg.lens.hi{background:rgba(16,185,129,.38);color:#fff;box-shadow:inset 0 0 10px rgba(52,211,153,.45)}
+  .tourRatioSeg.water{flex:1 1 0;background:rgba(245,158,11,.24);color:#fde68a;border-right:1px solid rgba(148,163,184,.25)}
+  .optTag.corneaBadge,.optTag.lensBadge,.optTag.waterBadge{font-size:10.5px;padding:2px 7px;border-radius:6px;font-weight:700;max-width:none}
+  .optTag.corneaBadge{background:rgba(8,47,73,.92);border-color:rgba(56,189,248,.78);color:#bae6fd}
+  .optTag.lensBadge{background:rgba(6,78,59,.92);border-color:rgba(52,211,153,.72);color:#a7f3d0}
+  .optTag.waterBadge{background:rgba(120,53,15,.94);border-color:rgba(251,191,36,.85);color:#fef08a}
+  .optTag.hi{box-shadow:0 0 10px rgba(56,189,248,.45);transform:translate(-50%,-100%) scale(1.03)}
+  .optTag.dim{opacity:.58}
   .tourCvdMini{display:inline-flex;align-items:center;gap:6px;padding:2px 6px 2px 3px;border-radius:6px;
     background:rgba(10,18,36,.78);border:1px solid rgba(148,163,184,.28)}
   #tourCvdPlate{display:block;width:44px;height:44px;border-radius:5px;background:#7a7a7a;flex:none}
@@ -982,6 +995,7 @@
   let pupilMm = 4.0;
   let lightPreset = 'normal';   // 'bright' | 'normal' | 'dim'
   let FL = 0;
+  let underwaterOn = false;
   let autoAcc = false;
   let accSpeed = 1.0;
   const accAnim = { active: false, fromA: 0, toA: 0, progress: 0, baseDuration: 3.2 };
@@ -1563,7 +1577,7 @@
     if (!isBioLensCause()) return 0;
     return curEye === 'myopia' ? 2.23 : -2.42;
   }
-  function baseEyeP0() { return P0 + bioLensPowerDelta(); }
+  function baseEyeP0() { return P0 + bioLensPowerDelta() - (underwaterOn ? 38.0 : 0); }
   function eyeL() {
     if (isBioLensCause()) return 24.00;
     if (curEye === 'presbyopia') return presbyCase === 'bifocal' ? 24.45 : 24.00;
@@ -2229,6 +2243,41 @@
 
   /* ---------------- Dynamic Tour 3D FX (Ray Photons + Optic Nerve Impulses) ---------------- */
   const tourFxGroup = new T.Group(); tourFxGroup.visible = false; group.add(tourFxGroup);
+  const corneaFxGroup = new T.Group(); corneaFxGroup.visible = false; tourFxGroup.add(corneaFxGroup);
+  const lastCorneaBend = { topY: 4.3, botY: -4.3, zLens: 7.45, rLensTop: 3.1, rLensBot: -3.1, yOnlyTop: 0, yOnlyBot: 0, zRet: -12.0, sMidTop: 0.14 };
+  const corneaArcMat = new T.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92, depthTest: false, depthWrite: false });
+  const corneaArcLine = new T.Line(new T.BufferGeometry(), corneaArcMat); corneaArcLine.renderOrder = 10; corneaFxGroup.add(corneaArcLine);
+  {
+    const aPts = [];
+    for (let k = 0; k <= 28; k++) {
+      const y = -5.1 + 10.2 * (k / 28);
+      const z = OPT.apex - (CORNEA_R - Math.sqrt(Math.max(1, CORNEA_R * CORNEA_R - y * y)));
+      aPts.push(new T.Vector3(0, y, z));
+    }
+    corneaArcLine.geometry.setFromPoints(aPts);
+  }
+  const corneaNormalMat = new T.LineDashedMaterial({ color: 0xbae6fd, dashSize: 0.38, gapSize: 0.24, transparent: true, opacity: 0.88, depthTest: false, depthWrite: false });
+  const corneaNormalLine = new T.Line(new T.BufferGeometry(), corneaNormalMat); corneaNormalLine.renderOrder = 10; corneaFxGroup.add(corneaNormalLine);
+  const corneaBendArcMat = new T.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
+  const corneaBendArc = new T.Line(new T.BufferGeometry(), corneaBendArcMat); corneaBendArc.renderOrder = 10; corneaFxGroup.add(corneaBendArc);
+  const corneaOnlyMat = new T.LineDashedMaterial({ color: 0x7dd3fc, dashSize: 0.45, gapSize: 0.30, transparent: true, opacity: 0.72, depthTest: false, depthWrite: false });
+  const corneaOnlyTop = new T.Line(new T.BufferGeometry(), corneaOnlyMat); corneaOnlyTop.renderOrder = 9; corneaFxGroup.add(corneaOnlyTop);
+  const corneaOnlyBot = new T.Line(new T.BufferGeometry(), corneaOnlyMat); corneaOnlyBot.renderOrder = 9; corneaFxGroup.add(corneaOnlyBot);
+  const corneaDots = [0, 1].map(() => {
+    const m = new T.Mesh(new T.SphereGeometry(0.38, 12, 10), new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.96, depthTest: false, depthWrite: false }));
+    m.renderOrder = 11; corneaFxGroup.add(m); return m;
+  });
+  const lensDots = [0, 1].map(() => {
+    const m = new T.Mesh(new T.SphereGeometry(0.24, 10, 8), new T.MeshBasicMaterial({ color: 0x4fd1a5, transparent: true, opacity: 0.92, depthTest: false, depthWrite: false }));
+    m.renderOrder = 11; corneaFxGroup.add(m); return m;
+  });
+  const waterBox = new T.Mesh(
+    new T.PlaneGeometry(34, 24),
+    new T.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.14, depthWrite: false, side: T.DoubleSide })
+  );
+  waterBox.rotation.y = Math.PI / 2; waterBox.position.set(-0.04, 0, OPT.apex + 17.4); waterBox.visible = false; waterBox.renderOrder = 2;
+  corneaFxGroup.add(waterBox);
+
   const tourPhotons = Array.from({ length: 15 }, () => {
     const m = new T.Mesh(new T.SphereGeometry(0.24, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.94, depthTest: false, depthWrite: false }));
     m.renderOrder = 10; m.visible = false; tourFxGroup.add(m); return m;
@@ -2269,6 +2318,49 @@
     for (const p of tourPhotons) p.visible = false;
     for (const n of tourNerves) n.visible = false;
     const intact = isEffectiveIntact(), rayX = isGlbActive() ? 0.12 : 0;
+    const st = TOUR_STAGES[tour.stageIndex];
+    const inCornea = !!(st && st.id === 'cornea' && !intact);
+    corneaFxGroup.visible = inCornea;
+    if (inCornea) {
+      corneaFxGroup.position.x = rayX;
+      const tSplit = lang === 'en' ? 0.69 : 0.66;
+      const act1 = tour.progress < tSplit && !underwaterOn;
+      const cb = lastCorneaBend;
+      const pulse = 0.78 + 0.22 * Math.sin(tSec * 4.2);
+      corneaArcMat.color.setHex(underwaterOn ? 0xfbbf24 : 0x38bdf8);
+      corneaArcMat.opacity = act1 ? (0.72 + 0.28 * pulse) : 0.45;
+      corneaDots[0].position.set(0, cb.topY, OPT.apex);
+      corneaDots[1].position.set(0, cb.botY, OPT.apex);
+      corneaDots.forEach((d) => { d.material.color.setHex(underwaterOn ? 0xfbbf24 : 0x38bdf8); d.scale.setScalar(act1 ? (0.95 + 0.22 * pulse) : 0.75); });
+      lensDots[0].position.set(0, cb.rLensTop, cb.zLens);
+      lensDots[1].position.set(0, cb.rLensBot, cb.zLens);
+      lensDots.forEach((d) => { d.scale.setScalar(!act1 && !underwaterOn ? (1.05 + 0.25 * pulse) : 0.80); });
+      const topY = Math.max(1.2, cb.topY);
+      const zSurf = OPT.apex - (CORNEA_R - Math.sqrt(Math.max(1, CORNEA_R * CORNEA_R - topY * topY)));
+      const ny = topY / CORNEA_R, nz = Math.sqrt(Math.max(1, CORNEA_R * CORNEA_R - topY * topY)) / CORNEA_R;
+      corneaNormalLine.geometry.setFromPoints([
+        new T.Vector3(0, topY - ny * 4.0, zSurf - nz * 4.0),
+        new T.Vector3(0, topY + ny * 3.8, zSurf + nz * 3.8),
+      ]);
+      corneaNormalLine.computeLineDistances();
+      corneaNormalLine.visible = act1;
+      const bendPts = [];
+      const devAng = Math.max(0.08, Math.atan(Math.max(0.05, cb.sMidTop)));
+      for (let b = 0; b <= 12; b++) {
+        const ang = Math.PI + (b / 12) * devAng;
+        bendPts.push(new T.Vector3(0, topY + 2.8 * Math.sin(ang), OPT.apex + 2.8 * Math.cos(ang)));
+      }
+      corneaBendArc.geometry.setFromPoints(bendPts);
+      corneaBendArc.visible = act1;
+      corneaOnlyTop.visible = act1; corneaOnlyBot.visible = act1;
+      if (act1) {
+        corneaOnlyTop.geometry.setFromPoints([new T.Vector3(0, cb.rLensTop, cb.zLens), new T.Vector3(0, cb.yOnlyTop, cb.zRet)]);
+        corneaOnlyTop.computeLineDistances();
+        corneaOnlyBot.geometry.setFromPoints([new T.Vector3(0, cb.rLensBot, cb.zLens), new T.Vector3(0, cb.yOnlyBot, cb.zRet)]);
+        corneaOnlyBot.computeLineDistances();
+      }
+      waterBox.visible = underwaterOn;
+    }
     if (!intact) {
       const activePolys = [];
       if (principalGroup.visible) {
@@ -2291,19 +2383,27 @@
       const perRay = activePolys.length ? Math.floor(tourPhotons.length / activePolys.length) : 0;
       for (const poly of activePolys) {
         for (let k = 0; k < perRay && pIdx < tourPhotons.length; k++) {
-          const u = ((tSec * 0.42 + k / perRay) % 1 + 1) % 1;
+          let u = ((tSec * 0.42 + k / perRay) % 1 + 1) % 1;
+          if (inCornea && !underwaterOn) {
+            u = u < 0.48 ? (u * 1.12) : (0.5376 + (u - 0.48) * 0.889);
+          }
           const pos = samplePolyPts(poly.pts, u);
           if (!pos) continue;
           const ph = tourPhotons[pIdx++];
           ph.position.set(rayX + pos[0], pos[1], pos[2]);
-          ph.material.color.setHex(poly.col);
+          if (inCornea) {
+            if (pos[2] > OPT.apex) ph.material.color.setHex(underwaterOn ? 0x7dd3fc : 0xfff2c2);
+            else if (pos[2] > lastCorneaBend.zLens) ph.material.color.setHex(0x38bdf8);
+            else ph.material.color.setHex(0x6ee7b7);
+          } else {
+            ph.material.color.setHex(poly.col);
+          }
           const sc = 0.85 + 0.25 * Math.sin(u * Math.PI);
           ph.scale.setScalar(sc);
           ph.visible = true;
         }
       }
     }
-    const st = TOUR_STAGES[tour.stageIndex];
     if (st && (st.id === 'overview' || st.id === 'retinaColor') && !intact) {
       const zRet = OPT.apex - eyeL();
       const nervePts = [0, 0, zRet, -2.5, 0.2, zRet - 0.5, -5.4, 0.28, zRet - 7.6];
@@ -3316,9 +3416,17 @@
       const pPrev = inPts[inPts.length - 2];
       const sIn = Math.abs(OPT.apex - pPrev.z) > 1e-3 ? (r12 - pPrev.y) / (OPT.apex - pPrev.z) : 0;
       const sTot = Math.abs(B1.z - OPT.apex) > 1e-3 ? (B1.y - r12) / (B1.z - OPT.apex) : 0;
-      const wCornea = Math.max(0.50, Math.min(0.76, 43.0 / Math.max(48.0, m.P)));
+      const corneaP = underwaterOn ? 5.0 : 43.0;
+      const wCornea = Math.max(0.10, Math.min(0.76, corneaP / Math.max(12.0, m.P)));
       const sMid = sIn + wCornea * (sTot - sIn);
       const rAtLens = Math.max(-4.3, Math.min(4.3, r12 + sMid * (zLensPlane - OPT.apex)));
+      if (i === 0) {
+        lastCorneaBend.botY = r12; lastCorneaBend.zLens = zLensPlane; lastCorneaBend.rLensBot = rAtLens;
+        lastCorneaBend.yOnlyBot = r12 + sMid * (zRet - OPT.apex); lastCorneaBend.zRet = zRet;
+      } else if (i === RAY_N - 1) {
+        lastCorneaBend.topY = r12; lastCorneaBend.rLensTop = rAtLens;
+        lastCorneaBend.yOnlyTop = r12 + sMid * (zRet - OPT.apex); lastCorneaBend.sMidTop = sMid;
+      }
       const outPts = (B1.z < zLensPlane - 0.5 && Math.abs(r12) > 0.15)
         ? [pt(r12, OPT.apex), pt(rAtLens, zLensPlane), B1]
         : [pt(r12, OPT.apex), B1];
@@ -3911,6 +4019,23 @@
       const isF = lastOptPts.bfActiveZone === 'far';
       pts.push({ k: 'bfZone', txt: isF ? t.bfZoneFar : t.bfZoneNear, y: isF ? 5.6 : -6.2, z: lastOptPts.zSpec, dy: isF ? -14 : 12 });
     } else ensureOptTag('bfZone').hidden = true;
+    const inCorneaTour = typeof tour !== 'undefined' && tour.active && TOUR_STAGES[tour.stageIndex]?.id === 'cornea' && !isEffectiveIntact();
+    if (inCorneaTour) {
+      const zL = isGlbActive() ? (0.825 * GLB_SCALE + GLB_Z_OFFSET) : 7.45;
+      const tSplit = lang === 'en' ? 0.69 : 0.66;
+      const inAct2 = tour.progress >= tSplit && !underwaterOn;
+      const cTxt = underwaterOn
+        ? (lang === 'zh' ? '水 n=1.33 \u2192 角膜 n=1.376 \uff5c \u0394n=+0.046 \u00b7 折射大減！' : 'Water n=1.33 -> Cornea n=1.376 | \u0394n=+0.046 · Lost!')
+        : (lang === 'zh' ? '空氣 n=1.00 \u2192 角膜 n=1.376 \uff5c \u0394n=+0.38 \u00b7 ~2/3 折射 (+43 D)' : 'Air n=1.00 -> Cornea n=1.376 | \u0394n=+0.38 · ~2/3 (+43 D)');
+      const lTxt = lang === 'zh'
+        ? `房水 n=1.336 \u2192 晶狀體 n\u22481.40 \uff5c \u0394n=+0.06 \u00b7 ~1/3 微調 (+${(12.7 + state.A).toFixed(0)} D)`
+        : `Aqueous n=1.336 -> Lens n\u22481.40 | \u0394n=+0.06 · ~1/3 (+${(12.7 + state.A).toFixed(0)} D)`;
+      pts.push({ k: 'corneaDn', txt: cTxt, y: 7.4, z: OPT.apex + 0.6, dy: -16, clampX: true, badgeCls: underwaterOn ? 'waterBadge hi' : (inAct2 ? 'corneaBadge dim' : 'corneaBadge hi') });
+      pts.push({ k: 'lensDn', txt: lTxt, y: -7.4, z: zL - 1.2, dy: 16, clampX: true, badgeCls: inAct2 ? 'lensBadge hi' : 'lensBadge dim' });
+    } else {
+      ensureOptTag('corneaDn').hidden = true;
+      ensureOptTag('lensDn').hidden = true;
+    }
     const pipEl = $('lensPip');
     const pipR = (pipEl && !pipEl.hidden && getComputedStyle(pipEl).display !== 'none') ? pipEl.getBoundingClientRect() : null;
     const placed = [];
@@ -3919,11 +4044,12 @@
       if (!Number.isFinite(item.z)) { el.hidden = true; continue; }
       const p = _projV.set(rayX, item.y, item.z).project(camera);
       const sx = (p.x + 1) / 2 * W; let sy = (1 - p.y) / 2 * H + item.dy;
+      el.className = 'optTag' + (item.badgeCls ? (' ' + item.badgeCls) : '');
       if (item.pinLeft && (sx < 64 || p.z > 1.05 || p.x < -0.95)) {
         el.classList.add('edge'); el.textContent = '◀ ' + item.txt; el.style.left = '14px';
         el.style.top = Math.max(topLim + 12, Math.min(botLim - 12, sy)).toFixed(1) + 'px'; el.hidden = false; continue;
       }
-      el.classList.remove('edge'); if (el.textContent !== item.txt) el.textContent = item.txt;
+      if (el.textContent !== item.txt) el.textContent = item.txt;
       el.hidden = false;
       const hw = Math.max(18, (el.offsetWidth || 36) / 2);
       const outX = item.clampX ? (sx < 12 || sx > maxR - 12) : (sx < 10 + hw || sx > maxR - hw);
@@ -6157,6 +6283,7 @@
   }
   function switchMode(mode) {
     if (typeof tour !== 'undefined' && tour.active && !tourInternalSwitch) stopTour({ restore: false });
+    underwaterOn = false;
     const leavingIsolated = (curMode === 'biology' || curMode === 'quiz') && mode !== 'biology' && mode !== 'quiz';
     quizHighlight = null; tween.active = false; stopGlassAnim();
     if (mode !== 'biology') bioDefectCause = 'eyeball';
@@ -6189,7 +6316,7 @@
     if (isBio) { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; objH = 8.0; rayDisplayMode = 'beam'; lensPipOn = false; }
     else { curU = 'near'; uMm = 250.0; OPT.uObj = 0.250; objH = 14.5; rayDisplayMode = 'object'; lensPipOn = window.innerWidth > 767; }
     pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
-    FL = 0; autoAcc = false; accAnim.active = false; stopGlassAnim(); accSpeed = 1.0;
+    FL = 0; underwaterOn = false; autoAcc = false; accAnim.active = false; stopGlassAnim(); accSpeed = 1.0;
     ccvU = 36; ccvIsInf = false; ccvF = 18; ccvHo = 10; ccvFlags.r1 = ccvFlags.r2 = ccvFlags.r3 = ccvFlags.bundle = true;
     bioCvdMode = 'normal'; cutawayMode = 'auto'; qType = 'click3d';
     rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true; state.A = isBio ? 0 : 4.0;
@@ -6626,7 +6753,7 @@
       },
     },
     {
-      id: 'cornea', durationSec: 14, durationSecEn: 11,
+      id: 'cornea', durationSec: 12, durationSecEn: 9,
       audioZh: 'audio/tour_zh/02-cornea.mp3', audioEn: 'audio/tour_en/02-cornea.mp3',
       badge: { zh: '2/8 · 角膜折射', en: '2/8 · Cornea' },
       short: { zh: '2. 角膜折射', en: '2. Cornea' },
@@ -6639,12 +6766,36 @@
         zh: ['折射率差', '約 2/3 光線折射', '固定折射力', '微調焦距'],
         en: ['air-cornea', '~2/3', 'fixed refracting power', 'fine-tunes focus'],
       },
-      camTrack: [[0, 0.86, 0.14, 50, 5.5], [0.55, 1.24, 0.06, 40, 4.8], [1, 1.42, 0.03, 38, 4.2]],
+      camTrack: [[0, 0.92, 0.12, 48, 5.2], [0.48, 1.40, 0.04, 38, 6.2], [0.66, 1.46, 0.03, 39, 5.4], [0.80, 1.48, 0.04, 46, 2.0], [1, 1.42, 0.05, 45, 1.5]],
       enter: (inst) => {
-        tourHighlight = { id: 'cornea', color: 0x38bdf8, intensity: 0.55 };
+        underwaterOn = false;
+        tourHighlight = { id: 'cornea', color: 0x38bdf8, intensity: 0.62 };
         curEye = 'normal'; bifocalOn = false; FL = 0; curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0;
-        cutawayMode = 'cutaway'; labelsOn = true; stage2dOn = false; sidePanelOn = false; lensPipOn = false;
-        buildEyeGeom(); setCustomCamera(0.86, 0.14, 50, 5.5, !inst); state.m = model(0); paint();
+        rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true;
+        rayDisplayMode = 'beam'; cutawayMode = 'cutaway'; labelsOn = false; stage2dOn = false; sidePanelOn = false; lensPipOn = false;
+        buildEyeGeom(); setCustomCamera(0.92, 0.12, 48, 5.2, !inst); state.m = model(0); paint();
+      },
+      choreo: (p) => {
+        const tSplit = lang === 'en' ? 0.69 : 0.66;
+        if (p < tSplit) {
+          if (tour.lastChoreoKey === 'act1_cornea') return false;
+          tour.lastChoreoKey = 'act1_cornea';
+          underwaterOn = false;
+          tourHighlight = { id: 'cornea', color: 0x38bdf8, intensity: 0.62 };
+          curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0; rayDisplayMode = 'beam';
+          state.m = model(0); paint();
+          return true;
+        }
+        const u = Math.min(1, (p - tSplit) / Math.max(0.1, 0.94 - tSplit));
+        const targetA = +(4.0 * easeInOutCubic(u)).toFixed(2);
+        const key = 'act2_lens:' + targetA.toFixed(1);
+        if (tour.lastChoreoKey === key) return false;
+        tour.lastChoreoKey = key;
+        underwaterOn = false;
+        tourHighlight = { id: 'lens', color: 0x4fd1a5, intensity: 0.55 };
+        curU = 'near'; uMm = 250; OPT.uObj = 0.250; rayDisplayMode = 'beam';
+        state.A = targetA; state.m = model(state.A); paint();
+        return true;
       },
     },
     {
@@ -6832,7 +6983,7 @@
       },
     },
     {
-      id: 'rayRules', durationSec: 19, durationSecEn: 20,
+      id: 'rayRules', durationSec: 17, durationSecEn: 18,
       audioZh: 'audio/tour_zh/07-rayRules.mp3', audioEn: 'audio/tour_en/07-rayRules.mp3',
       badge: { zh: '7/8 · 光線三定律', en: '7/8 · Ray Rules 1-3' },
       short: { zh: '7. 光線三定律', en: '7. Ray Rules' },
@@ -6857,13 +7008,15 @@
         buildEyeGeom(); applyStage2dHeight(false); setView('side', !inst); state.m = model(0); paint();
       },
       choreo: (p) => {
-        const key = p < 0.34 ? 'r1' : (p < 0.66 ? 'r12' : 'r123');
+        const isEn = lang === 'en';
+        const tR2 = isEn ? 0.44 : 0.38, tR3 = isEn ? 0.72 : 0.62, tAll = isEn ? 0.91 : 0.86;
+        const key = p < tR2 ? 'r1' : (p < tR3 ? 'r12' : (p < tAll ? 'r123' : 'all'));
         if (tour.lastChoreoKey === key) return false;
         tour.lastChoreoKey = key;
         rayFlags.r1 = true;
         rayFlags.r2 = key !== 'r1';
-        rayFlags.r3 = key === 'r123';
-        rayFlags.bundle = key === 'r123';
+        rayFlags.r3 = key === 'r123' || key === 'all';
+        rayFlags.bundle = key === 'all';
         paint();
         return true;
       },
@@ -6995,8 +7148,16 @@
       act.innerHTML = `<button type="button" class="tourActBtn ${intact ? '' : 'on'}" data-tact="cutaway">${zh ? (intact ? '切換：剖面視角' : '切換：完整眼球') : (intact ? 'Show Cutaway' : 'Show Intact Eye')}</button>`
         + `<button type="button" class="tourActBtn ${labelsOn ? 'on' : ''}" data-tact="labels">${zh ? '開關 3D 標籤' : 'Toggle 3D Labels'}</button>`;
     } else if (st.id === 'cornea') {
-      act.innerHTML = `<button type="button" class="tourActBtn ${curU === 'far' ? 'on' : ''}" data-tact="cornea-far">${zh ? '看遠 (∞ 平行光)' : 'Far (Parallel Rays)'}</button>`
-        + `<button type="button" class="tourActBtn ${curU !== 'far' ? 'on' : ''}" data-tact="cornea-near">${zh ? '看近 (25 cm 發散光)' : 'Near (25 cm Diverging)'}</button>`;
+      const tSplit = lang === 'en' ? 0.69 : 0.66;
+      const inAct2 = tour.progress >= tSplit && !underwaterOn;
+      const ratioHtml = underwaterOn
+        ? `<div class="tourRatioBar"><span class="tourRatioSeg water">${zh ? '水下角膜僅剩 ~5 D（嚴重遠離視網膜・極模糊）' : 'Underwater cornea ~5 D (Severe behind-retina blur)'}</span><span class="tourRatioSeg lens">${zh ? '晶狀體 +13 D 不足以補償' : 'Lens +13 D insufficient'}</span></div>`
+        : `<div class="tourRatioBar"><span class="tourRatioSeg cornea ${!inAct2 ? 'hi' : ''}">${zh ? '角膜固定 ~2/3 (+43 D)' : 'Cornea Fixed ~2/3 (+43 D)'}</span><span class="tourRatioSeg lens ${inAct2 ? 'hi' : ''}">${zh ? `晶狀體微調 ~1/3 (+${(12.7 + state.A).toFixed(0)} D)` : `Lens Fine-tune ~1/3 (+${(12.7 + state.A).toFixed(0)} D)`}</span></div>`;
+      act.innerHTML = ratioHtml
+        + `<button type="button" class="tourActBtn ${!underwaterOn && curU === 'far' ? 'on' : ''}" data-tact="cornea-far">${zh ? '看遠 (∞ 平行光)' : 'Far (Parallel)'}</button>`
+        + `<button type="button" class="tourActBtn ${!underwaterOn && curU !== 'far' ? 'on' : ''}" data-tact="cornea-near">${zh ? '看近 (25 cm 微調)' : 'Near (25 cm Fine-tune)'}</button>`
+        + `<button type="button" class="tourActBtn ${underwaterOn ? 'on' : ''}" data-tact="cornea-water">${zh ? '水底看物 (n=1.33)' : 'Underwater (n=1.33)'}</button>`
+        + `<button type="button" class="tourActBtn" data-tact="cornea-replay">\u25b6 ${zh ? '重播雙幕' : 'Replay 2 Acts'}</button>`;
     } else if (st.id === 'accommodation') {
       act.innerHTML = `<button type="button" class="tourActBtn ${accAnim.active ? 'on' : ''}" data-tact="acc-replay">\u25b6 ${zh ? '重播調節 (0→4D)' : 'Replay Accomm. (0→4D)'}</button>`
         + `<button type="button" class="tourActBtn ${curU === 'far' ? 'on' : ''}" data-tact="acc-far">${zh ? '看遠 (放鬆變薄)' : 'Far (Relax / Thin)'}</button>`
@@ -7048,20 +7209,23 @@
         + `<button type="button" class="tourActBtn ${hasG ? 'on' : ''}" data-tact="def-glass">${zh ? (hasG ? '除下眼鏡' : '戴上矯正鏡片') : (hasG ? 'Remove Glasses' : 'Wear Glasses')}</button>`
         + `<button type="button" class="tourActBtn" data-tact="def-replay">\u25b6 ${zh ? '重播三幕' : 'Replay 3 Acts'}</button>`;
     } else if (st.id === 'rayRules') {
-      const ruleTxt = (rayFlags.r1 && !rayFlags.r2 && !rayFlags.r3)
-        ? (zh ? 'Rule 1 (紅)：平行主軸入射 -> 折射通過像方焦點 F′' : 'Rule 1 (Red): Parallel to axis -> refracts through F prime')
-        : (!rayFlags.r1 && rayFlags.r2 && !rayFlags.r3)
-          ? (zh ? 'Rule 2 (綠)：通過光心 O / 節點 N -> 方向不變直行' : 'Rule 2 (Green): Through optical centre O / N -> undeviated')
-          : (!rayFlags.r1 && !rayFlags.r2 && rayFlags.r3)
-            ? (zh ? 'Rule 3 (橙)：通過物方焦點 F -> 折射後平行主軸出射' : 'Rule 3 (Orange): Through object focus F -> exits parallel')
-            : (rayFlags.r1 && rayFlags.r2 && !rayFlags.r3)
-              ? (zh ? 'Rule 1 + Rule 2：兩線交於像點，確定倒立等大實像' : 'Rule 1 + Rule 2: Intersect to locate inverted image')
-              : (zh ? '三條主光線齊集，精準交會於像點 (u = 2f)' : 'All 3 principal rays converge cleanly at the image (u = 2f)');
+      const r1Solo = rayFlags.r1 && !rayFlags.r2 && !rayFlags.r3;
+      const r2Add = rayFlags.r1 && rayFlags.r2 && !rayFlags.r3;
+      const r3Add = rayFlags.r1 && rayFlags.r2 && rayFlags.r3 && !rayFlags.bundle;
+      const r2Solo = !rayFlags.r1 && rayFlags.r2 && !rayFlags.r3;
+      const r3Solo = !rayFlags.r1 && !rayFlags.r2 && rayFlags.r3;
+      const ruleTxt = r1Solo
+        ? (zh ? 'Rule 1 (紅)：平行主軸入射 \u2192 折射通過像方焦點 F\u2032' : 'Rule 1 (Red): Parallel to axis -> refracts through F prime')
+        : (r2Solo || r2Add)
+          ? (zh ? 'Rule 2 (綠)：通過光心 O / 節點 N \u2192 方向不變直行' : 'Rule 2 (Green): Through optical centre O / N -> undeviated')
+          : (r3Solo || r3Add)
+            ? (zh ? 'Rule 3 (橙)：通過物方焦點 F \u2192 折射後平行主軸出射' : 'Rule 3 (Orange): Through object focus F -> exits parallel')
+            : (zh ? '三線交會於像點 (u = 2f \u2192 倒立・等大・實像)' : 'All 3 rays converge at image (u = 2f -> Inverted · Same-size · Real)');
       act.innerHTML = `<span class="tourActStatus">${ruleTxt}</span>`
-        + `<button type="button" class="tourActBtn ${rayFlags.r1 && !rayFlags.r2 && !rayFlags.r3 ? 'on' : ''}" data-tact="rule-1"><i class="tourDot" style="background:#ff6b6b"></i>Rule 1 (//\u2192F\u2032)</button>`
-        + `<button type="button" class="tourActBtn ${!rayFlags.r1 && rayFlags.r2 && !rayFlags.r3 ? 'on' : ''}" data-tact="rule-2"><i class="tourDot" style="background:#5ce08a"></i>Rule 2 (O/N)</button>`
-        + `<button type="button" class="tourActBtn ${!rayFlags.r1 && !rayFlags.r2 && rayFlags.r3 ? 'on' : ''}" data-tact="rule-3"><i class="tourDot" style="background:#ffb347"></i>Rule 3 (F\u2192//)</button>`
-        + `<button type="button" class="tourActBtn ${rayFlags.r1 && rayFlags.r2 && rayFlags.r3 ? 'on' : ''}" data-tact="rule-all">${zh ? '三線齊開' : 'All 3 Rays'}</button>`
+        + `<button type="button" class="tourActBtn ${r1Solo ? 'on' : ''}" data-tact="rule-1"><i class="tourDot" style="background:#ff6b6b"></i>Rule 1 (//\u2192F\u2032)</button>`
+        + `<button type="button" class="tourActBtn ${r2Solo || (r2Add && !tour.manualInteract) ? 'on' : ''}" data-tact="rule-2"><i class="tourDot" style="background:#5ce08a"></i>Rule 2 (O/N)</button>`
+        + `<button type="button" class="tourActBtn ${r3Solo || (r3Add && !tour.manualInteract) ? 'on' : ''}" data-tact="rule-3"><i class="tourDot" style="background:#ffb347"></i>Rule 3 (F\u2192//)</button>`
+        + `<button type="button" class="tourActBtn ${rayFlags.r1 && rayFlags.r2 && rayFlags.r3 && (rayFlags.bundle || tour.manualInteract) ? 'on' : ''}" data-tact="rule-all">${zh ? '三線齊開' : 'All 3 Rays'}</button>`
         + `<button type="button" class="tourActBtn" data-tact="rule-replay">\u25b6 ${zh ? '逐條重播' : 'Replay Sequence'}</button>`;
     } else if (st.id === 'magnifyFlip') {
       const m = state.m, im = m.imaging, uNow = m.u_mm;
@@ -7218,7 +7382,7 @@
     tour.manualInteract = false;
     tour.lastChoreoKey = '';
     tourEndWait = 0;
-    autoAcc = false; accAnim.active = false; stopGlassAnim(); tween.active = false;
+    autoAcc = false; accAnim.active = false; stopGlassAnim(); tween.active = false; underwaterOn = false;
     const st = TOUR_STAGES[i];
     if (curMode !== 'full' && curMode !== 'physics' && curMode !== 'biology') {
       tourInternalSwitch = true;
@@ -7257,6 +7421,7 @@
     tour.active = false;
     tourHighlight = null;
     tourFxGroup.visible = false;
+    underwaterOn = false;
     stopTourAudio();
     const snap = tourSnapshot;
     tourSnapshot = null;
@@ -7319,8 +7484,15 @@
     tour.manualInteract = true;
     if (act === 'cutaway') setCutawayMode(isEffectiveIntact() ? 'cutaway' : 'intact');
     else if (act === 'labels') setLabels(!labelsOn);
-    else if (act === 'cornea-far') { setU('far'); setA(0); }
-    else if (act === 'cornea-near') { setU('near'); setA(4.0); }
+    else if (act === 'cornea-far') { underwaterOn = false; tourHighlight = { id: 'cornea', color: 0x38bdf8, intensity: 0.62 }; rayDisplayMode = 'beam'; setU('far'); setA(0); setCustomCamera(1.42, 0.04, 40, 5.2, true); }
+    else if (act === 'cornea-near') { underwaterOn = false; tourHighlight = { id: 'lens', color: 0x4fd1a5, intensity: 0.55 }; rayDisplayMode = 'beam'; setU('near'); setA(4.0); setCustomCamera(1.45, 0.04, 45, 2.0, true); }
+    else if (act === 'cornea-water') {
+      underwaterOn = !underwaterOn; rayDisplayMode = 'beam';
+      tourHighlight = { id: 'cornea', color: underwaterOn ? 0x0ea5e9 : 0x38bdf8, intensity: 0.65 };
+      setU('far'); setA(0);
+      setCustomCamera(underwaterOn ? 1.50 : 1.42, underwaterOn ? 0.03 : 0.04, underwaterOn ? 52 : 40, underwaterOn ? 0.5 : 5.2, true);
+    }
+    else if (act === 'cornea-replay') { setTourStage(1); return; }
     else if (act === 'acc-replay') { setU('near'); startAccPlayback(0, 4.0, true); }
     else if (act === 'acc-far') { accAnim.active = false; autoAcc = false; setU('far'); setA(0); }
     else if (act === 'acc-near') { accAnim.active = false; autoAcc = false; setU('near'); setA(4.0); }
@@ -7821,7 +7993,7 @@
     get autoAcc() { return autoAcc; }, get accSpeed() { return accSpeed; }, get accAnim() { return { ...accAnim }; }, get rayDisplayMode() { return rayDisplayMode; },
     get ccvState() { return { u: ccvIsInf ? Infinity : ccvU, uFinite: ccvU, isInf: ccvIsInf, f: ccvF, ho: ccvHo, geom: ccvGeom }; },
     get rayGroups() { return { axialBeamVis: rayGroup.visible, principalVis: principalGroup.visible, arrowsVis: arrowsGroup.visible, pRay1Vis: pRay1.solid.visible, pRay2Vis: pRay2.solid.visible, pRay3Vis: pRay3.solid.visible, getPRay1Pts: () => Array.from(pRay1.solid.geometry.attributes.position?.array || []), getPRay3Pts: () => Array.from(pRay3.solid.geometry.attributes.position?.array || []), getAxial0Pts: () => Array.from(rays[0][0].geometry.attributes.position?.array || []) }; },
-    get theater() { return theaterOn; }, get sidePanelOn() { return sidePanelOn; }, get stage2dOn() { return stage2dOn; }, get lensPipOn() { return lensPipOn; }, get pipMode() { return pipMode; }, get pipOrient() { return pipOrient; }, get irisMusclesOn() { return irisMusclesOn; }, get stage2dOpen() { return isStage2dOpen(); }, get s2Geom() { return s2Geom; }, get s2Zoom() { return s2Zoom; }, get ccvZoom() { return ccvZoom; }, get s2SplitFrac() { return s2SplitFrac; }, get labelsOn() { return labelsOn; },
+    get theater() { return theaterOn; }, get underwaterOn() { return underwaterOn; }, get sidePanelOn() { return sidePanelOn; }, get stage2dOn() { return stage2dOn; }, get lensPipOn() { return lensPipOn; }, get pipMode() { return pipMode; }, get pipOrient() { return pipOrient; }, get irisMusclesOn() { return irisMusclesOn; }, get stage2dOpen() { return isStage2dOpen(); }, get s2Geom() { return s2Geom; }, get s2Zoom() { return s2Zoom; }, get ccvZoom() { return ccvZoom; }, get s2SplitFrac() { return s2SplitFrac; }, get labelsOn() { return labelsOn; },
     get quiz() { return { qType, qIdx, qScore, qAnswered, mcCount: QUIZ_MC_QS.length, target: qType === 'click3d' ? QUIZ_CLICK_QS[qIdx % QUIZ_CLICK_QS.length].target : QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length].ans }; },
     switchMode, setEye, setPresbyCase, setS2ViewMode, setCorrObjStyle, applyOneClickCorrection, getDefectPoints, setA, setAutoAcc, setAccSpeed, startAccPlayback, triggerAutoAccPlay, setRayDisplayMode, setPupil, setU, setUValue, setObjHeight, setObjectParams, setFL, doAutoFix, setView, applyLang,
     setTheater, setSidePanel, setStage2d, setLabels, setLensPip: (on) => { lensPipOn = !!on; paint(); }, setPipMode, setPipOrient, lensVisT,

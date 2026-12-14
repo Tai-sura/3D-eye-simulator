@@ -741,10 +741,29 @@ with sync_playwright() as p:
     u_page.locator("#tourPlay").click()
     assert_true(not u_page.evaluate("window.__v2.tour.playing"), "Expected #tourPlay click to pause tour")
 
+    # Jump Stage 2 (Cornea double-refraction FX, Δn badges, 2-Act lens sync & Underwater demo)
+    u_page.locator('#tourPills button[data-tidx="1"]').click()
+    u_page.wait_for_timeout(120)
+    u_page.evaluate("window.__v2.setTourProgress(0.25)")
+    u_page.wait_for_timeout(100)
+    s2_act1 = u_page.evaluate("""() => ({
+      idx: window.__v2.tour.stageIndex,
+      ratioVis: document.querySelectorAll('#tourActions .tourRatioBar .tourRatioSeg').length === 2,
+      badges: Array.from(document.querySelectorAll('#optLabLayer .optTag')).filter(el => !el.hidden && el.innerText.includes('Δn=')).map(el => el.innerText)
+    })""")
+    assert_true(s2_act1["idx"] == 1 and s2_act1["ratioVis"] and len(s2_act1["badges"]) == 2,
+                f"Stage 2 Act 1 ratio bar & 2 Δn badges failed: {s2_act1}")
+    u_page.evaluate("window.__v2.setTourProgress(0.85)")
+    assert_true(u_page.evaluate("window.__v2.state.A > 2.0 && Math.abs(window.__v2.state.m.u_mm - 250) < 1"),
+                "Stage 2 Act 2 lens fine-tune sync failed")
+    u_page.locator('#tourActions button[data-tact="cornea-water"]').click()
+    assert_true(u_page.evaluate("window.__v2.underwaterOn && window.__v2.state.m.defocus_mm > 25"),
+                "Stage 2 Underwater n=1.33 simulation failed")
+
     # Jump Stage 3 (Accommodation + Lens PiP) & Stage 4 (Front Pupil Reflex)
     u_page.locator('#tourPills button[data-tidx="2"]').click()
     u_page.wait_for_timeout(120)
-    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 2 && window.__v2.lensPipOn && window.__v2.pipMode === 'lens'"), "Stage 3 failed")
+    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 2 && !window.__v2.underwaterOn && window.__v2.lensPipOn && window.__v2.pipMode === 'lens'"), "Stage 3 or underwaterOn reset failed")
     u_page.locator('#tourPills button[data-tidx="3"]').click()
     u_page.wait_for_timeout(120)
     u_page.locator('#tourActions button[data-tact="pupil-dim"]').click()
@@ -839,10 +858,22 @@ with sync_playwright() as p:
     assert_true(u_page.evaluate("window.__v2.eye === 'presbyopia' && window.__v2.bifocalOn && !Number.isFinite(window.__v2.state.m.u_mm)"),
                 "Stage 6 def-bifocal second click Far toggle failed")
 
-    # Stage 7: Principal Ray Rules 1, 2, 3 interactive toggles
+    # Stage 7: Principal Ray Rules 1, 2, 3 audio-synced choreo + interactive toggles
     u_page.locator('#tourPills button[data-tidx="6"]').click()
     u_page.wait_for_timeout(120)
     assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 6"), "Expected jump to Stage 7 rayRules")
+    u_page.evaluate("window.__v2.setTourProgress(0.20)")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && !window.__v2.rayGroups.pRay2Vis && !window.__v2.rayGroups.pRay3Vis") and "Rule 1" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 Rule 1 sync failed")
+    u_page.evaluate("window.__v2.setTourProgress(0.50)")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && !window.__v2.rayGroups.pRay3Vis") and "Rule 2" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 Rule 2 sync failed")
+    u_page.evaluate("window.__v2.setTourProgress(0.75)")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && window.__v2.rayGroups.pRay3Vis") and "Rule 3" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 Rule 3 sync failed")
+    u_page.evaluate("window.__v2.setTourProgress(0.94)")
+    assert_true(u_page.evaluate("window.__v2.rayGroups.pRay1Vis && window.__v2.rayGroups.pRay2Vis && window.__v2.rayGroups.pRay3Vis") and "交會" in u_page.locator("#tourActions .tourActStatus").inner_text(),
+                "Stage 7 all-rays convergence sync failed")
     u_page.locator('#tourActions button[data-tact="rule-1"]').click()
     r1_vis = u_page.evaluate("({ r1: window.__v2.rayGroups.pRay1Vis, r2: window.__v2.rayGroups.pRay2Vis, r3: window.__v2.rayGroups.pRay3Vis })")
     assert_true(r1_vis["r1"] and not r1_vis["r2"] and not r1_vis["r3"], f"Expected Stage 7 Rule 1 solo: {r1_vis}")
