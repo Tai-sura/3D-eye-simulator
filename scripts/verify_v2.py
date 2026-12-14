@@ -758,6 +758,17 @@ with sync_playwright() as p:
     u_page.locator("#tourPlay").click()
     assert_true(not u_page.evaluate("window.__v2.tour.playing"), "Expected #tourPlay click to pause tour")
 
+    # Stage 1 Option 1: ~1.8s full-label peek -> auto-hide -> sequential Organ Spotlight relay
+    u_page.evaluate("window.__v2.setTourProgress(0.05)")
+    assert_true(u_page.evaluate("window.__v2.labelsOn && window.__v2.tour.spotlightIds.length === 0"), "Expected Stage 1 p=0.05 to keep full overview labels")
+    u_page.evaluate("window.__v2.setTourProgress(0.20)")
+    assert_true(u_page.evaluate("!window.__v2.labelsOn && window.__v2.tour.spotlightIds[0] === 'cornea'") and not u_page.locator("#tourSpotLayer").is_hidden(),
+                f"Expected Stage 1 p=0.20 to fade overview labels and spotlight cornea: {u_page.evaluate('window.__v2.tour')}")
+    u_page.evaluate("window.__v2.setTourProgress(0.50)")
+    assert_true(u_page.evaluate("window.__v2.tour.spotlightIds[0] === 'lens'"), "Expected Stage 1 p=0.50 lens spotlight")
+    u_page.evaluate("window.__v2.setTourProgress(0.80)")
+    assert_true(u_page.evaluate("window.__v2.tour.spotlightIds[0] === 'retina'"), "Expected Stage 1 p=0.80 retina spotlight")
+
     # Jump Stage 2 (Cornea double-refraction FX, Δn badges, 2-Act lens sync & Underwater demo)
     u_page.locator('#tourPills button[data-tidx="1"]').click()
     u_page.wait_for_timeout(120)
@@ -781,10 +792,21 @@ with sync_playwright() as p:
     u_page.locator('#tourPills button[data-tidx="2"]').click()
     u_page.wait_for_timeout(120)
     assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 2 && !window.__v2.underwaterOn && window.__v2.lensPipOn && window.__v2.pipMode === 'lens'"), "Stage 3 or underwaterOn reset failed")
+    u_page.evaluate("window.__v2.setTourProgress(0.15)")
+    assert_true(u_page.evaluate("window.__v2.tour.spotlightIds[0] === 'ciliary'"), "Expected Stage 3 p=0.15 ciliary spotlight")
+    u_page.evaluate("window.__v2.setTourProgress(0.38)")
+    assert_true(u_page.evaluate("window.__v2.tour.spotlightIds[0] === 'zonules'"), "Expected Stage 3 p=0.38 zonules spotlight")
+    u_page.evaluate("window.__v2.setTourProgress(0.62)")
+    assert_true(u_page.evaluate("window.__v2.tour.spotlightIds[0] === 'lens'"), "Expected Stage 3 p=0.62 lens spotlight")
     u_page.locator('#tourPills button[data-tidx="3"]').click()
     u_page.wait_for_timeout(120)
+    u_page.evaluate("window.__v2.setTourProgress(0.25)")
+    assert_true(u_page.evaluate("JSON.stringify(window.__v2.tour.spotlightIds) === JSON.stringify(['iris_circular','pupil'])"),
+                f"Expected Stage 4 bright dual spotlight: {u_page.evaluate('window.__v2.tour.spotlightIds')}")
     u_page.locator('#tourActions button[data-tact="pupil-dim"]').click()
     u_page.wait_for_function("window.__v2.pupilMm >= 5.5", timeout=6000)
+    assert_true(u_page.evaluate("JSON.stringify(window.__v2.tour.spotlightIds) === JSON.stringify(['iris_radial','pupil'])"),
+                f"Expected Stage 4 dim dual spotlight: {u_page.evaluate('window.__v2.tour.spotlightIds')}")
     bp_z = u_page.evaluate("""() => {
       const T = window.THREE; let maxZ = -1e9, p = null;
       window.__app.scene.traverse((o) => { if (o.isMesh && o.name === 'Pupil_Backplate') p = o; });
@@ -860,8 +882,10 @@ with sync_playwright() as p:
     # Stage 5: Retina, Yellow Spot & Red-Green Colour Blindness Shortcuts
     u_page.locator('#tourPills button[data-tidx="4"]').click()
     u_page.wait_for_timeout(120)
-    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 4 && window.__v2.pipMode === 'view'") and not u_page.locator("#tourCvdPlate").is_hidden(),
-                "Expected Stage 5 view PiP and #tourCvdPlate Ishihara canvas")
+    assert_true(u_page.evaluate("window.__v2.tour.stageIndex === 4 && !window.__v2.labelsOn && window.__v2.pipMode === 'view' && window.__v2.tour.spotlightIds[0] === 'fovea'") and not u_page.locator("#tourCvdPlate").is_hidden(),
+                "Expected Stage 5 clutter-free view PiP, fovea spotlight & #tourCvdPlate Ishihara canvas")
+    u_page.evaluate("window.__v2.setTourProgress(0.42)")
+    assert_true(u_page.evaluate("window.__v2.tour.spotlightIds[0] === 'blindspot'"), "Expected Stage 5 p=0.42 blindspot spotlight")
     u_page.locator('#tourActions button[data-tact="cvd-protan"]').click()
     assert_true(u_page.evaluate("window.__v2.bioCvdMode === 'protanopia'") and "紅色盲" in u_page.locator(".tourActStatus").inner_text(),
                 "Expected Protanopia shortcut to switch bioCvdMode live")
@@ -914,6 +938,11 @@ with sync_playwright() as p:
     u_page.locator('#tourActions button[data-tact="def-bifocal"]').click()
     assert_true(u_page.evaluate("window.__v2.eye === 'presbyopia' && window.__v2.bifocalOn && !Number.isFinite(window.__v2.state.m.u_mm)"),
                 "Stage 6 def-bifocal second click Far toggle failed")
+
+    u_page.evaluate("window.__v2.setTourProgress(0.22)")
+    assert_true(u_page.evaluate("window.__v2.tour.spotlightIds[0] === 'spectacle'"), "Expected Stage 6 p=0.22 spectacle spotlight")
+    u_page.evaluate("window.__v2.setTourProgress(0.92)")
+    assert_true(u_page.evaluate("window.__v2.tour.spotlightIds[0] === 'spectacle'"), "Expected Stage 6 p=0.92 bifocal spectacle spotlight")
 
     # Verify Stage 6->7 auto-advance clears bifocal/glasses and enters clean bare-eye Stage 7 (u=2f=36mm, thin-lens object rays)
     u_page.evaluate("window.__v2.setTourProgress(0.90); window.__v2.triggerTourAutoAdvance();")

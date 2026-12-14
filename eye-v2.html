@@ -305,8 +305,11 @@
   .tourSubPri{margin:0;font-size:12.5px;line-height:1.48;color:#eaf2ff}
   .tourSubSec{margin:0;font-size:11px;line-height:1.4;color:#9bb3d8}
   .tourSubSec[hidden]{display:none}
-  .tourKw.pri{color:#fde68a;font-weight:700;background:rgba(251,191,36,.15);padding:0 3px;border-radius:3px}
-  .tourKw.sec{color:#bae6fd;font-weight:600;background:rgba(56,189,248,.14);padding:0 3px;border-radius:3px}
+  .tourKw.pri{color:#fde68a;font-weight:700;background:rgba(251,191,36,.15);padding:0 3px;border-radius:3px;transition:all .2s}
+  .tourKw.pri.active{color:#fff;background:rgba(251,191,36,.42);box-shadow:0 0 0 1.5px rgba(253,224,71,.90),0 0 12px rgba(251,191,36,.55)}
+  .tourKw.sec{color:#bae6fd;font-weight:600;background:rgba(56,189,248,.14);padding:0 3px;border-radius:3px;transition:all .2s}
+  .tourKw.sec.active{color:#fff;background:rgba(56,189,248,.40);box-shadow:0 0 0 1.5px rgba(125,211,252,.85)}
+  #tourOverlay.has-active-kw .tourKw:not(.active){opacity:.44;background:transparent;color:#94a3b8;font-weight:500}
   #tourActions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;padding-top:5px;border-top:1px solid rgba(148,163,184,.16)}
   #tourActions:empty{display:none}
   .tourActBtn{border:1px solid rgba(94,234,212,.38);background:rgba(16,46,56,.78);color:#c4fff2;
@@ -500,6 +503,23 @@
     color:var(--ink);white-space:nowrap}
   .optTag[hidden]{display:none}
   .optTag.edge{transform:translate(0,-50%);left:14px;border-color:#3ad67a;color:#9ef5c1}
+  #labLayer.tour-peek-fade{opacity:0;transition:opacity .45s ease}
+  #tourSpotLayer{position:fixed;inset:0;pointer-events:none;z-index:4}
+  #tourSpotLayer[hidden]{display:none}
+  #tourSpotLines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .spotLine{fill:none;stroke-width:2.2;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(0,0,0,.78))}
+  .spotDot{stroke:#fff;stroke-width:1.6}
+  .spotRing{fill:none;stroke-width:2;transform-box:fill-box;transform-origin:center;animation:tourSpotPulse 1.5s cubic-bezier(.15,.7,.25,1) infinite}
+  @keyframes tourSpotPulse{0%{transform:scale(.6);opacity:.95}100%{transform:scale(2.45);opacity:0}}
+  .tourSpotChip{position:absolute;display:inline-flex;align-items:center;gap:6px;max-width:calc(100vw - 24px);
+    padding:4px 10px 4px 7px;border-radius:999px;background:rgba(8,15,30,.92);border:1.5px solid var(--spot-c,#38bdf8);
+    box-shadow:0 6px 20px rgba(0,0,0,.55),0 0 12px rgba(56,189,248,.28);backdrop-filter:blur(6px);
+    transform:translateY(-50%);white-space:nowrap;pointer-events:none}
+  .tourSpotChip[hidden]{display:none}
+  .tourSpotChip i{width:8px;height:8px;border-radius:50%;background:var(--spot-c,#38bdf8);box-shadow:0 0 8px var(--spot-c,#38bdf8);flex:none}
+  .tourSpotChip b{font-size:12px;font-weight:800;color:#fff;flex:none}
+  .tourSpotChip span{font-size:10.5px;font-weight:600;color:var(--spot-c,#7dd3fc);padding-left:6px;border-left:1px solid rgba(148,163,184,.32);
+    overflow:hidden;text-overflow:ellipsis}
 
   /* ---------- Responsive Breakpoints ---------- */
   @media (max-width:1180px){
@@ -558,6 +578,9 @@
     .d2Grid{flex:none;height:112px;min-height:98px}
     .ccvGrid .d2CanvasCard{height:210px}
     #inspectCard{top:128px;left:10px;width:calc(100vw - 20px);z-index:6}
+    .tourSpotChip{padding:3px 7px 3px 6px}
+    .tourSpotChip b{font-size:10.5px}
+    .tourSpotChip span{font-size:9.5px;padding-left:4px}
   }
   @media (pointer:coarse) and (min-width:768px){
     .segRow button,.ctaBtn{min-height:42px}
@@ -1041,6 +1064,7 @@
 
 <!-- 3D Label & Optical Tag Overlays -->
 <div id="labLayer" hidden><svg id="labLines" aria-hidden="true"></svg></div>
+<div id="tourSpotLayer" hidden><svg id="tourSpotLines" aria-hidden="true"></svg></div>
 <div id="optLabLayer" aria-hidden="true"></div>
 <div id="labCard" hidden>
   <button id="labCardClose" class="xBtn" type="button" aria-label="close">×</button>
@@ -2385,6 +2409,19 @@
     const m = new T.Mesh(new T.SphereGeometry(0.32, 12, 10), new T.MeshBasicMaterial({ color: 0xffd447, transparent: true, opacity: 0.96, depthTest: false, depthWrite: false }));
     m.renderOrder = 10; m.visible = false; tourFxGroup.add(m); return m;
   });
+  const tourSpotRings = [0, 1].map(() => {
+    const rg = new T.Group(); rg.visible = false;
+    const coreMat = new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92, depthTest: false, depthWrite: false, side: T.DoubleSide });
+    const core = new T.Mesh(new T.RingGeometry(0.95, 1.20, 32), coreMat);
+    core.renderOrder = 12;
+    const rippleMat = new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, depthTest: false, depthWrite: false, side: T.DoubleSide });
+    const ripple = new T.Mesh(new T.RingGeometry(1.15, 1.46, 32), rippleMat);
+    ripple.renderOrder = 11;
+    rg.add(core, ripple);
+    rg.userData = { coreMat, ripple, rippleMat };
+    tourFxGroup.add(rg);
+    return rg;
+  });
   function samplePolyPts(pts, u) {
     const n = Math.floor(pts.length / 3);
     if (n < 2) return null;
@@ -2413,10 +2450,16 @@
   function updateTourFx(tSec) {
     const show = typeof tour !== 'undefined' && tour.active && curMode !== 'concave';
     tourFxGroup.visible = show;
-    if (!show) return;
+    if (!show) {
+      for (const rg of tourSpotRings) rg.visible = false;
+      return;
+    }
     for (const p of tourPhotons) p.visible = false;
     for (const n of tourNerves) n.visible = false;
+    for (const rg of tourSpotRings) rg.visible = false;
     const intact = isEffectiveIntact(), rayX = isGlbActive() ? 0.12 : 0;
+    tourHighlightPulse = 0.80 + 0.30 * Math.sin(tSec * 5.0);
+    if (tourHighlight) applyOrganHighlights();
     const st = TOUR_STAGES[tour.stageIndex];
     const inCornea = !!(st && st.id === 'cornea' && !intact);
     corneaFxGroup.visible = inCornea;
@@ -2518,23 +2561,56 @@
         sp.visible = true;
       }
     }
+    if (tourSpotlightItems.length) {
+      const EXT_SPOT_IDS = new Set(['cornea', 'iris', 'iris_circular', 'iris_radial', 'pupil', 'spectacle', 'sclera', 'muscles']);
+      const distScale = Math.max(0.75, Math.min(1.45, cam.dist / 48));
+      const ripPhase = ((tSec * 0.92) % 1 + 1) % 1;
+      for (let i = 0; i < Math.min(2, tourSpotlightItems.length); i++) {
+        const it = tourSpotlightItems[i], rg = tourSpotRings[i];
+        if (intact && !EXT_SPOT_IDS.has(it.id)) continue;
+        const anch = getOrganAnchor(it.id);
+        if (!anch) continue;
+        rg.position.set(anch[0], anch[1], anch[2]);
+        rg.lookAt(camera.position);
+        rg.scale.setScalar(distScale);
+        const colHex = parseInt(String(it.color || '#38bdf8').replace('#', ''), 16) || 0x38bdf8;
+        rg.userData.coreMat.color.setHex(colHex);
+        rg.userData.coreMat.opacity = 0.76 + 0.22 * Math.sin(tSec * 5.2);
+        rg.userData.rippleMat.color.setHex(colHex);
+        rg.userData.ripple.scale.setScalar(1.0 + 1.38 * ripPhase);
+        rg.userData.rippleMat.opacity = (1 - ripPhase) * 0.74;
+        rg.visible = true;
+      }
+    }
   }
 
   /* ---------------- Highlighting & Biology Physiology Sync ---------------- */
   let quizHighlight = null; // { id, color, intensity }
-  let tourHighlight = null; // { id, color, intensity }
+  let tourHighlight = null; // { id?, ids?, color, intensity }
+  let tourHighlightPulse = 1.0;
   function activeVisualMode() {
     if (curMode !== 'quiz') return curMode;
     return qType === 'mc' ? (QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length].scenario || 'biology') : 'biology';
   }
   const isPhysicsActive = () => { const vm = activeVisualMode(); return vm === 'physics' || vm === 'full'; };
   const isBiologyActive = () => { const vm = activeVisualMode(); return vm === 'biology' || vm === 'full'; };
+  function matchesHighlightTarget(orgId, hl) {
+    if (!hl || !orgId) return false;
+    const ids = Array.isArray(hl.ids) ? hl.ids : [hl.id];
+    for (const tid of ids) {
+      if (orgId === tid) return true;
+      if ((tid === 'iris_circular' || tid === 'iris_radial') && orgId === 'iris') return true;
+      if (tid === 'blindspot' && orgId === 'nerve') return true;
+    }
+    return false;
+  }
   function applyOrganHighlights() {
     const bioNear = isBiologyActive() && state.A >= 2.2;
     const bioFar = isBiologyActive() && state.A < 1.5;
     const activeInspect = curMode === 'quiz' ? quizHighlight
       : (inspectOrganId ? { id: inspectOrganId, color: 0x4fd1a5, intensity: 0.55 }
         : (hoverOrganId ? { id: hoverOrganId, color: 0x7eb3ff, intensity: 0.35 } : tourHighlight));
+    const pulseMul = (activeInspect === tourHighlight && tour.active) ? tourHighlightPulse : 1.0;
 
     const updateMeshMat = (mesh) => {
       if (!mesh || !mesh.material) return;
@@ -2548,8 +2624,8 @@
           if (orgId === 'ciliary' && bioNear) { hex = 0xff6e52; inten = 0.25 + 0.35 * Math.min(1, state.A / 8); }
           if (orgId === 'zonules' && bioFar) { hex = 0x8be2ff; inten = 0.45; }
         }
-        if (activeInspect && orgId === activeInspect.id) {
-          hex = activeInspect.color; inten = activeInspect.intensity;
+        if (matchesHighlightTarget(orgId, activeInspect)) {
+          hex = activeInspect.color; inten = Math.min(1.05, activeInspect.intensity * pulseMul);
         }
         if (m.emissive.getHex() !== hex) m.emissive.setHex(hex);
         m.emissiveIntensity = inten;
@@ -3961,6 +4037,7 @@
     drawLensPip();
     if (labelsOn) layoutLabels();
     layoutOpticalLabels();
+    if (typeof layoutTourSpotlight === 'function') layoutTourSpotlight();
   });
 
   /* ---------------- 3D Anatomical Labels + Optical Keypoints ---------------- */
@@ -3988,6 +4065,11 @@
   ];
   const chipEls = {}, labW = new Map();
   let chipsBuilt = false;
+  function getOrganAnchor(id) {
+    if (id === 'spectacle') return [isGlbActive() ? 0.12 : 0, -7.6, OPT.apex + LENS_D * 1000];
+    const def = LAB_DEFS.find((d) => d.id === id);
+    return def ? def.anchor() : null;
+  }
   function buildChips() {
     if (chipsBuilt) return; chipsBuilt = true;
     for (const d of LAB_DEFS) {
@@ -4085,6 +4167,116 @@
     window.__v2Labels = all.map((r) => ({ id: r.d.id, x: r.cx, y: r.cy, w: r.w }));
   }
 
+  const tourSpotLayer = $('tourSpotLayer'), tourSpotLines = $('tourSpotLines');
+  const tourSpotChips = [0, 1].map(() => {
+    const el = document.createElement('div');
+    el.className = 'tourSpotChip';
+    el.hidden = true;
+    el.innerHTML = '<i></i><b></b><span></span>';
+    if (tourSpotLayer) tourSpotLayer.appendChild(el);
+    return el;
+  });
+  function layoutTourSpotlight() {
+    if (!tourSpotLayer || !tourSpotLines) return;
+    if (typeof tour === 'undefined' || !tour.active || curMode === 'concave' || !tourSpotlightItems.length) {
+      tourSpotLayer.hidden = true;
+      tourSpotLines.innerHTML = '';
+      for (const ch of tourSpotChips) ch.hidden = true;
+      return;
+    }
+    const W = window.innerWidth, H = window.innerHeight, zh = lang === 'zh';
+    const INTACT_OK = new Set(['cornea', 'iris', 'iris_circular', 'iris_radial', 'pupil', 'spectacle', 'sclera', 'muscles']);
+    const intact = isEffectiveIntact();
+    const s2 = $('stage2d'), ov = $('tourOverlay'), pip = $('lensPip');
+    const ovVis = ov && !ov.hidden && getComputedStyle(ov).display !== 'none';
+    const ovR = ovVis ? ov.getBoundingClientRect() : null;
+    const pipR = (pip && !pip.hidden && getComputedStyle(pip).display !== 'none') ? pip.getBoundingClientRect() : null;
+    const optRects = [];
+    if (optLabLayer && !optLabLayer.hidden) {
+      optLabLayer.querySelectorAll('.optTag:not([hidden])').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) optRects.push(r);
+      });
+    }
+    const s2Top = (isStage2dOpen() && s2) ? s2.getBoundingClientRect().top : H;
+    let topLim = W <= 767 ? 128 : 66;
+    let botLim = Math.min(s2Top, H - 58) - 10;
+    if (ovR) {
+      if (ov.classList.contains('top-dock') && ovR.bottom < H * 0.55) topLim = Math.max(topLim, Math.round(ovR.bottom + 10));
+      else if (ovR.top > H * 0.45) botLim = Math.min(botLim, Math.round(ovR.top - 10));
+    }
+    botLim = Math.max(topLim + 44, botLim);
+    const placed = [];
+    for (let i = 0; i < Math.min(2, tourSpotlightItems.length); i++) {
+      const it = tourSpotlightItems[i], chip = tourSpotChips[i];
+      if (!chip || (intact && !INTACT_OK.has(it.id))) { if (chip) chip.hidden = true; continue; }
+      const anch = getOrganAnchor(it.id);
+      if (!anch) { chip.hidden = true; continue; }
+      const p = _projV.set(anch[0], anch[1], anch[2]).project(camera);
+      if (p.z > 1.2) { chip.hidden = true; continue; }
+      const ax = (p.x + 1) / 2 * W, ay = (1 - p.y) / 2 * H;
+      const col = it.color || '#38bdf8';
+      const defNm = I18N[lang].labNames[it.id] || it.id;
+      const nameTxt = zh ? (it.nameZh || defNm) : (it.nameEn || defNm);
+      const actionTxt = zh ? (it.actZh || '') : (it.actEn || '');
+      chip.style.setProperty('--spot-c', col);
+      chip.querySelector('b').textContent = nameTxt;
+      const spEl = chip.querySelector('span');
+      spEl.textContent = actionTxt; spEl.hidden = !actionTxt;
+      chip.hidden = false;
+      const w = Math.max(76, chip.offsetWidth || 130);
+      const side = it.side || (ax < W * 0.48 ? 'L' : 'R');
+      const gap = W <= 767 ? 38 : 66;
+      let cx = side === 'L' ? (ax - gap - w) : (ax + gap);
+      let cy = Math.max(topLim, Math.min(botLim, ay));
+      for (const prev of placed) {
+        if (Math.abs(cx - prev.cx) < (w + 18) && Math.abs(cy - prev.cy) < 36) {
+          cy = Math.max(topLim, Math.min(botLim, prev.cy + (ay >= prev.cy ? 36 : -36)));
+        }
+      }
+      let minL = 10;
+      if (pipR && cy + 20 >= pipR.top && cy - 20 <= pipR.bottom && cx < pipR.right + 12) {
+        if (ax > pipR.right + 30) minL = Math.round(pipR.right + 10);
+      }
+      cx = Math.max(minL, Math.min(W - 10 - w, cx));
+      const overlapsOpt = (xTry, yTry) => optRects.some((r) => xTry < r.right + 12 && xTry + w > r.left - 12 && yTry + 18 > r.top - 8 && yTry - 18 < r.bottom + 8);
+      if (overlapsOpt(cx, cy)) {
+        let found = false;
+        const preferDown = ay > (topLim + botLim) * 0.45;
+        for (let step = 10; step <= 140; step += 12) {
+          const yA = preferDown ? cy + step : cy - step;
+          const yB = preferDown ? cy - step : cy + step;
+          if (yA >= topLim && yA <= botLim && !overlapsOpt(cx, yA)) { cy = yA; found = true; break; }
+          if (yB >= topLim && yB <= botLim && !overlapsOpt(cx, yB)) { cy = yB; found = true; break; }
+        }
+        if (!found) {
+          for (const r of optRects) {
+            if (overlapsOpt(cx, cy)) {
+              const xL = r.left - 14 - w, xR = r.right + 14;
+              if (side === 'L' && xL >= minL) cx = xL;
+              else if (xR <= W - 10 - w) cx = xR;
+              else if (xL >= minL) cx = xL;
+            }
+          }
+        }
+      }
+      const elbowX = cx + w * 0.5 < ax ? (cx + w) : cx;
+      chip.style.left = cx.toFixed(1) + 'px';
+      chip.style.top = cy.toFixed(1) + 'px';
+      placed.push({ ax, ay, cx, cy, elbowX, col, w });
+    }
+    for (let j = placed.length; j < tourSpotChips.length; j++) tourSpotChips[j].hidden = true;
+    tourSpotLayer.hidden = placed.length === 0;
+    let svg = '';
+    for (const r of placed) {
+      const midX = r.ax + (r.elbowX - r.ax) * 0.45;
+      svg += `<circle class="spotRing" cx="${r.ax.toFixed(1)}" cy="${r.ay.toFixed(1)}" r="8" stroke="${r.col}"/>`;
+      svg += `<path class="spotLine" d="M${r.ax.toFixed(1)},${r.ay.toFixed(1)} L${midX.toFixed(1)},${r.cy.toFixed(1)} L${r.elbowX.toFixed(1)},${r.cy.toFixed(1)}" stroke="${r.col}"/>`;
+      svg += `<circle class="spotDot" cx="${r.ax.toFixed(1)}" cy="${r.ay.toFixed(1)}" r="3.6" fill="${r.col}"/>`;
+    }
+    tourSpotLines.innerHTML = svg;
+  }
+
   const optTagEls = {};
   function ensureOptTag(k) {
     if (optTagEls[k]) return optTagEls[k];
@@ -4093,7 +4285,9 @@
   }
   function layoutOpticalLabels() {
     if (curMode === 'concave' || !isPhysicsActive() || isEffectiveIntact() || state.view === 'front' || (window.innerWidth <= 767 && labelsOn)) {
-      optLabLayer.hidden = true; return;
+      optLabLayer.hidden = true;
+      if (typeof layoutTourSpotlight === 'function') layoutTourSpotlight();
+      return;
     }
     optLabLayer.hidden = false;
     const W = window.innerWidth, H = window.innerHeight, t = I18N[lang], rayX = isGlbActive() ? 0.12 : 0;
@@ -4180,6 +4374,7 @@
       el.style.left = cx.toFixed(1) + 'px';
       el.style.top = sy.toFixed(1) + 'px'; el.hidden = false;
     }
+    if (typeof layoutTourSpotlight === 'function') layoutTourSpotlight();
   }
 
   /* ---------------- 2D S3 Thin-Lens Canvas + v-u Graph ---------------- */
@@ -7039,10 +7234,11 @@
 
   /* ---------------- Bilingual Guided 3D Cinema Tour (8 Stages + Multi-Keyframe Cam + 3D FX + Voiceover) ---------------- */
   let tourInternalSwitch = false, tourSnapshot = null, tourAudioEl = null, tourAudioMeta = null, tourSpeechActive = false, tourEndWait = 0;
+  let tourSpotlightItems = [], tourActiveKws = { zh: [], en: [] };
   const tour = {
     active: false, stageIndex: 0, playing: true, voiceOn: true, bilingual: true, scrubbing: false,
     elapsed: 0, progress: 0, tx: 0, ty: 0,
-    userCamOverride: false, manualInteract: false, fxTime: 0, lastChoreoKey: '',
+    userCamOverride: false, manualInteract: false, userLabelsToggled: false, fxTime: 0, lastChoreoKey: '', lastSpotKey: '',
   };
   const TOUR_STAGES = [
     {
@@ -7056,12 +7252,13 @@
         en: 'The cornea, aqueous humour, lens, and vitreous humour form the eye refracting system, focusing distant parallel rays into an inverted, diminished real image on the retina.',
       },
       keywords: {
-        zh: ['角膜', '晶狀體', '視網膜', '倒立縮小實像', '視神經'],
-        en: ['cornea', 'lens', 'retina', 'inverted, diminished real image'],
+        zh: ['角膜', '房水', '晶狀體', '玻璃體', '視網膜', '倒立縮小實像', '視神經'],
+        en: ['cornea', 'aqueous humour', 'lens', 'vitreous humour', 'retina', 'inverted, diminished real image'],
       },
       camTrack: [[0, 0.34, 0.14, 60, 0], [0.45, 0.72, 0.24, 56, 0], [1, 1.06, 0.20, 54, -1.5]],
       enter: (inst) => {
-        tourHighlight = null; bioCvdMode = 'normal'; curEye = 'normal'; presbyCase = 'only'; bifocalOn = false; FL = 0;
+        tourHighlight = null; tour.userLabelsToggled = false; tour.lastSpotKey = '';
+        bioCvdMode = 'normal'; curEye = 'normal'; presbyCase = 'only'; bifocalOn = false; FL = 0;
         rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true;
         curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; state.A = 0;
         pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
@@ -7070,7 +7267,7 @@
         state.m = model(0); paint();
       },
       choreo: (p) => {
-        const wantCut = p >= 0.22;
+        const wantCut = p >= 0.14;
         if (wantCut !== (cutawayMode === 'cutaway')) {
           setCutawayMode(wantCut ? 'cutaway' : 'intact');
           return true;
@@ -7089,8 +7286,8 @@
         en: 'Because the air-cornea refractive index jump is largest, the cornea provides ~2/3 of the eye fixed refracting power, while the lens fine-tunes focus.',
       },
       keywords: {
-        zh: ['折射率差', '約 2/3 光線折射', '固定折射力', '微調焦距'],
-        en: ['air-cornea', '~2/3', 'fixed refracting power', 'fine-tunes focus'],
+        zh: ['角膜', '折射率差', '約 2/3 光線折射', '固定折射力', '晶狀體', '微調焦距'],
+        en: ['cornea', 'air-cornea', '~2/3', 'fixed refracting power', 'lens', 'fine-tunes focus'],
       },
       camTrack: [[0, 0.92, 0.12, 48, 5.2], [0.48, 1.40, 0.04, 38, 6.2], [0.66, 1.46, 0.03, 39, 5.4], [0.80, 1.48, 0.04, 46, 2.0], [1, 1.42, 0.05, 45, 1.5]],
       enter: (inst) => {
@@ -7135,8 +7332,8 @@
         en: 'Viewing a 25 cm near object: ciliary muscles contract -> suspensory ligaments slacken -> elastic lens thickens more convex -> refracts diverging rays sharply onto retina.',
       },
       keywords: {
-        zh: ['25 cm 近物', '睫狀肌收縮', '懸韌帶鬆弛', '變厚更凸'],
-        en: ['25 cm', 'ciliary muscles contract', 'suspensory ligaments slacken', 'thickens'],
+        zh: ['25 cm 近物', '睫狀肌收縮', '懸韌帶鬆弛', '晶狀體', '變厚更凸', '視網膜'],
+        en: ['25 cm', 'ciliary muscles contract', 'suspensory ligaments slacken', 'lens', 'thickens', 'retina'],
       },
       camTrack: [[0, 1.57, 0.02, 54, 0], [0.55, 1.38, 0.08, 43, 2.8], [1, 1.28, 0.10, 41, 3.2]],
       enter: (inst) => {
@@ -7169,8 +7366,8 @@
         en: 'Involuntary reflex arc: bright light contracts circular iris muscles & relaxes radial muscles to constrict the pupil; dim light dilates it to admit more light.',
       },
       keywords: {
-        zh: ['環狀肌收縮', '放射肌舒張', '瞳孔縮小', '瞳孔放大'],
-        en: ['circular iris muscles', 'radial muscles', 'constrict', 'dilates'],
+        zh: ['環狀肌收縮', '放射肌舒張', '放射肌收縮', '瞳孔縮小', '瞳孔放大'],
+        en: ['circular iris muscles', 'radial muscles', 'constrict', 'dilates', 'pupil'],
       },
       camTrack: [[0, 0.36, 0.10, 50, 0], [0.45, 0.0, 0.0, 43, 0], [1, -0.26, 0.06, 45, 0]],
       enter: (inst) => {
@@ -7215,7 +7412,7 @@
         bioCvdMode = 'normal';
         curEye = 'normal'; bifocalOn = false; FL = 0; curU = 'near'; uMm = 250; OPT.uObj = 0.250; state.A = 4.0;
         pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
-        cutawayMode = 'cutaway'; labelsOn = true; stage2dOn = false; sidePanelOn = false;
+        cutawayMode = 'cutaway'; labelsOn = false; stage2dOn = false; sidePanelOn = false;
         lensPipOn = window.innerWidth > 767; pipMode = 'view'; pipOrient = 'brain';
         buildEyeGeom(); setCustomCamera(1.40, 0.10, 50, -3.5, !inst); state.m = model(4.0); paint();
       },
@@ -7405,8 +7602,140 @@
     const re = new RegExp(`(${sorted.join('|')})`, 'gi');
     return text.split(re).map((part) => {
       const hit = kws.some((k) => k.toLowerCase() === part.toLowerCase());
-      return hit ? `<span class="tourKw ${cls}">${esc(part)}</span>` : esc(part);
+      return hit ? `<span class="tourKw ${cls}" data-kw="${esc(part.toLowerCase())}">${esc(part)}</span>` : esc(part);
     }).join('');
+  }
+  function syncTourKeywordActive() {
+    const apply = (el, kws) => {
+      if (!el) return;
+      const list = (kws || []).map((k) => k.toLowerCase());
+      el.querySelectorAll('.tourKw').forEach((sp) => {
+        const kw = sp.dataset.kw || '';
+        const on = list.some((k) => kw.includes(k) || k.includes(kw));
+        sp.classList.toggle('active', on);
+      });
+    };
+    const zhPri = lang === 'zh';
+    apply($('tourSubPrimary'), zhPri ? tourActiveKws.zh : tourActiveKws.en);
+    apply($('tourSubSecondary'), zhPri ? tourActiveKws.en : tourActiveKws.zh);
+    const ov = $('tourOverlay');
+    if (ov) ov.classList.toggle('has-active-kw', (tourActiveKws.zh && tourActiveKws.zh.length > 0) || (tourActiveKws.en && tourActiveKws.en.length > 0));
+  }
+  function getTourSpotlightCue(st, p) {
+    if (!st) return { key: 'none', items: [], kwZh: [], kwEn: [] };
+    if (st.id === 'overview') {
+      if (p < 0.125) return { key: 'ov:peek', items: [], kwZh: [], kwEn: [] };
+      if (p < 0.28) return { key: 'ov:cornea', items: [{ id: 'cornea', actZh: '入眼首層折射', actEn: 'Primary refraction', color: '#38bdf8', side: 'L' }], kwZh: ['角膜'], kwEn: ['cornea'] };
+      if (p < 0.42) return { key: 'ov:aqueous', items: [{ id: 'aqueous', actZh: '前房透明折光', actEn: 'Anterior refraction', color: '#60a5fa', side: 'L' }], kwZh: ['房水'], kwEn: ['aqueous humour'] };
+      if (p < 0.58) return { key: 'ov:lens', items: [{ id: 'lens', actZh: '雙凸聚焦微調', actEn: 'Fine-tune focus', color: '#4fd1a5', side: 'L' }], kwZh: ['晶狀體'], kwEn: ['lens'] };
+      if (p < 0.72) return { key: 'ov:vitreous', items: [{ id: 'vitreous', actZh: '維持球形透光', actEn: 'Supports globe', color: '#a78bfa', side: 'R' }], kwZh: ['玻璃體'], kwEn: ['vitreous humour'] };
+      if (p < 0.88) return { key: 'ov:retina', items: [{ id: 'retina', actZh: '倒立縮小實像', actEn: 'Inverted real image', color: '#ffd479', side: 'R' }], kwZh: ['視網膜', '倒立縮小實像'], kwEn: ['retina', 'inverted, diminished real image'] };
+      return { key: 'ov:nerve', items: [{ id: 'nerve', actZh: '訊號傳至大腦', actEn: 'Signal to brain', color: '#fb923c', side: 'R' }], kwZh: ['視神經'], kwEn: ['retina'] };
+    }
+    if (st.id === 'cornea') {
+      if (underwaterOn) return { key: 'cor:water', items: [{ id: 'cornea', actZh: '水下折射率差驟減', actEn: 'Underwater index loss', color: '#fbbf24', side: 'L' }], kwZh: ['角膜', '折射率差'], kwEn: ['cornea', 'air-cornea'] };
+      const tSplit = lang === 'en' ? 0.69 : 0.66;
+      if (p < tSplit) return { key: 'cor:cornea', items: [{ id: 'cornea', actZh: '約 2/3 固定折射力', actEn: '~2/3 fixed power', color: '#38bdf8', side: 'L' }], kwZh: ['角膜', '約 2/3 光線折射', '固定折射力'], kwEn: ['cornea', '~2/3', 'fixed refracting power'] };
+      return { key: 'cor:lens', items: [{ id: 'lens', actZh: '約 1/3 微調焦距', actEn: '~1/3 fine-tuning', color: '#4fd1a5', side: 'L' }], kwZh: ['晶狀體', '微調焦距'], kwEn: ['lens', 'fine-tunes focus'] };
+    }
+    if (st.id === 'accommodation') {
+      if (p < 0.28) return { key: 'acc:cil', items: [{ id: 'ciliary', actZh: '睫狀肌收縮', actEn: 'Ciliary muscle contracts', color: '#fb7185', side: 'L' }], kwZh: ['睫狀肌收縮'], kwEn: ['ciliary muscles contract'] };
+      if (p < 0.50) return { key: 'acc:zon', items: [{ id: 'zonules', actZh: '張力減少（鬆弛）', actEn: 'Tension drops (slacken)', color: '#38bdf8', side: 'L' }], kwZh: ['懸韌帶鬆弛'], kwEn: ['suspensory ligaments slacken'] };
+      if (p < 0.78) return { key: 'acc:lens', items: [{ id: 'lens', actZh: '彈性變厚更凸', actEn: 'Thicker & more convex', color: '#4fd1a5', side: 'L' }], kwZh: ['晶狀體', '變厚更凸'], kwEn: ['lens', 'thickens'] };
+      return { key: 'acc:ret', items: [{ id: 'retina', actZh: '發散光清晰對焦', actEn: 'Sharp near focus', color: '#ffd479', side: 'R' }], kwZh: ['視網膜'], kwEn: ['retina'] };
+    }
+    if (st.id === 'pupilReflex') {
+      if (lightPreset === 'bright' || (p < 0.48 && lightPreset !== 'dim')) {
+        return {
+          key: 'pup:bright',
+          items: [
+            { id: 'iris_circular', actZh: '強光收縮', actEn: 'Contracts', color: '#fb923c', side: 'L' },
+            { id: 'pupil', actZh: '縮小至 2.2 mm', actEn: 'Constricts (2.2 mm)', color: '#ffd479', side: 'R' },
+          ],
+          kwZh: ['環狀肌收縮', '瞳孔縮小'], kwEn: ['circular iris muscles', 'constrict'],
+        };
+      }
+      return {
+        key: 'pup:dim',
+        items: [
+          { id: 'iris_radial', actZh: '弱光收縮', actEn: 'Contracts', color: '#38bdf8', side: 'R' },
+          { id: 'pupil', actZh: '放大至 6.5 mm', actEn: 'Dilates (6.5 mm)', color: '#4fd1a5', side: 'L' },
+        ],
+        kwZh: ['放射肌收縮', '瞳孔放大'], kwEn: ['radial muscles', 'dilates'],
+      };
+    }
+    if (st.id === 'retinaColor') {
+      if (p < 0.32) return { key: 'ret:fovea', items: [{ id: 'fovea', actZh: '只含視錐細胞', actEn: 'Cones only', color: '#ffd479', side: 'R' }], kwZh: ['黃斑', '只含視錐細胞'], kwEn: ['yellow spot', 'cones only'] };
+      if (p < 0.52) return { key: 'ret:blind', items: [{ id: 'blindspot', actZh: '無感光細胞', actEn: 'No photoreceptors', color: '#f87171', side: 'R' }], kwZh: ['盲點'], kwEn: ['blind spot'] };
+      if (p < 0.82) return { key: 'ret:cvd', items: [{ id: 'retina', actZh: '缺紅／綠視錐致色盲', actEn: 'Missing L/M cones', color: '#fb923c', side: 'R' }], kwZh: ['紅綠色盲'], kwEn: ['red-green colour blindness'] };
+      return { key: 'ret:brain', items: [{ id: 'nerve', actZh: '傳至大腦正像', actEn: 'Sent upright to brain', color: '#38bdf8', side: 'R' }], kwZh: ['大腦'], kwEn: ['upright'] };
+    }
+    if (st.id === 'defects') {
+      const hasG = Math.abs(activeSpecPower()) >= 0.05 || (bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal') || (glassAnim.active && Math.abs(glassAnim.targetFL) >= 0.05);
+      if (curEye === 'myopia') {
+        return hasG
+          ? { key: 'def:myoG', items: [{ id: 'spectacle', nameZh: '凹透鏡', nameEn: 'Concave lens', actZh: '先發散光線', actEn: 'Diverges rays', color: '#38bdf8', side: 'L' }], kwZh: ['近視', '凹透鏡'], kwEn: ['Short-sight', 'concave lens'] }
+          : { key: 'def:myoB', items: [{ id: 'retina', actZh: '焦點在視網膜前', actEn: 'Focus in front', color: '#f87171', side: 'R' }], kwZh: ['近視'], kwEn: ['Short-sight'] };
+      }
+      if (curEye === 'presbyopia' && presbyCase === 'bifocal') {
+        return hasG
+          ? { key: 'def:bfG', items: [{ id: 'spectacle', nameZh: '雙焦眼鏡', nameEn: 'Bifocal lens', actZh: '上凹看遠 · 下凸看近', actEn: 'Upper − far · Lower + near', color: '#c084fc', side: 'L' }], kwZh: ['雙焦眼鏡'], kwEn: ['bifocal'] }
+          : { key: 'def:bfB', items: [{ id: 'lens', actZh: '近視＋老花未矯正', actEn: 'Needs bifocal', color: '#fb923c', side: 'L' }], kwZh: ['近視', '老花'], kwEn: ['old-sight'] };
+      }
+      return hasG
+        ? { key: 'def:hypG', items: [{ id: 'spectacle', nameZh: '凸透鏡', nameEn: 'Convex lens', actZh: '先會聚光線', actEn: 'Converges rays', color: '#4fd1a5', side: 'L' }], kwZh: ['遠視', '老花', '凸透鏡'], kwEn: ['long-sight', 'old-sight', 'convex lens'] }
+        : {
+          key: 'def:hypB',
+          items: [
+            { id: 'retina', actZh: '焦點在視網膜後', actEn: 'Focus behind', color: '#fb923c', side: 'R' },
+            { id: 'lens', actZh: '屈光／彈性不足', actEn: 'Insufficient power', color: '#4fd1a5', side: 'L' },
+          ],
+          kwZh: ['遠視', '老花'], kwEn: ['long-sight', 'old-sight'],
+        };
+    }
+    if (st.id === 'rayRules') {
+      if (rayFlags.r1 && !rayFlags.r2 && !rayFlags.r3) return { key: 'rr:1', items: [{ id: 'retina', nameZh: '像方焦點 F\u2032', nameEn: 'Focal point F\u2032', actZh: 'Rule 1 折向焦點', actEn: 'Rule 1 -> F\u2032', color: '#ff8c8c', side: 'R' }], kwZh: ['Rule 1', 'F\u2032'], kwEn: ['Rule 1', 'F prime'] };
+      if (rayFlags.r2 && !rayFlags.r3) return { key: 'rr:2', items: [{ id: 'lens', nameZh: '光心 O/N', nameEn: 'Optical centre O/N', actZh: 'Rule 2 直行不偏折', actEn: 'Rule 2 Straight line', color: '#4fd1a5', side: 'L' }], kwZh: ['Rule 2', 'O/N'], kwEn: ['Rule 2', 'O/N'] };
+      return { key: 'rr:3', items: [{ id: 'lens', actZh: '三線交會成像', actEn: '3 rays converge', color: '#ffd479', side: 'L' }], kwZh: ['Rule 3', 'F\u2192平行出射'], kwEn: ['Rule 3', 'converging'] };
+    }
+    if (st.id === 'magnifyFlip') {
+      return p < 0.16
+        ? { key: 'mag:lens', items: [{ id: 'lens', actZh: '依物距縮放與反轉', actEn: 'Scale & <f flip', color: '#38bdf8', side: 'L' }], kwZh: ['>2f'], kwEn: ['>2f'] }
+        : { key: 'mag:free', items: [], kwZh: p >= 0.69 ? ['u < f', '正立放大虛像'] : ['2f', 'f\u20132f', '倒立放大實像'], kwEn: p >= 0.69 ? ['u < f', 'flips', 'erect virtual'] : ['2f same-size', 'magnified'] };
+    }
+    return { key: 'none', items: [], kwZh: [], kwEn: [] };
+  }
+  function syncTourSpotlight(p = tour.progress) {
+    if (!tour.active) return;
+    const st = TOUR_STAGES[tour.stageIndex];
+    if (st && st.id === 'overview' && !tour.userLabelsToggled) {
+      const wantLabels = p < 0.125;
+      const wantFade = wantLabels && p >= 0.095;
+      if (labLayer) labLayer.classList.toggle('tour-peek-fade', wantFade);
+      if (labelsOn !== wantLabels) {
+        labelsOn = wantLabels;
+        updateDock();
+        layoutLabels();
+      }
+    } else if (labLayer) {
+      labLayer.classList.remove('tour-peek-fade');
+    }
+    const cue = getTourSpotlightCue(st, p);
+    tourSpotlightItems = cue.items || [];
+    tourActiveKws = { zh: cue.kwZh || [], en: cue.kwEn || [] };
+    if (cue.key !== tour.lastSpotKey) {
+      tour.lastSpotKey = cue.key;
+      const ids = tourSpotlightItems.map((it) => it.id);
+      if (ids.length) {
+        const cHex = parseInt(String(tourSpotlightItems[0].color || '#38bdf8').replace('#', ''), 16) || 0x38bdf8;
+        tourHighlight = { ids, color: cHex, intensity: 0.68 };
+      } else {
+        tourHighlight = null;
+      }
+      applyOrganHighlights();
+      syncTourKeywordActive();
+    }
+    layoutTourSpotlight();
   }
   function stopTourAudio() {
     if (tourAudioEl) {
@@ -7650,6 +7979,7 @@
       if (kf) setCustomCamera(kf[0], kf[1], kf[2], kf[3], false);
     }
     if (st.choreo) st.choreo(localP);
+    syncTourSpotlight(localP);
     renderTourActions(st);
     updateTourProgVisual(targetIdx, localP);
     if (!changedStage && wasFinished && !isTourFinished()) renderTourUI();
@@ -7698,8 +8028,10 @@
     secEl.innerHTML = renderTourKeywords(st.subtitle[secLang], st.keywords[secLang], 'sec');
     renderTourActions(st);
     $('tourPills').innerHTML = TOUR_STAGES.map((s, i) => `<button type="button" class="tourPill ${i === tour.stageIndex ? 'on' : ''}" data-tidx="${i}">${s.short[priLang]}</button>`).join('');
+    syncTourKeywordActive();
     updateTourProgVisual(tour.stageIndex, tour.progress);
     syncTourCardPosition();
+    layoutTourSpotlight();
   }
   function evalCamTrack(track, p) {
     if (!track || !track.length) return null;
@@ -7728,6 +8060,7 @@
     tour.userCamOverride = false;
     tour.manualInteract = false;
     tour.lastChoreoKey = '';
+    tour.lastSpotKey = '';
     tourEndWait = 0;
     autoAcc = false; accAnim.active = false; stopGlassAnim(); tween.active = false; underwaterOn = false;
     const st = TOUR_STAGES[i];
@@ -7737,6 +8070,7 @@
       tourInternalSwitch = false;
     }
     st.enter(!!opts.instant);
+    syncTourSpotlight(0);
     renderTourUI();
     updateCameraOffset();
     place();
@@ -7744,6 +8078,7 @@
     if (labelsOn) layoutLabels();
     else { labLayer.hidden = true; closeLabCard(); }
     layoutOpticalLabels();
+    layoutTourSpotlight();
     if (tour.voiceOn && tour.playing && !opts.silent) playTourAudio(st, lang);
   }
   function startTour(idx = 0) {
@@ -7767,6 +8102,12 @@
     if (!tour.active) return;
     tour.active = false;
     tourHighlight = null;
+    tourSpotlightItems = [];
+    tourActiveKws = { zh: [], en: [] };
+    tour.lastSpotKey = '';
+    tour.userLabelsToggled = false;
+    if (labLayer) labLayer.classList.remove('tour-peek-fade');
+    layoutTourSpotlight();
     tourFxGroup.visible = false;
     underwaterOn = false;
     stopTourAudio();
@@ -7849,7 +8190,7 @@
     const act = b.dataset.tact;
     tour.manualInteract = true;
     if (act === 'cutaway') setCutawayMode(isEffectiveIntact() ? 'cutaway' : 'intact');
-    else if (act === 'labels') setLabels(!labelsOn);
+    else if (act === 'labels') { tour.userLabelsToggled = true; if (labLayer) labLayer.classList.remove('tour-peek-fade'); setLabels(!labelsOn); }
     else if (act === 'cornea-far') { underwaterOn = false; tourHighlight = { id: 'cornea', color: 0x38bdf8, intensity: 0.62 }; rayDisplayMode = 'beam'; setU('far'); setA(0); setCustomCamera(1.42, 0.04, 40, 5.2, true); }
     else if (act === 'cornea-near') { underwaterOn = false; tourHighlight = { id: 'lens', color: 0x4fd1a5, intensity: 0.55 }; rayDisplayMode = 'beam'; setU('near'); setA(4.0); setCustomCamera(1.45, 0.04, 45, 2.0, true); }
     else if (act === 'cornea-water') {
@@ -7900,7 +8241,7 @@
     else if (act === 'mag-ltf') { setA(0); setUValue(11.7); }
     else if (act === 'mag-replay') { setTourStage(7); return; }
     else if (act === 'go-quiz') { stopTour({ restore: false }); switchMode('quiz'); return; }
-    if (tour.active) renderTourActions(TOUR_STAGES[tour.stageIndex]);
+    if (tour.active) { syncTourSpotlight(tour.progress); renderTourActions(TOUR_STAGES[tour.stageIndex]); }
   });
   (() => {
     const ov = $('tourOverlay'); if (!ov) return;
@@ -8241,6 +8582,7 @@
         if (!tour.manualInteract && st.choreo && st.choreo(tour.progress)) {
           renderTourActions(st);
         }
+        syncTourSpotlight(tour.progress);
         tour.fxTime += animDt;
         updateTourFx(tour.fxTime);
         needsRender = true;
@@ -8346,7 +8688,7 @@
 
   window.__v2 = {
     get mode() { return curMode; }, get eye() { return curEye; }, get bioDefectCause() { return bioDefectCause; }, get presbyCase() { return presbyCase; }, get bifocalOn() { return bifocalOn; }, get s2ViewMode() { return s2ViewMode; }, get corrObjStyle() { return corrObjStyle; }, get bioCvdMode() { return bioCvdMode; }, get lang() { return lang; },
-    get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, progress: tour.progress, tourFxActive: tourFxGroup.visible, audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'], audioActualSrc: tourAudioMeta ? tourAudioMeta.src : null, audioStageIdx: tourAudioMeta ? tourAudioMeta.stageIdx : -1 }; },
+    get tour() { return { active: tour.active, stageIndex: tour.stageIndex, stageId: TOUR_STAGES[tour.stageIndex]?.id, stageCount: TOUR_STAGES.length, playing: tour.playing, voiceOn: tour.voiceOn, bilingual: tour.bilingual, progress: tour.progress, tourFxActive: tourFxGroup.visible, spotlightIds: tourSpotlightItems.map((it) => it.id), audioSrc: TOUR_STAGES[tour.stageIndex]?.[lang === 'zh' ? 'audioZh' : 'audioEn'], audioActualSrc: tourAudioMeta ? tourAudioMeta.src : null, audioStageIdx: tourAudioMeta ? tourAudioMeta.stageIdx : -1 }; },
     startTour, stopTour, setTourStage, toggleTourPlay, toggleTourVoice, toggleTourBilingual, seekTourGlobal,
     triggerTourAutoAdvance: () => { if (tour.active) { tour.playing = true; tourEndWait = 0.001; } },
     setTourProgress: (p) => {
@@ -8360,6 +8702,7 @@
         if (kf) setCustomCamera(kf[0], kf[1], kf[2], kf[3], false);
       }
       if (st && st.choreo) st.choreo(clamped);
+      syncTourSpotlight(clamped);
       renderTourActions(st);
     },
     get camAz() { return cam.az; },
