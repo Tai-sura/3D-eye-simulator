@@ -116,8 +116,8 @@ with sync_playwright() as p:
     sliders_aria = page.evaluate("""() => Array.from(document.querySelectorAll('input[type="range"]')).map(el => ({
       id: el.id, lbl: el.getAttribute('aria-label') || '', vtxt: el.getAttribute('aria-valuetext') || ''
     }))""")
-    assert_true(len(sliders_aria) == 8 and all(s["lbl"] and s["vtxt"] for s in sliders_aria),
-                f"Expected B1 all 8 sliders with aria-label and aria-valuetext: {sliders_aria}")
+    assert_true(len(sliders_aria) == 9 and all(s["lbl"] and s["vtxt"] for s in sliders_aria),
+                f"Expected B1 all 9 sliders with aria-label and aria-valuetext: {sliders_aria}")
     # A2/A4/D9 HKDSE Biology 2019 Yellow spot (cones ONLY) & bcSpots wording check
     spots_txt = page.locator('[data-i18n="bcSpots"]').text_content()
     assert_true("黃斑只含視錐細胞" in spots_txt and "視網膜周邊" in spots_txt and "2019" in spots_txt,
@@ -1046,6 +1046,78 @@ with sync_playwright() as p:
                 f"Expected Esc exit to restore pre-tour sharp 25cm state + zoom/h0: {restored}")
     u_page.close()
 
+    # Option 2: 3D Anatomy mode (16-part Inspector, 3-stage Explode, X-Ray, Dynamic Labels, Hide/Isolate, Clean Reset)
+    a_page = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=2).new_page()
+    a_errs = []
+    a_page.on("pageerror", lambda err: a_errs.append(f"anat pageerror: {err}"))
+    a_page.on("console", lambda msg: a_errs.append(f"anat.{msg.type}: {msg.text}") if msg.type == "error" else None)
+    a_page.goto(V2_HTTP, wait_until="networkidle")
+    a_page.wait_for_function("window.__ready === true", timeout=20000)
+    a_page.locator('#modeTabs button[data-mode="anatomy"]').click()
+    a_page.wait_for_timeout(120)
+    a0 = a_page.evaluate("""() => ({
+      mode: window.__v2.mode,
+      anat: window.__v2.anatomy,
+      rows: document.querySelectorAll('#anatPartList .anatRow').length,
+      dbg: window.__v2.getAnatDebug(),
+      dockVis: !document.getElementById('anatDockBar').hidden,
+      stage2dOpen: window.__v2.stage2dOpen,
+      sp: { sh: document.getElementById('sidePanel').scrollHeight, ch: document.getElementById('sidePanel').clientHeight },
+    })""")
+    assert_true(a0["mode"] == "anatomy" and a0["rows"] == 16 and a0["dockVis"] and (not a0["stage2dOpen"]) and
+                (not a0["dbg"]["raysVis"]) and a0["sp"]["sh"] <= a0["sp"]["ch"] + 2,
+                f"Expected clean 3D Anatomy mode entry (16 rows, dock bar, no stage2d/rays, no panel overflow): {a0}")
+    a_page.locator('#anatFilterSeg button[data-afilter="both"]').click()
+    assert_true(a_page.locator('#anatPartList .anatRow').count() == 8, "Expected 8 cross-topic parts under 'both' filter")
+    assert_true(a_page.evaluate("Array.from(document.querySelectorAll('#anatViewSeg button')).every(b => b.scrollWidth <= b.clientWidth + 1)"),
+                "Expected #anatViewSeg buttons (including X-Ray) not to truncate")
+    a_page.locator('#anatFilterSeg button[data-afilter="all"]').click()
+    assert_true(a_page.locator('#anatPartList .anatRow').count() == 16, "Expected all 16 parts restored under 'all' filter")
+
+    # Test 3-stage explode + Fovea/Vessels stay glued to Retina + rays paused
+    a_page.evaluate("window.__v2.setExplode(0.65)")
+    a_page.wait_for_timeout(100)
+    d_exp = a_page.evaluate("window.__v2.getAnatDebug()")
+    assert_true(d_exp["corneaZ"] > d_exp["lensZ"] > d_exp["retinaZ"] > d_exp["scleraZ"] > d_exp["nerveZ"] and
+                abs(d_exp["foveaZ"] - d_exp["retinaZ"]) < 0.05 and abs(d_exp["vesselsZ"] - d_exp["retinaZ"]) < 0.05 and
+                d_exp["corneaZ"] > a0["dbg"]["corneaZ"] + 10.0 and d_exp["scleraZ"] < a0["dbg"]["scleraZ"] - 5.0 and
+                d_exp["corneaLabelX"] != a0["dbg"]["corneaLabelX"] and not d_exp["raysVis"],
+                f"Expected 3-stage exploded axial order, fovea/vessels glued to retina, dynamic label move & rays paused: {a0['dbg']} -> {d_exp}")
+
+    # Test X-Ray translucency on outer shell + crisp lens + full material restore on Cutaway
+    a_page.locator('#anatViewSeg button[data-aview="xray"]').click()
+    a_page.wait_for_timeout(80)
+    d_xr = a_page.evaluate("window.__v2.getAnatDebug()")
+    assert_true(d_xr["scleraOpacity"] <= 0.16 and d_xr["scleraColor"] == "67e8f9" and d_xr["lensOpacity"] >= 0.70,
+                f"Expected X-Ray cyan translucent outer shell and opaque lens: {d_xr}")
+    a_page.locator('#anatViewSeg button[data-aview="cutaway"]').click()
+    a_page.wait_for_timeout(80)
+    d_cut = a_page.evaluate("window.__v2.getAnatDebug()")
+    assert_true(d_cut["scleraOpacity"] == a0["dbg"]["scleraOpacity"] and d_cut["scleraColor"] == a0["dbg"]["scleraColor"],
+                f"Expected Cutaway to restore exact original sclera opacity/color after X-Ray: {a0['dbg']} -> {d_cut}")
+
+    # Test hide button & Isolate part (Lens), then Reset visibility & exit back to Full
+    a_page.locator('#anatPartList button[data-aeye="sclera"]').click()
+    a_page.wait_for_timeout(60)
+    assert_true(a_page.evaluate("window.__v2.getAnatDebug().scleraVis === false"), "Expected eye button to hide Sclera")
+    a_page.locator('#anatPartList .anatRow[data-apart="lens"]').click()
+    a_page.wait_for_timeout(80)
+    assert_true(not a_page.locator('#anatDetailBox').is_hidden(), "Expected #anatDetailBox open after clicking Lens")
+    a_page.locator('#btnAnatIsolate').click()
+    a_page.wait_for_timeout(80)
+    d_iso = a_page.evaluate("window.__v2.getAnatDebug()")
+    assert_true(d_iso["lensVis"] is True and d_iso["scleraVis"] is False, f"Expected Lens isolated: {d_iso}")
+    a_page.locator('#btnAnatResetVis').click()
+    a_page.wait_for_timeout(80)
+    assert_true(a_page.evaluate("window.__v2.getAnatDebug().scleraVis === true && window.__v2.anatomy.anatIsolatedPart === null"),
+                "Expected Reset Visibility to restore Sclera and clear isolation")
+    a_page.locator('#modeTabs button[data-mode="full"]').click()
+    a_page.wait_for_timeout(120)
+    full_rest = a_page.evaluate("({ mode: window.__v2.mode, exp: window.__v2.anatomy.explodeAmount, def: window.__v2.state.m.defocus_mm, dbg: window.__v2.getAnatDebug() })")
+    assert_true(full_rest["mode"] == "full" and full_rest["exp"] == 0 and abs(full_rest["def"]) < 0.05 and full_rest["dbg"]["raysVis"],
+                f"Expected leaving Anatomy to reset explode=0 and restore sharp Full Mode optics: {full_rest}")
+    a_page.close()
+
     file_page = ctx.new_page()
     file_errs = []
     file_page.on("pageerror", lambda err: file_errs.append(f"file pageerror: {err}"))
@@ -1129,8 +1201,8 @@ with sync_playwright() as p:
     mob_ctx.close()
 
     clearcoat_warns = [w for w in warns if "clearcoat" in w.lower()]
-    assert_true(len(errors) == 0 and len(file_errs) == 0 and len(mob_errs) == 0 and len(clearcoat_warns) == 0,
-                f"Console/Page errors or clearcoat warnings: errors={errors + file_errs + mob_errs}, clearcoat_warns={clearcoat_warns}")
+    assert_true(len(errors) == 0 and len(file_errs) == 0 and len(mob_errs) == 0 and len(a_errs) == 0 and len(clearcoat_warns) == 0,
+                f"Console/Page errors or clearcoat warnings: errors={errors + file_errs + mob_errs + a_errs}, clearcoat_warns={clearcoat_warns}")
     print("ALL V2 PLAYWRIGHT CHECKS PASSED:", {
         "glb_parts": glb_cnt, "fovea_stats": fovea_stats, "sliders_aria_count": len(sliders_aria), "ipad_1180_s2": ipad_s2,
         "auto_acc_250mm": ac1, "drag_auto_acc": ac2,

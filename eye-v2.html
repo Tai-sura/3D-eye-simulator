@@ -38,6 +38,7 @@
   #modeTabs button.on[data-mode="physics"]{background:#1c3563;color:#fff;box-shadow:inset 0 0 0 1px #5c92ec}
   #modeTabs button.on[data-mode="concave"]{background:#301b52;color:#fff;box-shadow:inset 0 0 0 1px #b388ff}
   #modeTabs button.on[data-mode="biology"]{background:#143d39;color:#fff;box-shadow:inset 0 0 0 1px #4fd1a5}
+  #modeTabs button.on[data-mode="anatomy"]{background:#163853;color:#fff;box-shadow:inset 0 0 0 1px #38bdf8}
   #modeTabs button.on[data-mode="quiz"]{background:#422c13;color:#fff;box-shadow:inset 0 0 0 1px #f6b655}
   #topRight{display:flex;align-items:center;gap:6px;flex:none}
   #btnTour{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
@@ -263,7 +264,54 @@
     backdrop-filter:blur(8px);font-size:11.5px;color:var(--ink2);line-height:1.4}
   body.side-hidden #examBanner{max-width:calc(100vw - 36px)}
   #examBanner b{color:var(--warm)}
-  body.theater #examBanner,body.stage2d-open #examBanner,body.tour-active #examBanner,body.quiz-mode #examBanner{display:none!important}
+  body.theater #examBanner,body.stage2d-open #examBanner,body.tour-active #examBanner,body.quiz-mode #examBanner,body.anatomy-mode #examBanner{display:none!important}
+  #explodeRayBanner{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:6;padding:4px 11px;border-radius:999px;
+    background:rgba(14,24,46,.90);border:1px solid rgba(56,189,248,.48);color:#bae6fd;font-size:11px;font-weight:600;
+    white-space:nowrap;backdrop-filter:blur(8px);pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.38)}
+  #explodeRayBanner[hidden]{display:none}
+  #anatDockBar{display:inline-flex;align-items:center;gap:4px;flex:none;padding-right:4px;border-right:1px solid rgba(148,163,184,.2)}
+  #anatDockBar[hidden]{display:none}
+  #anatViewSeg{display:inline-flex;gap:2px;background:rgba(8,14,26,.72);padding:2px;border-radius:999px;border:1px solid #26385b}
+  #anatViewSeg button{flex:0 0 auto;min-width:max-content;padding:3px 9px;font-size:10.5px;overflow:visible;text-overflow:clip}
+  #anatViewSeg button.on{background:#0284c7;color:#fff;box-shadow:none}
+  .anatExpWrap{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:rgba(12,20,38,.86);
+    border:1px solid #2a3d63;font-size:10.5px;font-weight:600;color:#cbd5e1;white-space:nowrap}
+  #anatExplodeSlider{width:88px;accent-color:#38bdf8;cursor:pointer;height:14px}
+  #anatExplodeVal{min-width:30px;text-align:right;color:#7dd3fc;font-variant-numeric:tabular-nums;font-weight:700}
+  .anatInspectorCard{display:flex;flex-direction:column;gap:5px}
+  #anatFilterSeg{margin-top:1px}
+  #anatPartList{display:flex;flex-direction:column;gap:3px;max-height:min(420px,calc(100vh - 345px));overflow-y:auto;padding-right:2px}
+  #anatPartList::-webkit-scrollbar{width:4px}
+  #anatPartList::-webkit-scrollbar-thumb{background:#29395a;border-radius:99px}
+  .anatGroupHead{font-size:9.5px;font-weight:700;letter-spacing:.35px;color:#7dd3fc;text-transform:uppercase;
+    margin:5px 0 1px;padding:0 2px;display:flex;align-items:center;gap:5px}
+  .anatGroupHead::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
+  .anatGroupHead.mid{color:#5eead4}
+  .anatGroupHead.inn{color:#fbbf24}
+  .anatRow{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:7px;border:1px solid #1d2b48;
+    background:rgba(12,20,38,.78);cursor:pointer;transition:all .14s;min-width:0}
+  .anatRow:hover{border-color:#4b72b8;background:rgba(20,34,64,.92)}
+  .anatRow.on{border-color:#38bdf8;background:rgba(14,58,92,.82);box-shadow:inset 0 0 0 1px rgba(56,189,248,.32)}
+  .anatRow.hidden-part{opacity:.44}
+  .anatName{flex:1;min-width:0;font-size:11px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .anatRow.on .anatName{color:#fff}
+  .anatTag{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:4px;white-space:nowrap;flex:none}
+  .anatTag.both{background:rgba(14,116,144,.32);color:#7dd3fc;border:1px solid rgba(56,189,248,.38)}
+  .anatTag.bio{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.35)}
+  .anatEyeBtn{border:0;background:transparent;color:#9bb3d8;cursor:pointer;padding:2px 4px;border-radius:5px;
+    font-size:11.5px;line-height:1;flex:none;opacity:.82}
+  .anatEyeBtn:hover{background:rgba(148,163,184,.18);color:#fff;opacity:1}
+  .anatEyeBtn.off{color:#64748b;opacity:.48;text-decoration:line-through}
+  #anatDetailBox{padding:6px 8px;border-radius:8px;background:rgba(10,18,36,.92);border:1px solid rgba(56,189,248,.42);
+    display:flex;flex-direction:column;gap:4px}
+  #anatDetailBox[hidden]{display:none}
+  .anatDetailTop{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  #anatDetailName{font-size:12px;font-weight:700;color:#e0f2fe}
+  #anatDetailBody{margin:0;font-size:10.5px;line-height:1.38;color:#cbd5e1}
+  #anatDetailDse{margin:0;font-size:10.5px;line-height:1.38;color:#fde68a}
+  #btnAnatResetVis{padding:2px 7px;font-size:9.5px;border-radius:999px;border:1px solid rgba(251,191,36,.48);
+    background:rgba(120,53,15,.35);color:#fde68a;cursor:pointer;font-weight:700}
+  #btnAnatResetVis[hidden]{display:none}
 
   /* ---------- Guided 3D Cinema Tour Card (Draggable, Bilingual ZH/EN, Zero Backdrop Dim) ---------- */
   #tourOverlay{position:fixed;left:50%;bottom:58px;width:min(740px,calc(100vw - 28px));z-index:9;
@@ -541,8 +589,9 @@
     #topRight{gap:4px}
     #btnTour{padding:4px 7px;font-size:10.5px}
     #langSeg button{padding:3px 7px;font-size:10.5px}
-    #modeTabs{order:3;width:100%;justify-content:center}
-    #modeTabs button{flex:1;padding:5px 2px;font-size:10.5px}
+    #modeTabs{order:3;width:100%;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+    #modeTabs::-webkit-scrollbar{display:none}
+    #modeTabs button{flex:1 0 auto;padding:5px 7px;font-size:10px}
     #tourOverlay{left:8px;right:8px;width:auto;bottom:8px;top:auto;max-height:44vh;overflow:hidden;display:flex;flex-direction:column;
       padding:7px 9px;transform:none;border-radius:10px;touch-action:pan-x pan-y;cursor:default}
     #tourOverlay.top-dock{top:auto;bottom:8px;max-height:44vh;padding:7px 9px}
@@ -611,6 +660,13 @@
     .tourSpotChip{padding:3px 7px 3px 6px}
     .tourSpotChip b{font-size:10.5px}
     .tourSpotChip span{font-size:9.5px;padding-left:4px}
+    body.anatomy-mode #dock{padding-right:16px;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 18px),rgba(0,0,0,.22) 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 18px),rgba(0,0,0,.22) 100%)}
+    #anatDockBar{gap:3px;padding-right:2px}
+    #anatViewSeg button{padding:3px 6px;font-size:9.5px}
+    .anatExpWrap{padding:2px 6px;gap:3px;font-size:9.5px}
+    #anatExplodeSlider{width:48px}
+    #anatPartList{max-height:170px}
+    #explodeRayBanner{top:124px;font-size:10px;padding:3px 9px}
   }
   @media (pointer:coarse) and (min-width:768px){
     .segRow button,.ctaBtn{min-height:42px}
@@ -632,6 +688,7 @@
     <button type="button" data-mode="physics" data-i18n="mPhysics"></button>
     <button type="button" data-mode="concave" data-i18n="mConcave"></button>
     <button type="button" data-mode="biology" data-i18n="mBiology"></button>
+    <button type="button" data-mode="anatomy" data-i18n="mAnatomy"></button>
     <button type="button" data-mode="quiz" data-i18n="mQuiz"></button>
   </nav>
   <div id="topRight">
@@ -788,8 +845,31 @@
     <button type="button" class="ctaBtn" id="btnJumpMyopiaFix" data-i18n="jumpMyopiaFix"></button>
   </div>
 
+  <!-- 3D Anatomy Inspector Card (Ear-Parity Explode + Visibility + Isolate) -->
+  <div class="card anatInspectorCard" data-show="anatomy" hidden>
+    <div class="cardTitle">
+      <span><span data-i18n="anatTitle"></span> <span id="anatCountBadge" style="font-weight:600;color:#7dd3fc"></span></span>
+      <button type="button" id="btnAnatResetVis" hidden data-i18n="anatResetVis"></button>
+    </div>
+    <div class="tiny" id="anatHint" data-i18n="anatHint"></div>
+    <div class="segRow" id="anatFilterSeg">
+      <button type="button" data-afilter="all" class="on" data-i18n="anatAll"></button>
+      <button type="button" data-afilter="both" data-i18n="anatBoth"></button>
+      <button type="button" data-afilter="bio" data-i18n="anatBio"></button>
+    </div>
+    <div id="anatDetailBox" hidden>
+      <div class="anatDetailTop">
+        <span id="anatDetailName"></span>
+        <button type="button" class="pillBtn" id="btnAnatIsolate" style="flex:none;padding:2px 8px;font-size:10px"></button>
+      </div>
+      <p id="anatDetailBody"></p>
+      <p id="anatDetailDse"></p>
+    </div>
+    <div id="anatPartList"></div>
+  </div>
+
   <!-- Shared 3D Viewpoints Card -->
-  <div class="card" data-show="full physics biology">
+  <div class="card" data-show="full physics biology anatomy">
     <div class="cardTitle"><span data-i18n="viewsTitle"></span><span id="eyeSideTag" data-i18n="eyeSideTag" style="font-size:9.5px;color:var(--ink3);font-weight:500"></span></div>
     <div class="segRow" id="viewSeg">
       <button type="button" data-view="side" data-i18n="vSideOpt"></button>
@@ -801,6 +881,7 @@
 </aside>
 <button type="button" id="btnShowSideFloat" data-i18n="showSideBtn" hidden></button>
 <div id="examBanner" role="status"></div>
+<div id="explodeRayBanner" hidden role="status" data-i18n="explodeRayNote"></div>
 
 <!-- Click-to-Inspect Floating Card -->
 <div id="inspectCard" hidden>
@@ -1086,6 +1167,15 @@
 <!-- Bottom Floating Pill Dock -->
 <div id="dock">
   <button type="button" id="btnCutaway"></button>
+  <div id="anatDockBar" hidden>
+    <div class="segRow" id="anatViewSeg">
+      <button type="button" data-aview="cutaway" class="on" data-i18n="anatViewCut"></button>
+      <button type="button" data-aview="intact" data-i18n="anatViewIntact"></button>
+      <button type="button" data-aview="xray" data-i18n="anatViewXray"></button>
+    </div>
+    <button type="button" id="btnAnatEom" class="on" data-i18n="anatEomBtn"></button>
+    <label class="anatExpWrap"><span id="anatExplodeLbl" data-i18n="anatExplodeLbl"></span><input id="anatExplodeSlider" type="range" min="0" max="100" step="1" value="0" aria-label="3D 拆解比例 Explode View" aria-valuetext="0%"><span id="anatExplodeVal">0%</span></label>
+  </div>
   <button type="button" id="btnLabels" data-i18n="btnLabels"></button>
   <button type="button" id="btnLensPip" data-i18n="btnLensPip"></button>
   <button type="button" id="btnStage2d" data-i18n="btn2d"></button>
@@ -1143,6 +1233,9 @@
   let underwaterOn = false;
   let eyeGhostOn = false, ghostApplied = false;
   let ghostMatOrig = new WeakMap();
+  let explodeAmount = 0, anatViewMode = 'cutaway', anatEomVisible = true;
+  let anatFilter = 'all', anatSelectedId = null, anatIsolatedPart = null;
+  const anatHiddenParts = new Set();
   let autoAcc = false;
   let accSpeed = 1.0;
   const accAnim = { active: false, fromA: 0, toA: 0, progress: 0, baseDuration: 3.2 };
@@ -1184,6 +1277,64 @@
     'Sclera_Intact', 'Sclera_Cutaway', 'Choroid_Cutaway', 'Retina_Cutaway',
     'Retinal_Vessels', 'Fovea_Macula', 'Optic_Nerve',
   ]);
+  const ANAT_PARTS = [
+    { id: 'muscles',     grp: 'outer',  tag: 'bio',  stage: 0, off: [0, 0.72, -0.22], focus: [0.58, 0.24, 58, 0], muscles: { sr: [0, 0.72, -0.22], ir: [0, -0.72, -0.22], mr: [-1.00, 0, -0.20], lr: [1.00, 0, -0.20], so: [-0.72, 0.62, 0.22], io: [0.42, -0.75, 0.20] } },
+    { id: 'conjunctiva', grp: 'outer',  tag: 'bio',  stage: 0, off: [0, 0.22, 1.45],  focus: [1.05, 0.20, 44, 8] },
+    { id: 'cornea',      grp: 'outer',  tag: 'both', stage: 1, off: [0, 0, 1.85],     focus: [1.18, 0.14, 42, 10] },
+    { id: 'sclera',      grp: 'outer',  tag: 'bio',  stage: 2, off: [0, 0, -1.68],    focus: [0.95, 0.24, 54, -4] },
+    { id: 'aqueous',     grp: 'middle', tag: 'both', stage: 1, off: [0, 0, 1.38],     focus: [1.32, 0.12, 40, 10] },
+    { id: 'iris',        grp: 'middle', tag: 'bio',  stage: 1, off: [0, 0, 0.90],     focus: [0.52, 0.14, 42, 9] },
+    { id: 'pupil',       grp: 'middle', tag: 'both', stage: 1, off: [0, 0, 0.90],     focus: [0.18, 0.06, 40, 9] },
+    { id: 'ciliary',     grp: 'middle', tag: 'both', stage: 1, off: [0, 0, 0.52],     focus: [1.35, 0.14, 42, 7] },
+    { id: 'zonules',     grp: 'middle', tag: 'both', stage: 1, off: [0, 0, 0.34],     focus: [1.38, 0.12, 40, 7] },
+    { id: 'lens',        grp: 'middle', tag: 'both', stage: 1, off: [0, 0, 0.14],     focus: [1.38, 0.10, 40, 6] },
+    { id: 'choroid',     grp: 'middle', tag: 'bio',  stage: 2, off: [0, 0, -1.18],    focus: [1.18, 0.20, 50, -3] },
+    { id: 'vitreous',    grp: 'inner',  tag: 'both', stage: 2, off: [0, 0, -0.25],    focus: [1.22, 0.18, 48, 0] },
+    { id: 'retina',      grp: 'inner',  tag: 'both', stage: 2, off: [0, 0, -0.68],    focus: [1.26, 0.16, 48, -4] },
+    { id: 'fovea',       grp: 'inner',  tag: 'bio',  stage: 2, off: [0, 0, -0.68],    focus: [1.36, 0.08, 42, -9] },
+    { id: 'blindspot',   grp: 'inner',  tag: 'bio',  stage: 2, off: [0, 0, -0.68],    focus: [1.18, 0.10, 42, -8] },
+    { id: 'nerve',       grp: 'inner',  tag: 'bio',  stage: 2, off: [0, 0, -2.20],    focus: [1.16, 0.16, 46, -12] },
+  ];
+  const ANAT_PART_MAP = Object.fromEntries(ANAT_PARTS.map((p) => [p.id, p]));
+  function normalizeAnatId(id) {
+    if (!id) return null;
+    if (id.startsWith('muscle')) return 'muscles';
+    if (id === 'iris_circular' || id === 'iris_radial') return 'iris';
+    return id;
+  }
+  function getExplodeStageProg(stage, amt) {
+    if (amt <= 1e-4) return 0;
+    const [a, b] = stage === 0 ? [0.0, 0.42] : (stage === 1 ? [0.20, 0.78] : [0.40, 0.96]);
+    const t = Math.max(0, Math.min(1, (amt - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  }
+  function getPartExplodeRawOffset(id) {
+    if (explodeAmount <= 1e-4) return [0, 0, 0];
+    const norm = normalizeAnatId(id);
+    if (id === 'muscle_sr') { const p = getExplodeStageProg(0, explodeAmount), o = ANAT_PART_MAP.muscles.muscles.sr; return [o[0] * p, o[1] * p, o[2] * p]; }
+    if (id === 'muscle_ir') { const p = getExplodeStageProg(0, explodeAmount), o = ANAT_PART_MAP.muscles.muscles.ir; return [o[0] * p, o[1] * p, o[2] * p]; }
+    if (id === 'muscle_mr') { const p = getExplodeStageProg(0, explodeAmount), o = ANAT_PART_MAP.muscles.muscles.mr; return [o[0] * p, o[1] * p, o[2] * p]; }
+    if (id === 'muscle_lr') { const p = getExplodeStageProg(0, explodeAmount), o = ANAT_PART_MAP.muscles.muscles.lr; return [o[0] * p, o[1] * p, o[2] * p]; }
+    if (id === 'muscle_so') { const p = getExplodeStageProg(0, explodeAmount), o = ANAT_PART_MAP.muscles.muscles.so; return [o[0] * p, o[1] * p, o[2] * p]; }
+    if (id === 'muscle_io') { const p = getExplodeStageProg(0, explodeAmount), o = ANAT_PART_MAP.muscles.muscles.io; return [o[0] * p, o[1] * p, o[2] * p]; }
+    const def = ANAT_PART_MAP[norm];
+    if (!def) return [0, 0, 0];
+    const p = getExplodeStageProg(def.stage, explodeAmount);
+    return [def.off[0] * p, def.off[1] * p, def.off[2] * p];
+  }
+  function getPartExplodeWorldDelta(id) {
+    if (explodeAmount <= 1e-4) return [0, 0, 0];
+    const raw = getPartExplodeRawOffset(id);
+    return [raw[0] * GLB_SCALE, raw[1] * GLB_SCALE, raw[2] * GLB_SCALE];
+  }
+  function isAnatPartShown(rawId) {
+    if (!rawId) return true;
+    const norm = normalizeAnatId(rawId);
+    if (curMode === 'anatomy' && !anatEomVisible && (norm === 'muscles' || norm === 'conjunctiva')) return false;
+    if (anatIsolatedPart !== null) return norm === anatIsolatedPart;
+    if (anatHiddenParts.has(norm)) return false;
+    return true;
+  }
   const GLB_ORGAN_MAP = {
     Cornea_Intact: 'cornea', Cornea_Cutaway: 'cornea',
     Iris_Intact: 'iris', Iris_Cutaway: 'iris', Pupil_Backplate: 'pupil',
@@ -1381,7 +1532,13 @@
       medNoteRx: '免責聲明：本頁為教學模擬，不可作配鏡處方或醫療診斷。',
       medNoteQuiz: '免責聲明：自測僅供學科溫習，不能作醫療診斷或視力檢查。',
       eyeSideTag: '左眼模型（+X 顳側）',
-      mFull: '✨ 完整版', mPhysics: '📐 物理', mConcave: '🔍 凹透鏡', mBiology: '🔬 生物', mQuiz: '🎯 自測',
+      mFull: '✨ 完整版', mPhysics: '📐 物理', mConcave: '🔍 凹透鏡', mBiology: '🔬 生物', mAnatomy: '🧬 3D 解剖', mQuiz: '🎯 自測',
+      anatTitle: '3D 解剖構造檢測儀', anatHint: '點擊任意構造聚焦並檢視考點；點右方眼睛圖示可單獨隱藏或顯示。',
+      anatAll: '全部 (16)', anatBoth: '跨科 (物+生)', anatBio: '生物', anatTagBoth: '跨科', anatTagBio: '生物',
+      anatGrpOuter: '外層與附屬構造', anatGrpMiddle: '中層與屈光前段', anatGrpInner: '內層感光與神經',
+      anatIsolate: '隔離單獨看', anatUnisolate: '顯示全部構造', anatResetVis: '全部顯示',
+      anatViewCut: '剖視', anatViewIntact: '外觀', anatViewXray: 'X-Ray', anatEomBtn: '眼外肌', anatExplodeLbl: '拆解',
+      explodeRayNote: '拆解檢視中：光路已暫停（拉回 0% 恢復即時光線）',
       physDefectCard: '視力缺陷與透鏡矯正', eyeNormal: '正常', eyeMyopia: '近視', eyeHyperopia: '遠視', eyePresby: '老花',
       presbyOnly: 'Case 1 單純老花 (凸)', presbyBifocal: 'Case 2 近視+老花 (雙焦)',
       wearLens: '👓 配戴矯正鏡片', removeLens: '✓ 已戴矯正鏡片（點按移除）',
@@ -1520,7 +1677,7 @@
       pipThin: '較薄／較扁平（看遠）', pipMid: '調節中', pipThick: '更凸／較厚（看近）',
       pipGhostLbl: '虛線：看遠 0 D', pipGhostLblBio: '虛線：看遠（較薄）', pipCiliary: '睫狀體', pipZonule: '懸韌帶', pipIris: '虹膜',
       pipExagNote: '註：形態變化已誇張示意（真人增厚約 +20–25%）', pipExagNoteBio: '晶狀體是眼內唯一能改變厚薄的折射構造（越厚越近，越薄越遠）',
-      sliderAria: { fl: '鏡片度數 (D)', bioA: '調節幅度 (D)', pupilSlider: '瞳孔直徑 (mm)', uSlider: '凸透鏡物距', hoSlider: '凸透鏡物高 (mm)', ccvUSlider: '凹透鏡物距 (mm)', ccvFSlider: '凹透鏡焦距 (mm)', ccvHoSlider: '凹透鏡物高 (mm)' },
+      sliderAria: { fl: '鏡片度數 (D)', bioA: '調節幅度 (D)', pupilSlider: '瞳孔直徑 (mm)', uSlider: '凸透鏡物距', hoSlider: '凸透鏡物高 (mm)', ccvUSlider: '凹透鏡物距 (mm)', ccvFSlider: '凹透鏡焦距 (mm)', ccvHoSlider: '凹透鏡物高 (mm)', anatExplodeSlider: '3D 解剖拆解比例 (%)' },
       btnReset: '重設', btnCutaway: '剖視', btnCutawayIntact: '完整',
       s3Convex: '凸透鏡', s3Concave: '凹透鏡',
       s3ThU: '物距 u', s3ThV: '像距 v', s3ThSize: '大小正倒', s3ThNat: '性質', s3ThApp: '應用',
@@ -1554,7 +1711,13 @@
       medNoteRx: 'Disclaimer: Teaching simulation only — not a prescription or medical diagnosis.',
       medNoteQuiz: 'Disclaimer: For study practice only — not a vision test or medical diagnosis.',
       eyeSideTag: 'Left eye (+X temporal)',
-      mFull: '✨ Full', mPhysics: '📐 Physics', mConcave: '🔍 Concave', mBiology: '🔬 Biology', mQuiz: '🎯 Quiz',
+      mFull: '✨ Full', mPhysics: '📐 Physics', mConcave: '🔍 Concave', mBiology: '🔬 Biology', mAnatomy: '🧬 3D Anatomy', mQuiz: '🎯 Quiz',
+      anatTitle: '3D Anatomy Inspector', anatHint: 'Click any structure to focus camera & view HKDSE notes; toggle the eye icon to hide/show.',
+      anatAll: 'All (16)', anatBoth: 'Cross-topic', anatBio: 'Biology', anatTagBoth: 'Phy+Bio', anatTagBio: 'Bio',
+      anatGrpOuter: 'Outer Coat & Adnexa', anatGrpMiddle: 'Middle Uvea & Anterior Optics', anatGrpInner: 'Inner Retina & Neural Path',
+      anatIsolate: 'Isolate Part', anatUnisolate: 'Show All Parts', anatResetVis: 'Show All',
+      anatViewCut: 'Cutaway', anatViewIntact: 'Exterior', anatViewXray: 'X-Ray', anatEomBtn: 'Muscles', anatExplodeLbl: 'Explode',
+      explodeRayNote: 'Exploded view: optical rays paused (return to 0% to resume live optics)',
       physDefectCard: 'Refractive Defects & Correction', eyeNormal: 'Normal', eyeMyopia: 'Short-sightedness', eyeHyperopia: 'Long-sightedness', eyePresby: 'Old sight (Presbyopia)',
       presbyOnly: 'Case 1: Old sight only → Convex', presbyBifocal: 'Case 2: Short + Old sight → Bifocal',
       wearLens: '👓 Wear Corrective Lens', removeLens: '✓ Lens On (Click to Remove)',
@@ -1693,7 +1856,7 @@
       pipThin: 'Thinner / Less convex (Far)', pipMid: 'Accommodating', pipThick: 'Thicker / More convex (Near)',
       pipGhostLbl: 'Dashed: Far 0 D', pipGhostLblBio: 'Dashed: Distant (thinner)', pipCiliary: 'Ciliary body', pipZonule: 'Suspensory ligaments', pipIris: 'Iris',
       pipExagNote: 'Note: Bulge exaggerated for clarity (real ~+20–25%)', pipExagNoteBio: 'Only the lens can change thickness/curvature (thicker = near, thinner = far)',
-      sliderAria: { fl: 'Spectacle power (D)', bioA: 'Accommodation amplitude (D)', pupilSlider: 'Pupil diameter (mm)', uSlider: 'Object distance', hoSlider: 'Object height (mm)', ccvUSlider: 'Concave object distance (mm)', ccvFSlider: 'Concave focal length (mm)', ccvHoSlider: 'Concave object height (mm)' },
+      sliderAria: { fl: 'Spectacle power (D)', bioA: 'Accommodation amplitude (D)', pupilSlider: 'Pupil diameter (mm)', uSlider: 'Object distance', hoSlider: 'Object height (mm)', ccvUSlider: 'Concave object distance (mm)', ccvFSlider: 'Concave focal length (mm)', ccvHoSlider: 'Concave object height (mm)', anatExplodeSlider: '3D Explode View (%)' },
       btnReset: 'Reset', btnCutaway: 'Cutaway', btnCutawayIntact: 'Intact',
       s3Convex: 'Convex', s3Concave: 'Concave',
       s3ThU: 'Object u', s3ThV: 'Image v', s3ThSize: 'Size/Orient', s3ThNat: 'Nature', s3ThApp: 'Use',
@@ -2090,6 +2253,7 @@
     procGroup.add(retinaRing);
 
     buildEyeGeom(); rebuildLens(state.A);
+    procGroup.traverse((o) => { if (o) o.userData.anatBasePos = o.position.clone(); });
   }
   const _cLensThin = new T.Color(0xb8e6ff), _cLensThick = new T.Color(0x4ef0d0), _cLensTmp = new T.Color();
   const _cEmisThin = new T.Color(0x164a78), _cEmisThick = new T.Color(0x1cc8b8);
@@ -2131,8 +2295,10 @@
       oraRing.geometry.dispose(); oraRing.geometry = new T.TorusGeometry(rr, 0.09, 6, 72); oraRing.position.z = g.cz + g.cr * Math.cos(g.thetaR);
       if (retinaRing) retinaRing.position.z = g.cz - Math.sqrt(Math.max(0.01, g.cr * g.cr - 1.7 * 1.7)) + 0.02;
       if (nerve) nerve.position.set(-1.9, 0.6, 12.5 - eyeL() - 1.7);
+      for (const m of [sclera, retina, oraRing, nerve]) if (m) m.userData.anatBasePos = m.position.clone();
     }
     syncGlbAxial();
+    if (typeof applyExplodePositions === 'function' && explodeAmount > 1e-4) applyExplodePositions();
   }
 
   /* ---------------- 3D Rays + Arrow Cones + Spectacle Lens ---------------- */
@@ -3341,6 +3507,7 @@
   function syncGlbLens() {
     if (!glbLensObj || !glbLensMat) return;
     const tVis = lensVisT(state.A);
+    const lensExpZ = explodeAmount > 1e-4 ? getPartExplodeRawOffset('lens')[2] : 0;
     // Asymmetric Helmholtz accommodation: anterior (+Z) surface bulges strongly forward while posterior stays nearly fixed
     if (glbLensOrigPos) {
       const pos = glbLensObj.geometry.getAttribute('position'), arr = pos.array;
@@ -3356,10 +3523,10 @@
       pos.needsUpdate = true;
       glbLensObj.geometry.computeVertexNormals();
       glbLensObj.scale.set(1, 1, 1);
-      glbLensObj.position.z = 0.825 + 0.018 * tVis;
+      glbLensObj.position.z = 0.825 + 0.018 * tVis + lensExpZ;
     } else {
       glbLensObj.scale.set(1 - 0.14 * tVis, 1 - 0.14 * tVis, 1 + 0.55 * tVis);
-      glbLensObj.position.z = 0.825 + 0.025 * tVis;
+      glbLensObj.position.z = 0.825 + 0.025 * tVis + lensExpZ;
     }
     if (glbCustomAnatomy && glbCustomAnatomy.ciliaryZonules) {
       glbCustomAnatomy.ciliaryZonules.update(tVis, isEffectiveIntact());
@@ -3470,13 +3637,15 @@
               m.emissive.set(0xd9901c); m.emissiveIntensity = 0.34;
               m.roughness = 0.40; m.envMapIntensity = 0.9; m.side = T.DoubleSide;
             } else if (child.name === 'Iris_Cutaway') {
-              m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1;
+              m.side = T.DoubleSide; m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1;
             } else if (child.name === 'Choroid_Cutaway') {
-              m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1;
+              m.side = T.DoubleSide; m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1;
             } else if (child.name === 'Sclera_Cutaway') {
-              m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = 2; m.polygonOffsetUnits = 2;
+              m.side = T.DoubleSide; m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = 2; m.polygonOffsetUnits = 2;
             } else if (child.name === 'Retina_Cutaway') {
-              m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = 0.5; m.polygonOffsetUnits = 0.5;
+              m.side = T.DoubleSide; m.envMapIntensity = 0.85; m.polygonOffset = true; m.polygonOffsetFactor = 0.5; m.polygonOffsetUnits = 0.5;
+            } else if (child.name === 'Optic_Nerve') {
+              m.side = T.DoubleSide; m.envMapIntensity = 0.85;
             } else {
               m.envMapIntensity = 0.85;
             }
@@ -3514,17 +3683,20 @@
       glbParts.Ciliary_Body = ciliaryZonules.cilMesh;
       glbParts.Zonules = ciliaryZonules.zonMesh;
       glbCustomAnatomy = { eom, irisMuscles, ciliaryZonules, chambers, blindSpotVessels, oldHidden: [oldEom, oldCil, oldZon, oldVes].filter(Boolean) };
+      glbRoot.traverse((o) => { if (o) o.userData.anatBasePos = o.position.clone(); });
 
       glbLoaded = true; lastIrisPupilMm = null;
       if (glbLensObj) {
         const lPos = glbLensObj.geometry.getAttribute('position');
         if (lPos) glbLensOrigPos = new Float32Array(lPos.array);
         glbLensObj.scale.set(1, 1, 1); glbLensObj.position.z = 0.825;
+        glbLensObj.userData.anatBasePos = glbLensObj.position.clone();
         glbRoot.updateMatrixWorld(true);
         const b0 = new T.Box3().setFromObject(glbLensObj);
         glbLensBaseBox = { zBack: b0.min.z, zFront: b0.max.z, halfY: (b0.max.y - b0.min.y) / 2, yCenter: (b0.min.y + b0.max.y) / 2 };
       }
       syncGlbAxial(); syncPupilGeometry(); syncGlbLens();
+      applyExplodePositions();
       applyViewLook(true); updateRays(state.m); markDirty(true);
       return true;
     }).catch(() => {
@@ -3540,9 +3712,62 @@
 
   function isGlbActive() { return modelMode === 'glb' && glbLoaded; }
   function isEffectiveIntact() {
+    if (curMode === 'anatomy') return anatViewMode === 'intact';
     if (cutawayMode === 'intact') return true;
     if (cutawayMode === 'cutaway') return false;
     return state.view === 'front' && Math.abs(cam.az) < 0.22;
+  }
+  function applyExplodePositions() {
+    if (glbLoaded && glbRoot) {
+      const moveMesh = (m, key) => {
+        if (!m || !m.userData.anatBasePos) return;
+        const b = m.userData.anatBasePos, o = getPartExplodeRawOffset(key);
+        m.position.set(b.x + o[0], b.y + o[1], b.z + o[2]);
+      };
+      moveMesh(glbParts.Cornea_Intact, 'cornea');
+      moveMesh(glbParts.Cornea_Cutaway, 'cornea');
+      moveMesh(glbParts.Iris_Intact, 'iris');
+      moveMesh(glbParts.Iris_Cutaway, 'iris');
+      moveMesh(glbParts.Pupil_Backplate, 'pupil');
+      moveMesh(glbParts.Sclera_Intact, 'sclera');
+      moveMesh(glbParts.Sclera_Cutaway, 'sclera');
+      moveMesh(glbParts.Choroid_Cutaway, 'choroid');
+      moveMesh(glbParts.Retina_Cutaway, 'retina');
+      moveMesh(glbParts.Fovea_Macula, 'fovea');
+      moveMesh(glbParts.Optic_Nerve, 'nerve');
+      if (glbCustomAnatomy) {
+        const { eom, irisMuscles, ciliaryZonules, chambers, blindSpotVessels } = glbCustomAnatomy;
+        if (eom && eom.muscles) {
+          moveMesh(eom.muscles.sr, 'muscle_sr');
+          moveMesh(eom.muscles.ir, 'muscle_ir');
+          moveMesh(eom.muscles.mr, 'muscle_mr');
+          moveMesh(eom.muscles.lr, 'muscle_lr');
+          moveMesh(eom.muscles.soBelly, 'muscle_so');
+          moveMesh(eom.muscles.soTendon, 'muscle_so');
+          moveMesh(eom.muscles.io, 'muscle_io');
+        }
+        if (irisMuscles) moveMesh(irisMuscles.group, 'iris');
+        if (ciliaryZonules) {
+          moveMesh(ciliaryZonules.cilMesh, 'ciliary');
+          moveMesh(ciliaryZonules.zonMesh, 'zonules');
+        }
+        if (chambers) {
+          moveMesh(chambers.aqueous, 'aqueous');
+          moveMesh(chambers.vitreous, 'vitreous');
+          moveMesh(chambers.conjIntact, 'conjunctiva');
+          moveMesh(chambers.conjCut, 'conjunctiva');
+        }
+        if (blindSpotVessels) moveMesh(blindSpotVessels.group, 'blindspot');
+      }
+      syncGlbLens();
+    }
+    if (procInited) {
+      procGroup.traverse((o) => {
+        if (!o || !o.isMesh || !o.userData.anatBasePos || !o.userData.organId) return;
+        const b = o.userData.anatBasePos, w = getPartExplodeWorldDelta(o.userData.organId);
+        o.position.set(b.x + w[0], b.y + w[1], b.z + w[2]);
+      });
+    }
   }
 
   function updateRays(m) {
@@ -3831,24 +4056,43 @@
     for (const mat of rayOverlayMats) mat.depthTest = occlude;
   }
 
-  function applyMeshGhost(mesh, on) {
+  function applyMeshGhost(mesh, mode) {
     if (!mesh || !mesh.material) return;
     const orgId = mesh.userData ? mesh.userData.organId : null;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const m of mats) {
       if (!m) continue;
-      if (on) {
+      if (mode !== 'off') {
         if (!ghostMatOrig.has(m)) {
-          ghostMatOrig.set(m, { transparent: !!m.transparent, opacity: typeof m.opacity === 'number' ? m.opacity : 1, depthWrite: m.depthWrite !== false });
+          ghostMatOrig.set(m, {
+            transparent: !!m.transparent,
+            opacity: typeof m.opacity === 'number' ? m.opacity : 1,
+            depthWrite: m.depthWrite !== false,
+            colorHex: m.color ? m.color.getHex() : null,
+          });
         }
         const orig = ghostMatOrig.get(m);
-        if (orgId === 'lens') {
-          m.transparent = true; m.opacity = Math.max(orig.opacity, 0.58); m.depthWrite = false;
-        } else if (orgId === 'cornea') {
-          m.transparent = true; m.opacity = Math.max(orig.opacity, 0.30); m.depthWrite = false;
+        if (mode === 'ghost') {
+          if (orig.colorHex !== null && m.color) m.color.setHex(orig.colorHex);
+          if (orgId === 'lens') {
+            m.transparent = true; m.opacity = Math.max(orig.opacity, 0.58); m.depthWrite = false;
+          } else if (orgId === 'cornea') {
+            m.transparent = true; m.opacity = Math.max(orig.opacity, 0.30); m.depthWrite = false;
+          } else {
+            const mul = (orgId === 'retina' || orgId === 'iris' || orgId === 'sclera' || orgId === 'nerve') ? 0.12 : 0.06;
+            m.transparent = true; m.opacity = Math.max(0.04, Math.min(0.14, orig.opacity * mul)); m.depthWrite = false;
+          }
         } else {
-          const mul = (orgId === 'retina' || orgId === 'iris' || orgId === 'sclera' || orgId === 'nerve') ? 0.12 : 0.06;
-          m.transparent = true; m.opacity = Math.max(0.04, Math.min(0.14, orig.opacity * mul)); m.depthWrite = false;
+          const isShell = orgId === 'sclera' || orgId === 'cornea' || orgId === 'conjunctiva' || orgId === 'choroid' || (orgId && orgId.startsWith('muscle'));
+          if (isShell) {
+            m.transparent = true; m.opacity = orgId === 'cornea' ? 0.22 : 0.14; m.depthWrite = false;
+            if (m.color) m.color.setHex(0x67e8f9);
+          } else {
+            if (orig.colorHex !== null && m.color) m.color.setHex(orig.colorHex);
+            m.transparent = orig.transparent;
+            m.opacity = orgId === 'lens' ? Math.max(orig.opacity, 0.72) : orig.opacity;
+            m.depthWrite = orig.depthWrite;
+          }
         }
         m.needsUpdate = true;
       } else if (ghostMatOrig.has(m)) {
@@ -3856,30 +4100,34 @@
         m.transparent = orig.transparent;
         m.opacity = orig.opacity;
         m.depthWrite = orig.depthWrite;
+        if (orig.colorHex !== null && m.color) m.color.setHex(orig.colorHex);
         m.needsUpdate = true;
       }
     }
   }
-  function applyEyeGhostLook(on) {
-    if (!on && !ghostApplied) return;
-    if (on && !ghostApplied) ghostMatOrig = new WeakMap();
+  function applyEyeGhostLook(ghostOn, xrayOn = false) {
+    const mode = ghostOn ? 'ghost' : (xrayOn ? 'xray' : 'off');
+    if (mode === 'off' && !ghostApplied) return;
+    if (mode !== 'off' && !ghostApplied) ghostMatOrig = new WeakMap();
     if (glbLoaded && glbRoot) {
       glbRoot.traverse((o) => {
         if (!o.isMesh) return;
         if (glbCustomAnatomy && glbCustomAnatomy.oldHidden.includes(o)) return;
-        applyMeshGhost(o, on);
+        applyMeshGhost(o, mode);
       });
     }
     if (procInited) {
-      procGroup.traverse((o) => { if (o.isMesh) applyMeshGhost(o, on); });
+      procGroup.traverse((o) => { if (o.isMesh) applyMeshGhost(o, mode); });
     }
-    ghostApplied = !!on;
-    if (!on) ghostMatOrig = new WeakMap();
+    ghostApplied = mode === 'off' ? false : mode;
+    if (mode === 'off') ghostMatOrig = new WeakMap();
   }
   function applyViewLook(force) {
     const useGlb = isGlbActive(), front = isEffectiveIntact();
     const ghostActive = eyeGhostOn && !front && curMode !== 'concave';
-    const lookKey = `${useGlb}|${front}|${curMode}|${ghostActive}`;
+    const xrayActive = !ghostActive && curMode === 'anatomy' && anatViewMode === 'xray';
+    const expPaused = curMode === 'anatomy' || explodeAmount > 0.08 || anatIsolatedPart !== null;
+    const lookKey = `${useGlb}|${front}|${curMode}|${ghostActive}|${xrayActive}|${anatEomVisible}|${anatIsolatedPart || ''}|${Array.from(anatHiddenParts).sort().join(',')}|${expPaused}`;
     const changed = force || lookKey !== lastLookKey;
     lookFront = front; lastLookKey = lookKey;
     procGroup.visible = !useGlb; glbGroup.visible = useGlb;
@@ -3887,41 +4135,58 @@
       for (const name in glbParts) {
         const mesh = glbParts[name];
         if (glbCustomAnatomy && glbCustomAnatomy.oldHidden.includes(mesh)) { mesh.visible = false; continue; }
-        if (GLB_INTACT_NAMES.has(name)) mesh.visible = front;
-        else if (GLB_CUTAWAY_NAMES.has(name)) mesh.visible = !front;
-        else mesh.visible = true;
+        let vis = true;
+        if (GLB_INTACT_NAMES.has(name)) vis = front;
+        else if (GLB_CUTAWAY_NAMES.has(name)) vis = !front;
+        mesh.visible = vis && isAnatPartShown(mesh.userData.organId);
       }
       if (glbCustomAnatomy) {
         const { eom, irisMuscles, ciliaryZonules, chambers, blindSpotVessels } = glbCustomAnatomy;
-        // Hide cutaway-side muscles completely when cutaway is on so nothing floats across the cut half; show all 6 in intact view
-        for (const key of ['lr', 'soTendon', 'io']) {
+        for (const key of ['sr', 'ir', 'mr', 'lr', 'soBelly', 'soTendon', 'io']) {
           const m = eom.muscles[key];
-          if (m) m.visible = front;
+          if (!m) continue;
+          const baseVis = (key === 'lr' || key === 'soTendon' || key === 'io') ? front : true;
+          m.visible = baseVis && isAnatPartShown(m.userData.organId);
         }
-        chambers.aqueous.visible = !front;
-        chambers.vitreous.visible = !front;
-        chambers.conjIntact.visible = front;
-        chambers.conjCut.visible = !front;
-        blindSpotVessels.group.visible = !front;
+        chambers.aqueous.visible = !front && isAnatPartShown('aqueous');
+        chambers.vitreous.visible = !front && isAnatPartShown('vitreous');
+        chambers.conjIntact.visible = front && isAnatPartShown('conjunctiva');
+        chambers.conjCut.visible = !front && isAnatPartShown('conjunctiva');
+        blindSpotVessels.group.visible = !front && isAnatPartShown('blindspot');
+        irisMuscles.group.visible = isAnatPartShown('iris') || isAnatPartShown('pupil');
         irisMuscles.update(pupilMm, front);
+        if (!isAnatPartShown('iris')) {
+          irisMuscles.circIntact.visible = irisMuscles.circCut.visible = false;
+          irisMuscles.radIntact.visible = irisMuscles.radCut.visible = false;
+        }
+        if (irisMuscles.pupilCutHit) irisMuscles.pupilCutHit.visible = !front && isAnatPartShown('pupil');
         ciliaryZonules.update(lensVisT(state.A), front);
+        ciliaryZonules.cilMesh.visible = !front && isAnatPartShown('ciliary');
+        ciliaryZonules.zonMesh.visible = !front && isAnatPartShown('zonules');
       }
       if (retinaRing) retinaRing.visible = false;
     } else if (changed) {
       ensureProcEye();
       scleraMat.opacity = front ? 1.0 : 0.22; scleraMat.transparent = !front; scleraMat.depthWrite = front; scleraMat.needsUpdate = true;
-      pupilDisc.visible = front; retinaRing.visible = !front;
+      pupilDisc.visible = front && isAnatPartShown('pupil');
+      retinaRing.visible = !front && isAnatPartShown('retina');
+      procGroup.traverse((o) => {
+        if (o.isMesh && o.userData.organId) {
+          if (o === pupilDisc) o.visible = front && isAnatPartShown('pupil');
+          else o.visible = isAnatPartShown(o.userData.organId);
+        }
+      });
     }
-    applyEyeGhostLook(ghostActive);
+    applyEyeGhostLook(ghostActive, xrayActive);
     const rayX = useGlb ? 0.12 : 0;
     opticalAxis.position.x = rayX; rayGroup.position.x = rayX; principalGroup.position.x = rayX;
     arrowsGroup.position.x = rayX; axisMarkersGroup.position.x = rayX; specLensGroup.position.x = rayX; specVirtGroup.position.x = rayX;
     lensGuideGroup.position.x = rayX + 0.08;
-    lensGuideGroup.visible = !front && !(curMode === 'quiz' && qType === 'click3d') && curMode !== 'concave';
+    lensGuideGroup.visible = !front && !expPaused && !(curMode === 'quiz' && qType === 'click3d') && curMode !== 'concave';
 
     const m = state.m, showPhys = isPhysicsActive();
     const hideRaysInQuiz = curMode === 'quiz' && qType === 'click3d';
-    const showRayAll = !front && !hideRaysInQuiz;
+    const showRayAll = !front && !hideRaysInQuiz && !expPaused;
     const hasFiniteObj = curU !== 'far';
     const showObjRays = showRayAll && showRulesInMode() && rayDisplayMode === 'object' && hasFiniteObj;
     const showAxialBeam = showRayAll && (!showRulesInMode() || rayDisplayMode === 'beam' || !hasFiniteObj);
@@ -3930,19 +4195,19 @@
     principalGroup.visible = showObjRays;
     arrowsGroup.visible = showObjRays;
     axisMarkersGroup.visible = showRayAll && showRulesInMode();
-    blurDisc.visible = !front && !hideRaysInQuiz && !ghostActive;
-    specLensGroup.visible = !front && (Math.abs(activeSpecPower()) >= 0.05 || (bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal')) && (curU === 'far' || m.u_mm > 13);
+    blurDisc.visible = showRayAll && !ghostActive;
+    specLensGroup.visible = showRayAll && (Math.abs(activeSpecPower()) >= 0.05 || (bifocalOn && curEye === 'presbyopia' && presbyCase === 'bifocal')) && (curU === 'far' || m.u_mm > 13);
     if (glassAnim.active && glassAnim.progress >= 0.22) {
       const uSlide = Math.min(1, (glassAnim.progress - 0.22) / 0.26);
       specLensGroup.position.y = (1 - easeInOutCubic(uSlide)) * 9.5;
     } else {
       specLensGroup.position.y = 0;
     }
-    if (front || !showAxialBeam || !showPhys) specVirtGroup.visible = false;
+    if (!showRayAll || !showAxialBeam || !showPhys) specVirtGroup.visible = false;
     imgDot.visible = showRayAll && !m.isParallel && Number.isFinite(m.zImg) && m.zImg >= -68 && m.zImg <= 72;
     defocusLine.visible = showRayAll && !ghostActive && (showPhys || curMode === 'biology') && !m.isParallel && Number.isFinite(m.zImg) && Math.abs(m.zImg - (OPT.apex - eyeL())) > 0.05 && m.zImg >= -68 && m.zImg <= 72;
     syncRayDepthTest(camera.position.x < -6);
-    if (front) optLabLayer.hidden = true;
+    if (front || expPaused) optLabLayer.hidden = true;
     if (cutawayMode === 'auto' && changed) updateDock();
   }
   function showRulesInMode() { return isPhysicsActive(); }
@@ -4095,7 +4360,7 @@
     const f = framing(), sp = getSpecPan();
     lastSpecPanKey = sp.key;
     target.set(0, f.ty, cam.tz + sp.tzAdd);
-    const d = cam.dist * f.scale * sp.dMul, { az, el } = cam;
+    const d = cam.dist * f.scale * sp.dMul * (1 + 0.62 * explodeAmount), { az, el } = cam;
     camera.position.set(target.x + d * Math.cos(el) * Math.sin(az), target.y + d * Math.sin(el), target.z + d * Math.cos(el) * Math.cos(az));
     camera.lookAt(target); camera.updateMatrixWorld(true); applyViewLook(false);
   }
@@ -4140,16 +4405,16 @@
   const _projV = new T.Vector3();
   const labLayer = $('labLayer'), labLines = $('labLines'), labCard = $('labCard'), optLabLayer = $('optLabLayer');
   const LAB_DEFS = [
-    { id: 'cornea',        side: 'L', anchor: () => { const r = 3.0, a = Math.PI * 0.75; return [r * Math.cos(a), r * Math.sin(a), OPT.apex - (CORNEA_R - Math.sqrt(CORNEA_R * CORNEA_R - r * r))]; } },
+    { id: 'cornea',        side: 'L', anchor: () => { const exp = curMode === 'anatomy' && explodeAmount > 0.05; const r = exp ? 3.8 : 3.0, a = exp ? Math.PI * 0.56 : Math.PI * 0.75; return [r * Math.cos(a), r * Math.sin(a), OPT.apex - (CORNEA_R - Math.sqrt(CORNEA_R * CORNEA_R - 9))]; } },
     { id: 'conjunctiva',   side: 'L', bioOnly: true, anchor: () => [-6.6, 5.2, 8.2] },
-    { id: 'aqueous',       side: 'L', bioOnly: true, cutawayOnly: true, anchor: () => [-0.4, 2.2, 10.6] },
+    { id: 'aqueous',       side: 'L', bioOnly: true, cutawayOnly: true, anchor: () => (curMode === 'anatomy' && explodeAmount > 0.05) ? [-0.4, 0.4, 10.6] : [-0.4, 2.2, 10.6] },
     { id: 'ciliary',       side: 'L', cutawayOnly: true, anchor: () => [0, 6.2, 8.1] },
     { id: 'zonules',       side: 'L', bioOnly: true, cutawayOnly: true, anchor: () => [0, 4.9, 7.6] },
     { id: 'iris',          side: 'L', anchor: () => { const r = Math.min(5.1, Math.max(2.6, pupilMm / 2 + 1.4)), a = Math.PI * 1.25; return [r * Math.cos(a), r * Math.sin(a), 9.45]; } },
     { id: 'iris_circular', side: 'L', frontOnly: true, anchor: () => { const r = Math.min(5.2, pupilMm / 2 + 0.45), a = Math.PI * 0.85; return [r * Math.cos(a), r * Math.sin(a) * (GLB_RY / GLB_RX), 9.65]; } },
     { id: 'iris_radial',   side: 'R', frontOnly: true, anchor: () => { const r = Math.min(5.3, Math.max(3.6, pupilMm / 2 + 1.45)), a = Math.PI * 0.15; return [r * Math.cos(a), r * Math.sin(a) * (GLB_RY / GLB_RX), 9.55]; } },
     { id: 'pupil',         side: 'L', anchor: () => { const r = Math.max(0.5, pupilMm * 0.42), a = Math.PI * 1.38; return [r * Math.cos(a), r * Math.sin(a), 9.45]; } },
-    { id: 'lens',          side: 'L', lensOnly: true, anchor: () => [0, 0, isGlbActive() ? (8.2 + 0.55 * (state.A / A_MAX)) : (8.90 + 0.15 * (state.A / A_MAX))] },
+    { id: 'lens',          side: 'L', lensOnly: true, anchor: () => [0, (curMode === 'anatomy' && explodeAmount > 0.05) ? -1.8 : 0, isGlbActive() ? (8.2 + 0.55 * (state.A / A_MAX)) : (8.90 + 0.15 * (state.A / A_MAX))] },
     { id: 'muscles',       side: 'R', anchor: () => isGlbActive() ? [-1.0, 12.1, -2.2] : [-1.0, 12.1, -2.2] },
     { id: 'sclera',        side: 'R', anchor: () => isGlbActive() ? (isEffectiveIntact() ? [8.5, 7.8, 0] : [0, 10.6, -5.2]) : [SC_A * 0.707, SC_A * 0.707, GEO ? GEO.cz : 0] },
     { id: 'choroid',       side: 'R', cutawayOnly: true, anchor: () => [0, -10.9, -2.5] },
@@ -4169,7 +4434,9 @@
     if (id === 'nodal') return Number.isFinite(lastOptPts.zN) ? [rx, 0, lastOptPts.zN] : [rx, 0, 8.2];
     if (id === 'img_pt') return (lastOptPts.hasImg && Number.isFinite(lastOptPts.zImg)) ? [rx, lastOptPts.yImg, lastOptPts.zImg] : [rx, 0, OPT.apex - eyeL()];
     const def = LAB_DEFS.find((d) => d.id === id);
-    return def ? def.anchor() : null;
+    if (!def) return null;
+    const a = def.anchor(), w = getPartExplodeWorldDelta(id);
+    return [a[0] + w[0], a[1] + w[1], a[2] + w[2]];
   }
   function buildChips() {
     if (chipsBuilt) return; chipsBuilt = true;
@@ -4206,7 +4473,14 @@
   function closeLabCard() { labOpenId = null; labCard.hidden = true; for (const k in chipEls) chipEls[k].classList.remove('on'); }
   function labVisible(d) {
     if (!labelsOn || curMode === 'quiz') return false;
+    if (!isAnatPartShown(d.id)) return false;
+    if (window.innerWidth <= 767 && curMode === 'anatomy' && explodeAmount > 0.05) return false;
     if (d.frontOnly) return state.view === 'front' && Math.abs(cam.az) < 0.55;
+    if (curMode === 'anatomy') {
+      if (d.cutawayOnly && isEffectiveIntact()) return false;
+      if (d.internal && isEffectiveIntact() && state.view === 'front') return false;
+      return true;
+    }
     if (state.view === 'lens') return !!d.lensOnly || (isBiologyActive() && !!d.bioOnly);
     if (d.lensOnly && state.view !== 'side') return false;
     if (d.bioOnly && !isBiologyActive()) return false;
@@ -4218,7 +4492,7 @@
     if (!labelsOn || curMode === 'quiz') { labLayer.hidden = true; closeLabCard(); window.__v2Labels = []; return; }
     buildChips(); labLayer.hidden = false;
     const W = window.innerWidth, H = window.innerHeight, t = I18N[lang];
-    const topLim = W <= 767 ? 132 : 76;
+    const topLim = W <= 767 ? 132 : (curMode === 'anatomy' ? 84 : 76);
     const s2 = $('stage2d');
     const d2Top = (isStage2dOpen() && s2) ? s2.getBoundingClientRect().top : H;
     const spTop = (W <= 767 && sidePanelOn && !theaterOn) ? $('sidePanel').getBoundingClientRect().top : H;
@@ -4228,7 +4502,8 @@
     for (const d of LAB_DEFS) {
       const b = chipEls[d.id];
       if (!labVisible(d)) { b.hidden = true; continue; }
-      const a = d.anchor(), p = _projV.set(a[0], a[1], a[2]).project(camera);
+      const a = d.anchor(), wd = getPartExplodeWorldDelta(d.id);
+      const p = _projV.set(a[0] + wd[0], a[1] + wd[1], a[2] + wd[2]).project(camera);
       if (p.z > 1.2) { b.hidden = true; continue; }
       const ax = (p.x + 1) / 2 * W, ay = (1 - p.y) / 2 * H;
       const sp = b.querySelector('span'), txt = t.labNames[d.id] || d.id;
@@ -6253,16 +6528,27 @@
   }
 
   function updateDock() {
-    const t = I18N[lang], intact = isEffectiveIntact();
+    const t = I18N[lang], intact = isEffectiveIntact(), isAnat = curMode === 'anatomy';
     $('btnCutaway').textContent = intact ? t.btnCutawayIntact : t.btnCutaway;
     $('btnCutaway').classList.toggle('on', !intact);
+    $('btnCutaway').hidden = isAnat;
+    if ($('anatDockBar')) $('anatDockBar').hidden = !isAnat;
+    if ($('anatViewSeg')) $('anatViewSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.aview === anatViewMode));
+    if ($('btnAnatEom')) $('btnAnatEom').classList.toggle('on', anatEomVisible);
+    const expPct = Math.round(explodeAmount * 100);
+    if ($('anatExplodeSlider')) {
+      $('anatExplodeSlider').value = String(expPct);
+      $('anatExplodeSlider').setAttribute('aria-valuetext', expPct + '%');
+    }
+    if ($('anatExplodeVal')) $('anatExplodeVal').textContent = expPct + '%';
+    if ($('explodeRayBanner')) $('explodeRayBanner').hidden = isAnat || explodeAmount <= 0.08 || theaterOn || curMode === 'quiz' || curMode === 'concave';
     $('btnLabels').classList.toggle('on', labelsOn);
     $('btnLabels').hidden = curMode === 'quiz';
     $('btnLensPip').classList.toggle('on', lensPipOn && !theaterOn);
-    $('btnLensPip').hidden = curMode === 'quiz';
+    $('btnLensPip').hidden = curMode === 'quiz' || isAnat;
     if ($('btnStage2d')) {
       $('btnStage2d').classList.toggle('on', stage2dOn && !theaterOn);
-      $('btnStage2d').hidden = curMode === 'quiz' || curMode === 'concave';
+      $('btnStage2d').hidden = curMode === 'quiz' || curMode === 'concave' || isAnat;
     }
     if ($('btnShow2dFloat')) {
       const canHave2d = curMode === 'full' || curMode === 'physics' || curMode === 'biology';
@@ -6374,6 +6660,7 @@
     document.body.classList.toggle('concave-mode', inCcv);
     document.body.classList.toggle('quiz-mode', curMode === 'quiz');
     document.body.classList.toggle('bio-mode', curMode === 'biology');
+    document.body.classList.toggle('anatomy-mode', curMode === 'anatomy');
     document.body.classList.toggle('bio-defect', curMode === 'biology' && curEye !== 'normal');
     document.body.classList.toggle('theater', !inCcv && theaterOn);
     document.body.classList.toggle('side-hidden', !sidePanelOn || curMode === 'quiz');
@@ -6612,6 +6899,7 @@
     syncLightingFromPupil(); updateRays(m);
     if (getSpecPan().key !== lastSpecPanKey) place();
     drawS3Imaging(); drawLensPip(); drawBioPlate(false); updateDock(); updateExamBanner();
+    if (curMode === 'anatomy') renderAnatomyInspector();
     markDirty(true);
   }
 
@@ -6638,6 +6926,7 @@
     } else if (typeof updateTourTriggerUI === 'function') {
       updateTourTriggerUI();
     }
+    if (curMode === 'anatomy') renderAnatomyInspector();
   }
 
   /* ---------------- Core Action Setters & Auto-Accommodation ---------------- */
@@ -6852,13 +7141,139 @@
   function setLabels(on) { labelsOn = !!on; updateDock(); layoutLabels(); markDirty(true); }
   function setCutawayMode(m) { cutawayMode = (m === 'intact' || m === 'cutaway') ? m : 'auto'; updateDock(); applyViewLook(true); if (labelsOn) layoutLabels(); markDirty(true); }
 
+  function renderAnatomyInspector() {
+    const listEl = $('anatPartList'), t = I18N[lang];
+    if (!listEl) return;
+    document.querySelectorAll('#anatFilterSeg button').forEach((b) => b.classList.toggle('on', b.dataset.afilter === anatFilter));
+    const filtered = ANAT_PARTS.filter((p) => anatFilter === 'all' || p.tag === anatFilter);
+    if ($('anatCountBadge')) $('anatCountBadge').textContent = `(${filtered.length}/${ANAT_PARTS.length})`;
+    if ($('btnAnatResetVis')) $('btnAnatResetVis').hidden = !(anatIsolatedPart || anatHiddenParts.size > 0 || !anatEomVisible);
+    const groups = [
+      { key: 'outer', cls: '', title: t.anatGrpOuter },
+      { key: 'middle', cls: 'mid', title: t.anatGrpMiddle },
+      { key: 'inner', cls: 'inn', title: t.anatGrpInner },
+    ];
+    let html = '';
+    for (const g of groups) {
+      const items = filtered.filter((p) => p.grp === g.key);
+      if (!items.length) continue;
+      html += `<div class="anatGroupHead ${g.cls}">${g.title}</div>`;
+      for (const p of items) {
+        const org = ORGANS[p.id];
+        const rawName = org ? (lang === 'zh' ? (org.zhN.split(' (')[0]) : org.enN) : (t.labNames[p.id] || p.id);
+        const sel = normalizeAnatId(anatSelectedId) === p.id;
+        const hiddenP = anatHiddenParts.has(p.id) || (anatIsolatedPart !== null && anatIsolatedPart !== p.id);
+        const tagCls = p.tag === 'both' ? 'both' : 'bio';
+        const tagTxt = p.tag === 'both' ? t.anatTagBoth : t.anatTagBio;
+        html += `<div class="anatRow ${sel ? 'on' : ''} ${hiddenP ? 'hidden-part' : ''}" data-apart="${p.id}" role="button" tabindex="0">`
+          + `<span class="anatName">${rawName}</span>`
+          + `<span class="anatTag ${tagCls}">${tagTxt}</span>`
+          + `<button type="button" class="anatEyeBtn ${anatHiddenParts.has(p.id) ? 'off' : ''}" data-aeye="${p.id}" aria-label="${anatHiddenParts.has(p.id) ? 'Show' : 'Hide'} ${rawName}">\ud83d\udc41</button>`
+          + `</div>`;
+      }
+    }
+    listEl.innerHTML = html;
+    const detBox = $('anatDetailBox');
+    if (detBox) {
+      const detailKey = anatSelectedId && ORGANS[anatSelectedId] ? anatSelectedId : null;
+      if (!detailKey) {
+        detBox.hidden = true;
+      } else {
+        const ot = organText(ORGANS[detailKey]);
+        const normSel = normalizeAnatId(detailKey);
+        $('anatDetailName').textContent = ot.n;
+        $('anatDetailBody').textContent = ot.s;
+        $('anatDetailDse').textContent = ot.d;
+        if ($('btnAnatIsolate')) {
+          const isIso = anatIsolatedPart === normSel;
+          $('btnAnatIsolate').textContent = isIso ? t.anatUnisolate : t.anatIsolate;
+          $('btnAnatIsolate').classList.toggle('on', isIso);
+        }
+        detBox.hidden = false;
+      }
+    }
+  }
+  function setAnatViewMode(m) {
+    anatViewMode = (m === 'intact' || m === 'xray') ? m : 'cutaway';
+    if (curMode !== 'anatomy') cutawayMode = anatViewMode === 'intact' ? 'intact' : 'cutaway';
+    applyViewLook(true); updateDock();
+    if (labelsOn) layoutLabels();
+    markDirty(true);
+  }
+  function setAnatEomVisible(on) {
+    anatEomVisible = !!on;
+    applyViewLook(true); updateDock();
+    if (curMode === 'anatomy') renderAnatomyInspector();
+    if (labelsOn) layoutLabels();
+    markDirty(true);
+  }
+  function setExplode(v) {
+    const raw = Number(v);
+    const norm = Number.isFinite(raw) ? (raw > 1.01 ? raw / 100 : raw) : 0;
+    explodeAmount = Math.max(0, Math.min(1, norm));
+    if (curMode === 'anatomy' && explodeAmount > 0.02 && anatViewMode === 'intact') anatViewMode = 'cutaway';
+    applyExplodePositions();
+    applyViewLook(false); updateDock(); place();
+    if (labelsOn) layoutLabels();
+    layoutOpticalLabels();
+    markDirty(true);
+  }
+  function toggleAnatPartHidden(id) {
+    const norm = normalizeAnatId(id); if (!norm) return;
+    if (anatIsolatedPart === norm) anatIsolatedPart = null;
+    if (anatHiddenParts.has(norm)) anatHiddenParts.delete(norm);
+    else anatHiddenParts.add(norm);
+    if (norm === 'muscles' && !anatHiddenParts.has('muscles') && !anatEomVisible) anatEomVisible = true;
+    applyViewLook(true); updateDock();
+    if (curMode === 'anatomy') renderAnatomyInspector();
+    if (labelsOn) layoutLabels();
+    markDirty(true);
+  }
+  function setAnatIsolatedPart(id) {
+    const norm = id ? normalizeAnatId(id) : null;
+    anatIsolatedPart = norm;
+    if (norm) {
+      anatHiddenParts.delete(norm);
+      if (norm === 'muscles' || norm === 'conjunctiva') anatEomVisible = true;
+      if (anatViewMode === 'intact') anatViewMode = 'cutaway';
+      anatSelectedId = norm;
+      inspectOrganId = norm;
+    }
+    applyViewLook(true); updateDock();
+    if (curMode === 'anatomy') renderAnatomyInspector();
+    applyOrganHighlights();
+    if (labelsOn) layoutLabels();
+    markDirty(true);
+  }
+  function selectAnatPart(id, fly = true) {
+    if (!id || !ORGANS[id]) return;
+    const norm = normalizeAnatId(id);
+    anatSelectedId = id;
+    inspectOrganId = id;
+    if (fly && ANAT_PART_MAP[norm]) {
+      const defP = ANAT_PART_MAP[norm];
+      if (anatViewMode === 'intact' && norm !== 'cornea' && norm !== 'sclera' && norm !== 'conjunctiva' && norm !== 'muscles' && norm !== 'iris' && norm !== 'pupil') {
+        anatViewMode = 'cutaway';
+      }
+      if (anatHiddenParts.has(norm)) anatHiddenParts.delete(norm);
+      const fc = defP.focus || [0.72, 0.22, 52, 0];
+      const wOff = getPartExplodeWorldDelta(norm);
+      setCustomCamera(fc[0], fc[1], fc[2], (fc[3] || 0) + wOff[2], cam.smooth);
+    }
+    applyViewLook(false); updateDock();
+    if (curMode === 'anatomy') renderAnatomyInspector();
+    applyOrganHighlights();
+    if (labelsOn) layoutLabels();
+    markDirty(false);
+  }
+
   function setModeCore(mode, opts = {}) {
-    curMode = ['full', 'physics', 'concave', 'biology', 'quiz'].includes(mode) ? mode : 'full';
+    curMode = ['full', 'physics', 'concave', 'biology', 'anatomy', 'quiz'].includes(mode) ? mode : 'full';
     document.querySelectorAll('#modeTabs button').forEach((b) => b.classList.toggle('on', b.dataset.mode === curMode));
     document.querySelectorAll('#sidePanel [data-show]').forEach((el) => {
       el.hidden = !el.dataset.show.split(/\s+/).includes(curMode);
     });
-    if (curMode === 'quiz' || curMode === 'concave') { accAnim.active = false; closeLabCard(); closeInspectCard(); }
+    if (curMode === 'quiz' || curMode === 'concave' || curMode === 'anatomy') { accAnim.active = false; closeLabCard(); closeInspectCard(); }
     if (opts.eye) setEye(opts.eye);
     else buildEyeGeom();
     if (opts.curU) { curU = opts.curU; uMm = curU === 'far' ? Infinity : (opts.uMm || 250); OPT.uObj = curU === 'far' ? Infinity : uMm / 1000; }
@@ -6868,15 +7283,22 @@
     if (opts.highlight) quizHighlight = opts.highlight;
     if (opts.view) setView(opts.view, !opts.instant && cam.smooth);
     syncAutoA(); state.m = model(state.A);
+    applyExplodePositions();
     paint(); updateCameraOffset(); if (labelsOn && curMode !== 'concave') layoutLabels();
   }
   function switchMode(mode) {
     if (typeof tour !== 'undefined' && tour.active && !tourInternalSwitch) stopTour({ restore: false });
     underwaterOn = false;
     eyeGhostOn = false;
+    const leavingAnat = curMode === 'anatomy' && mode !== 'anatomy';
+    if (mode !== 'anatomy') {
+      explodeAmount = 0; anatViewMode = 'cutaway'; anatEomVisible = true;
+      anatHiddenParts.clear(); anatIsolatedPart = null; anatSelectedId = null; inspectOrganId = null;
+      if (leavingAnat) labelsOn = false;
+    }
     if (mode === 'quiz' && curMode !== 'quiz') captureQuizSnapshot();
     if (mode !== 'quiz') { quizSnapshot = null; quizSummaryOn = false; }
-    const leavingIsolated = (curMode === 'biology' || curMode === 'quiz') && mode !== 'biology' && mode !== 'quiz';
+    const leavingIsolated = (curMode === 'biology' || curMode === 'quiz' || curMode === 'anatomy') && mode !== 'biology' && mode !== 'quiz' && mode !== 'anatomy';
     quizHighlight = null; tween.active = false; stopGlassAnim();
     if (mode !== 'biology') bioDefectCause = 'eyeball';
     if (leavingIsolated) {
@@ -6895,6 +7317,12 @@
     } else if (mode === 'biology') {
       sidePanelOn = true; autoAcc = false; stage2dOn = true; s2ViewMode = 'corr'; rayDisplayMode = 'beam'; presbyCase = 'only'; bifocalOn = false;
       setModeCore('biology', { view: 'iso', eye: 'normal', curU: 'far', A: 0, FL: 0 });
+    } else if (mode === 'anatomy') {
+      sidePanelOn = window.innerWidth > 767; autoAcc = false; stage2dOn = false; lensPipOn = false;
+      labelsOn = window.innerWidth > 767;
+      explodeAmount = 0; anatViewMode = 'cutaway'; anatEomVisible = true;
+      anatHiddenParts.clear(); anatIsolatedPart = null; anatSelectedId = null;
+      setModeCore('anatomy', { view: 'iso', eye: 'normal', curU: 'far', A: 0, FL: 0 });
     } else {
       autoAcc = false; quizTx = 0; quizTy = 0; syncQuizCardPosition();
       setModeCore('quiz', { view: 'iso', eye: 'normal', A: 0, FL: 0 });
@@ -6903,22 +7331,25 @@
   }
   function resetAll() {
     tween.active = false; quizHighlight = null; inspectOrganId = null; closeInspectCard(); closeLabCard();
-    const isBio = curMode === 'biology', needPanel = isBio || curMode === 'quiz' || curMode === 'concave';
+    const isBio = curMode === 'biology', isAnat = curMode === 'anatomy', needPanel = isBio || curMode === 'quiz' || curMode === 'concave' || (isAnat && window.innerWidth > 767);
     curEye = 'normal'; bioDefectCause = 'eyeball'; presbyCase = 'only'; bifocalOn = false; s2ViewMode = isBio ? 'corr' : 'lens';
-    if (isBio) { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; objH = 8.0; rayDisplayMode = 'beam'; lensPipOn = false; }
+    if (isBio || isAnat) { curU = 'far'; uMm = Infinity; OPT.uObj = Infinity; objH = 8.0; rayDisplayMode = 'beam'; lensPipOn = false; }
     else { curU = 'near'; uMm = 250.0; OPT.uObj = 0.250; objH = 14.5; rayDisplayMode = 'object'; lensPipOn = window.innerWidth > 767; }
+    explodeAmount = 0; anatViewMode = 'cutaway'; anatEomVisible = true; anatHiddenParts.clear(); anatIsolatedPart = null; anatSelectedId = null;
     pupilMm = 4.0; OPT.pupil = 0.004; lightPreset = 'normal';
     FL = 0; underwaterOn = false; eyeGhostOn = false; autoAcc = false; accAnim.active = false; stopGlassAnim(); accSpeed = 1.0;
     ccvU = 36; ccvIsInf = false; ccvF = 18; ccvHo = 10; ccvFlags.r1 = ccvFlags.r2 = ccvFlags.r3 = ccvFlags.bundle = true;
     bioCvdMode = 'normal'; cutawayMode = 'auto'; qType = 'click3d';
-    rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true; state.A = isBio ? 0 : 4.0;
-    theaterOn = false; sidePanelOn = needPanel; stage2dOn = true; customPanelW = null; customPipW = null; customPipPos = null; customS2Right = null;
+    rayFlags.r1 = rayFlags.r2 = rayFlags.r3 = rayFlags.bundle = true; state.A = (isBio || isAnat) ? 0 : 4.0;
+    theaterOn = false; sidePanelOn = needPanel; stage2dOn = !isAnat; customPanelW = null; customPipW = null; customPipPos = null; customS2Right = null;
+    labelsOn = isAnat && window.innerWidth > 767;
     pipMode = 'lens'; pipOrient = 'brain'; s2Zoom = 1.0; ccvZoom = 1.0; s2SplitFrac = 0.44;
     applyPanelSizes(false);
     applyStage2dHeight(false);
     buildEyeGeom(); syncPupilGeometry();
     setView((curMode === 'full' || curMode === 'physics') ? 'side' : 'iso', cam.smooth);
-    state.m = model(state.A); paint(); updateCameraOffset();
+    state.m = model(state.A); applyExplodePositions(); paint(); updateCameraOffset();
+    if (labelsOn && curMode !== 'concave') layoutLabels();
     if (curMode === 'quiz') { quizTx = 0; quizTy = 0; syncQuizCardPosition(); resetQuizProgress(true); loadQuizQuestion(); }
   }
 
@@ -7352,6 +7783,39 @@
   if ($('btnShowSideFloat')) $('btnShowSideFloat').addEventListener('click', () => setSidePanel(true));
   $('btnTheater').addEventListener('click', () => setTheater(!theaterOn));
   $('btnReset').addEventListener('click', () => { if (typeof tour !== 'undefined' && tour.active) stopTour({ restore: false }); resetAll(); });
+  if ($('anatViewSeg')) $('anatViewSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-aview]'); if (b) setAnatViewMode(b.dataset.aview);
+  });
+  if ($('btnAnatEom')) $('btnAnatEom').addEventListener('click', () => setAnatEomVisible(!anatEomVisible));
+  if ($('anatExplodeSlider')) $('anatExplodeSlider').addEventListener('input', (e) => setExplode(e.target.value));
+  if ($('anatFilterSeg')) $('anatFilterSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-afilter]'); if (!b) return;
+    anatFilter = b.dataset.afilter; renderAnatomyInspector();
+  });
+  if ($('anatPartList')) {
+    $('anatPartList').addEventListener('click', (e) => {
+      const eyeBtn = e.target.closest('button[data-aeye]');
+      if (eyeBtn) { e.stopPropagation(); toggleAnatPartHidden(eyeBtn.dataset.aeye); return; }
+      const row = e.target.closest('.anatRow[data-apart]');
+      if (row) selectAnatPart(row.dataset.apart, true);
+    });
+    $('anatPartList').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const row = e.target.closest('.anatRow[data-apart]');
+        if (row) { e.preventDefault(); selectAnatPart(row.dataset.apart, true); }
+      }
+    });
+  }
+  if ($('btnAnatIsolate')) $('btnAnatIsolate').addEventListener('click', () => {
+    const norm = normalizeAnatId(anatSelectedId);
+    setAnatIsolatedPart(anatIsolatedPart === norm ? null : norm);
+  });
+  if ($('btnAnatResetVis')) $('btnAnatResetVis').addEventListener('click', () => {
+    anatHiddenParts.clear(); anatIsolatedPart = null; anatEomVisible = true;
+    applyViewLook(true); updateDock(); renderAnatomyInspector(); applyOrganHighlights();
+    if (labelsOn) layoutLabels();
+    markDirty(true);
+  });
 
   /* ---------------- Bilingual Guided 3D Cinema Tour (8 Stages + Multi-Keyframe Cam + 3D FX + Voiceover) ---------------- */
   let tourInternalSwitch = false, tourSnapshot = null, tourAudioEl = null, tourAudioMeta = null, tourSpeechActive = false, tourEndWait = 0;
@@ -8240,6 +8704,11 @@
     if (tour.voiceOn && tour.playing && !opts.silent) playTourAudio(st, lang);
   }
   function startTour(idx = 0) {
+    if (explodeAmount > 0 || anatIsolatedPart !== null || anatHiddenParts.size > 0 || curMode === 'anatomy') {
+      explodeAmount = 0; anatViewMode = 'cutaway'; anatEomVisible = true;
+      anatHiddenParts.clear(); anatIsolatedPart = null; anatSelectedId = null;
+      applyExplodePositions();
+    }
     if (!tour.active) {
       tourSnapshot = {
         mode: curMode, eye: curEye, bioDefectCause, presbyCase, bifocalOn,
@@ -8649,7 +9118,7 @@
       activePts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (activePts.size === 2) {
         const ps = Array.from(activePts.values()), d = Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y);
-        if (lastPinchDist > 1 && d > 1) { cam.tDist = Math.max(26, Math.min(180, cam.tDist * (lastPinchDist / d))); markDirty(true); }
+        if (lastPinchDist > 1 && d > 1) { cam.tDist = Math.max(26, Math.min(240, cam.tDist * (lastPinchDist / d))); markDirty(true); }
         lastPinchDist = d; return;
       }
       if (cam.drag) {
@@ -8658,7 +9127,7 @@
         cam.px = e.clientX; cam.py = e.clientY; markDirty(true); return;
       }
     }
-    if (!cam.drag && !theaterOn && (curMode === 'quiz' || curMode === 'biology' || curMode === 'physics')) {
+    if (!cam.drag && !theaterOn && (curMode === 'quiz' || curMode === 'biology' || curMode === 'physics' || curMode === 'anatomy')) {
       const hitId = pickOrganAt(e.clientX, e.clientY);
       canvas.classList.toggle('pickable', !!hitId);
       if (hitId !== hoverOrganId) { hoverOrganId = hitId; applyOrganHighlights(); markDirty(false); }
@@ -8673,12 +9142,15 @@
     if (wasClick && e.type === 'pointerup') {
       const hitId = pickOrganAt(e.clientX, e.clientY);
       if (curMode === 'quiz' && qType === 'click3d') { if (hitId) handleQuiz3dClick(hitId); }
-      else if (!theaterOn) { if (hitId) showInspectCard(hitId); else closeInspectCard(); }
+      else if (curMode === 'anatomy') {
+        if (hitId) { selectAnatPart(hitId, false); if (window.innerWidth <= 767 && !sidePanelOn) showInspectCard(hitId); }
+        else { anatSelectedId = null; closeInspectCard(); renderAnatomyInspector(); }
+      } else if (!theaterOn) { if (hitId) showInspectCard(hitId); else closeInspectCard(); }
     }
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (typeof tour !== 'undefined' && tour.active) tour.userCamOverride = true; cam.tDist = Math.max(26, Math.min(180, cam.tDist * Math.exp(e.deltaY * 0.0012))); markDirty(true); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (typeof tour !== 'undefined' && tour.active) tour.userCamOverride = true; cam.tDist = Math.max(26, Math.min(240, cam.tDist * Math.exp(e.deltaY * 0.0012))); markDirty(true); }, { passive: false });
   canvas.addEventListener('dblclick', () => setView(state.view, cam.smooth));
 
   /* ---------------- Main Dirty-Flag Render Loop ---------------- */
@@ -8798,8 +9270,13 @@
   /* ---------------- URL Query Init & Public API ---------------- */
   const qs = new URLSearchParams(location.search);
   if (qs.has('lang') && I18N[qs.get('lang')]) lang = qs.get('lang');
-  if (qs.has('mode') && ['full', 'physics', 'concave', 'biology', 'quiz'].includes(qs.get('mode'))) curMode = qs.get('mode');
-  if (curMode === 'biology' || curMode === 'concave' || curMode === 'quiz') sidePanelOn = true;
+  if (qs.has('mode') && ['full', 'physics', 'concave', 'biology', 'anatomy', 'quiz'].includes(qs.get('mode'))) curMode = qs.get('mode');
+  if (curMode === 'biology' || curMode === 'concave' || curMode === 'quiz' || (curMode === 'anatomy' && window.innerWidth > 767)) sidePanelOn = true;
+  if (curMode === 'anatomy') {
+    stage2dOn = false; lensPipOn = false; labelsOn = window.innerWidth > 767;
+    if (qs.has('explode')) { const ev = Number(qs.get('explode')); if (Number.isFinite(ev)) explodeAmount = Math.max(0, Math.min(1, ev > 1.01 ? ev / 100 : ev)); }
+    if (qs.get('xray') === '1') anatViewMode = 'xray';
+  }
   if (qs.has('eye') && EYE_DEFS[qs.get('eye')]) curEye = qs.get('eye');
   if (qs.has('pcase') && (qs.get('pcase') === 'only' || qs.get('pcase') === 'bifocal')) presbyCase = qs.get('pcase');
   if (curMode === 'biology') {
@@ -8843,6 +9320,7 @@
   if (qs.has('raymode') && (qs.get('raymode') === 'beam' || qs.get('raymode') === 'object')) rayDisplayMode = qs.get('raymode');
   if (qs.get('color') === '1') { const w = $('bioColorWrap'); if (w) w.open = true; }
   if (qs.get('labels') === '1' && curMode !== 'quiz' && curMode !== 'concave') labelsOn = true;
+  else if (qs.get('labels') === '0') labelsOn = false;
   if (qs.get('pipmode') === 'view' || qs.get('pipmode') === 'lens' || qs.get('pipmode') === 'pupil') {
     pipMode = qs.get('pipmode');
     if (!qs.has('pip')) lensPipOn = true;
@@ -8893,6 +9371,8 @@
     get ccvState() { return { u: ccvIsInf ? Infinity : ccvU, uFinite: ccvU, isInf: ccvIsInf, f: ccvF, ho: ccvHo, geom: ccvGeom }; },
     get rayGroups() { return { axialBeamVis: rayGroup.visible, principalVis: principalGroup.visible, arrowsVis: arrowsGroup.visible, pRay1Vis: pRay1.solid.visible, pRay2Vis: pRay2.solid.visible, pRay3Vis: pRay3.solid.visible, getPRay1Pts: () => Array.from(pRay1.solid.geometry.attributes.position?.array || []), getPRay3Pts: () => Array.from(pRay3.solid.geometry.attributes.position?.array || []), getAxial0Pts: () => Array.from(rays[0][0].geometry.attributes.position?.array || []) }; },
     get theater() { return theaterOn; }, get underwaterOn() { return underwaterOn; }, get eyeGhostOn() { return eyeGhostOn; }, get sidePanelOn() { return sidePanelOn; }, get stage2dOn() { return stage2dOn; }, get lensPipOn() { return lensPipOn; }, get pipMode() { return pipMode; }, get pipOrient() { return pipOrient; }, get irisMusclesOn() { return irisMusclesOn; }, get stage2dOpen() { return isStage2dOpen(); }, get s2Geom() { return s2Geom; }, get s2Zoom() { return s2Zoom; }, get ccvZoom() { return ccvZoom; }, get s2SplitFrac() { return s2SplitFrac; }, get labelsOn() { return labelsOn; },
+    get anatomy() { return { explodeAmount, anatViewMode, anatEomVisible, anatFilter, anatSelectedId, anatIsolatedPart, hiddenParts: Array.from(anatHiddenParts), partCount: ANAT_PARTS.length }; },
+    setExplode, setAnatViewMode, setAnatEomVisible, toggleAnatPartHidden, setAnatIsolatedPart, selectAnatPart,
     get quiz() { return { qType, qIdx, qScore, qAnswered, summaryOn: quizSummaryOn, clickCount: QUIZ_CLICK_QS.length, mcCount: QUIZ_MC_QS.length, target: qType === 'click3d' ? QUIZ_CLICK_QS[qIdx % QUIZ_CLICK_QS.length].target : QUIZ_MC_QS[qIdx % QUIZ_MC_QS.length].ans }; },
     switchMode, setEye, setPresbyCase, setS2ViewMode, setCorrObjStyle, applyOneClickCorrection, getDefectPoints, setA, setAutoAcc, setAccSpeed, startAccPlayback, triggerAutoAccPlay, setRayDisplayMode, setPupil, setU, setUValue, setObjHeight, setObjectParams, setFL, doAutoFix, setView, applyLang,
     setTheater, setSidePanel, setStage2d, setLabels, setLensPip: (on) => { lensPipOn = !!on; paint(); }, setPipMode, setPipOrient, lensVisT,
@@ -8925,6 +9405,30 @@
       return { bifocalVis: specLensGroup.userData.bifocal.visible, specVirtVis: specVirtGroup.visible, virtArrowVis: specVirtGroup.userData.virtArrow.shaft.visible, nearObjArrowVis: specVirtGroup.userData.nearObjArrow.shaft.visible, activeVirtKind: dp.activeVirtKind, farPtCm: dp.farPtCm, nearPtCm: dp.nearPtCm, virtScreenX, virtScreenY, virtInViewport, specVirtTagVis, specVirtClearOfPip };
     },
     setCutawayMode, showInspectCard, resetAll,
+    getAnatDebug: () => {
+      if (!glbRoot) return null;
+      glbRoot.updateMatrixWorld(true);
+      const wz = (m) => { if (!m) return null; const v = new T.Vector3(); m.getWorldPosition(v); return +v.z.toFixed(2); };
+      const scMat = glbParts.Sclera_Cutaway ? glbParts.Sclera_Cutaway.material : null;
+      const lensMat = glbParts.Lens ? glbParts.Lens.material : null;
+      const corneaLabel = (window.__v2Labels || []).find((l) => l.id === 'cornea') || null;
+      return {
+        corneaZ: wz(glbParts.Cornea_Cutaway),
+        lensZ: wz(glbParts.Lens),
+        retinaZ: wz(glbParts.Retina_Cutaway),
+        foveaZ: wz(glbParts.Fovea_Macula),
+        vesselsZ: glbCustomAnatomy?.blindSpotVessels ? wz(glbCustomAnatomy.blindSpotVessels.group) : null,
+        scleraZ: wz(glbParts.Sclera_Cutaway),
+        nerveZ: wz(glbParts.Optic_Nerve),
+        scleraOpacity: scMat ? +scMat.opacity.toFixed(2) : null,
+        scleraColor: scMat && scMat.color ? scMat.color.getHexString() : null,
+        lensOpacity: lensMat ? +lensMat.opacity.toFixed(2) : null,
+        scleraVis: glbParts.Sclera_Cutaway ? glbParts.Sclera_Cutaway.visible : null,
+        lensVis: glbParts.Lens ? glbParts.Lens.visible : null,
+        raysVis: rayGroup.visible || principalGroup.visible || arrowsGroup.visible,
+        corneaLabelX: corneaLabel ? +corneaLabel.x.toFixed(1) : null,
+      };
+    },
     simulateClick3d: (organId) => handleQuiz3dClick(organId),
     getOrganMeshes: () => Object.values(glbParts).filter((m) => m.userData.organId).map((m) => ({ name: m.name, organId: m.userData.organId })),
   };
@@ -8935,6 +9439,7 @@
     applyStage2dHeight(false);
     syncMobileTourLayout();
     updateCameraOffset();
+    applyExplodePositions();
     applyViewLook(true); place();
     if (isStage2dOpen()) drawS3Imaging();
     if (curMode === 'concave') drawConcaveLab();
