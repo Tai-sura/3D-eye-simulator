@@ -1,9 +1,9 @@
 # 3D 眼球模擬器（HKDSE Physics × Biology）完整功能參考庫與防錯指南
 
 > **用途**：本文件同時作為 **(1) 現有功能規格參考庫**、**(2) 歷次踩坑 Postmortem 紀錄** 與 **(3) AI Agent 開發／維護防錯守則**，可直接提供給任何接手開發、除錯或製作同類 3D STEM 互動模擬器的 AI Agent 閱讀。  
-> **正式主程式**：[eye-v2.html](../eye-v2.html)（實測 `577,819 B` / `8,780` 行）  
-> **自動化驗證腳本**：[verify_v2.py](../scripts/verify_v2.py)（實測 `85,751 B` / `1,066` 行）  
-> **推廣部署目標**：`UniPlusEducation/promotion-tools`（`main` 分支，目錄 `cross-topic/3d-eye-simulator/`；公開頁面：`https://www.unipluseducation.com/ai-learning/humaneyesoptics`）
+> **正式主程式**：[eye-v2.html](../eye-v2.html)（實測 `588,014 B` / `8,953` 行；本地最新提交 `0c56d1f`）  
+> **自動化驗證腳本**：[verify_v2.py](../scripts/verify_v2.py)（實測 `91,060 B` / `1,142` 行）  
+> **推廣部署目標**：`UniPlusEducation/promotion-tools`（`main` 分支，最新推送 `3b04d2c`，目錄 `cross-topic/3d-eye-simulator/`；公開頁面：`https://www.unipluseducation.com/ai-learning/humaneyesoptics`）
 
 ---
 
@@ -11,13 +11,13 @@
 
 | 項目 | 實測規格 / 路徑 | 說明 |
 |---|---|---|
-| **單檔前端應用** | [eye-v2.html](../eye-v2.html)（`577,819 B`、`8,780` 行） | 原生 ES5/ES6 IIFE + Three.js，無構建步驟、可直接內嵌 Squarespace iframe 或 Cloudflare Pages |
+| **單檔前端應用** | [eye-v2.html](../eye-v2.html)（`588,014 B`、`8,953` 行） | 原生 ES5/ES6 IIFE + Three.js，無構建步驟、可直接內嵌 Squarespace iframe 或 Cloudflare Pages |
 | **3D 解剖模型** | `assets/human_eye.glb`（`864,112 B`，Draco 壓縮） | 16 部件解剖級左眼 GLB（`+X` 為顳側、沿 `x=0` 矢狀剖視）；透過 `file://` 開啟時自動降級為程序幾何眼（`modelMode = 'simple'`） |
 | **雙語導覽音訊** | `audio/tour_zh/*.mp3` + `audio/tour_en/*.mp3`（16 檔、合計 `2,874,898 B`） | 第 1–8 段獨立 MP3（粵語女聲／英語男聲），支援 HTTP `Range` 拖放跳秒與 `speechSynthesis` 離線退場 |
 | **3D 引擎與擴充** | `vendor/three/three.js`（r169 CommonJS、`1,315,715 B`）、`vendor/three/three-addons.js` | 由 `three.cjs` 更名為 `.js` 以確保 `application/javascript` MIME 與壓縮；離線零外部 CDN |
 | **預設首屏狀態** | 250 mm 近物 + `A = 4.0 D` + 視網膜清晰對焦 | 開啟呈現左側「晶狀體放大 / 瞳孔肌 / 成像清晰度」PiP 視窗、置中剖視 3D 眼球及下方 2D 光線圖，右側控制面板預設隱藏，角落附醫療免責聲明 |
 | **URL 深連結參數** | `?lang=zh\|en`、`?mode=full\|physics\|concave\|biology\|quiz`、`?eye=...`、`?pcase=only\|bifocal`、`?u=far\|inf\|near\|80`、`?u_mm=...`、`?ho=`、`?a=`、`?pupil=`、`?light=`、`?corr=1`、`?auto_acc=1`、`?raymode=`、`?labels=1`、`?panel=1\|0`、`?pip=1\|0`、`?pipmode=lens\|pupil\|view`、`?piporient=brain\|retina`、`?view=side\|iso\|lens\|front`、`?tour=1`、`?tstage=0..7` | 供 `site-check` 跨瀏覽器截圖、教師直接分享指定教案視角與 Playwright 自動化直達狀態 |
-| **自動化觀測 API** | `window.__ready`、`window.__app`（含 `renderer`）、`window.__v2` | 提供狀態唯讀屬性、`setTourProgress`、`triggerTourAutoAdvance`、`simulateClick3d`、`getFoveaStats`、`getSpecDebug` 等供回歸驗證 |
+| **自動化觀測 API** | `window.__ready`、`window.__app`（含 `renderer`）、`window.__v2` | 提供狀態唯讀屬性（含 `eyeGhostOn`、`tour.mobFolded`）、`setTourProgress`、`triggerTourAutoAdvance`、`simulateClick3d`、`getFoveaStats`、`getSpecDebug` 等供回歸驗證 |
 
 ---
 
@@ -53,7 +53,14 @@
   4. `4/8 瞳孔反射`（15s / 15s）— 正面強光縮瞳 ↔ 弱光擴瞳轉場，聯動瞳孔肌 PiP。
   5. `5/8 視網膜與色覺`（19s / 19s）— 去雜亂（關閉 15 個全域標籤），呈現石原氏 74 即時切換（正常／紅色盲／綠色盲）與大腦正像切換。
   6. `6/8 視力缺陷`（19s / 16s）— 三幕自動編舞（第 1 幕近視戴凹透鏡 → 第 2 幕遠視戴凸透鏡 → 第 3 幕 3/4 斜角展示雙焦鏡看遠↔看近），頂部自動停靠（`.top-dock`）完全避讓 `#stage2d`。
-  7. `7/8 光線三定律`（17s / 18s）— 對稱 $u = 2f$（`36 mm`）逐條開啟紅線 `Rule 1 (//→F′)`、綠線 `Rule 2 (O/N)`、橙線 `Rule 3 (F→//)` 與三線交會，附單線檢視捷徑。
+  7. `7/8 光線三定律`（17s / 18s）— 對稱 $u = 2f$（`36 mm`）逐條開啟紅線 `Rule 1 (//→F′)`、綠線 `Rule 2 (O/N)`、橙線 `Rule 3 (F→//)` 與三線交會，附單線檢視捷徑與 **眼球半透明淡化（Ghost Eyeball）** 切換。
+     - **眼球淡化（Ghost Eyeball · 方案 B）原因與效果**：
+       - **教學原因**：第 7 段故意把物放在對稱位置 $u = 2f$（`36 mm`），使凸透鏡三條主光線交會於視網膜後方的 $2F′$（大於眼軸 `L = 24 mm`）。若講解 Rule 1–3 時保持不透明全眼球與視網膜對焦提示，學生會誤以為「光線聚焦在視網膜後面也能看清」；因此於逐條講解三定律期間淡化外圍眼球組織，讓視線集中於晶狀體與三條光線的幾何規則，再於三線交會時回復實心全眼球回顧。
+       - **技術實作與視覺層次**：以布林態 `eyeGhostOn` 搭配 `ghostMatOrig`（`WeakMap` 記錄每個材質原本的 `{ transparent, opacity, depthWrite }`），由 `applyEyeGhostLook()` / `applyMeshGhost()` 同時套用至 16 部件 GLB 眼與程序降級幾何眼：
+         - **晶狀體（`lens`）**：保持主角可見度（`opacity >= 0.58`、`depthWrite = false`）。
+         - **角膜（`cornea`）**：保留柔和輪廓（`opacity >= 0.30`、`depthWrite = false`）。
+         - **視網膜／虹膜／鞏膜／視神經（`retina`/`iris`/`sclera`/`nerve`）**：依原透明度乘以 `0.12`（夾於 `0.04–0.14`、`depthWrite = false`）；其餘眼外肌與血管再乘以 `0.06` 退為虛影參考；同時在 `ghostActive` 時隱藏 `blurDisc` 與 `defocusLine`，避免散焦盤誤導定律講解。
+       - **自動編舞與防衛清除**：進入 Stage 7 時（非 instant `p < 0.86` ZH / `0.91` EN）與單擊 `Rule 1`/`2`/`3` 按鈕自動開啟 `eyeGhostOn = true`；進入「三線齊開全眼球回顧（`all`）」立即還原全不透明眼球並顯示完整光學交互；另提供「淡化眼球（專注透鏡）／顯示全眼球」手動切換鈕（`data-tact="rule-ghost"`）。在 `setTourStage()`、`setModeCore()`、`resetAll()` 與 `stopTour()` 強制重設 `eyeGhostOn = false` 並還原 `ghostMatOrig`，杜絕跨段或離場殘留透明眼。
   8. `8/8 放大縮小與反轉`（23s / 23s）— `∞ → >2f → 2f → f–2f → f → <f` 動態掃描，跨 $F$ 後紫色四性質全反轉橫幅強調，並附直達自測按鈕。
 - **語音同步三重聚光標示（Spotlight System）**：
   - **發光聚光膠囊與引線（`#tourSpotLayer`）**：依當前旁白進度每次只顯示 1–2 個結構名稱與動作副標，並自動避讓 `#tourOverlay`、`#lensPip`、`#stage2d` 與 3D 光學標籤。
@@ -69,11 +76,19 @@
 - **雙題庫與雙語 DSE 科目標籤（`#quizLoTag`）**：8 題「點擊 3D 器官結構（`/ 8`）」＋ 10 題「3D 情境選擇題（2×2 網格、`/ 10`）」，每題標註 `Bio`、`Phy` 或 `Bio × Phy 跨科`。
 - **完整評核體驗**：獨立作答狀態陣列 `quizState`（杜絕計分溢位）、可跳題圓點進度條 `#quizDots`、「← 上一題 / 下一題 / 查看成績」、自測時隱藏底部 `#examBanner` 防劇透、成績總結頁 `#quizSummary`（含得分百分比與點擊題目回跳 3D 情景複習），以及 `quizSnapshot` 關閉／`Esc` 狀態還原。
 
+### 6. 手機影院導覽模式（`≤ 767 px`，方案 A 精簡版安排）
+- **設計背景**：針對手機或 Squarespace 內嵌窄框（實測 `390×580 px`）過往在導覽時會同時堆疊 `#topBar`＋`#dock`＋雙語 6 行字幕＋多行 pills＋第 6–8 段 5 排 `#stage2d` 控制列，導致 3D 眼球被完全擠出畫面與標籤擁擠重疊。所有規則嚴格限定在 `@media (max-width:767px)` 與 `window.innerWidth <= 767`，對桌面／iPad（`>= 768 px`）零影響。
+- **四大精簡機制**：
+  1. **沉浸式外框收起**：`body.tour-active` 於 `≤ 767 px` 自動隱藏 `#topBar`、`#dock`、`#btnShow2dFloat`、`#btnShowSideFloat` 與 `#tourDragHandle`；若第 3–5 段顯示 `#lensPip`，自動上移至左上角精巧尺寸（`top: 8px; left: 8px; width: 156px`），把中央空間完整讓給 3D 眼球。
+  2. **底置緊湊單語導覽卡 ＋ 一鍵摺疊（`#tourFoldBtn`）**：手機導覽強制鎖定底部（停用 `.top-dock` 與卡體拖曳）；`startTour()` 在手機預設單語（`tour.bilingual = false`，退出時由 `tourSnapshot.bilingual` 還原）；隱藏重複 `#tourTitle`，將頂欄右側按鈕縮寫為「旁白／雙語／2D／▾／×」並設定 `.tourHeadL { min-width: 0 }` 杜絕徽章與按鈕撞字；點選 `#tourFoldBtn`（`tour.mobFolded` / `.mob-folded`）可收合字幕與動作列至僅約 `50 px` 的迷你進度＋播放列全螢幕看眼球；`#tourActions` 與 `#tourPills` 改為單行橫向滑動條並自動將當前章節置中，且 `pointerdown` 排除拖卡干擾以免劫持橫向觸控滑動。
+  3. **第 6–8 段純光路 2D 帶狀條 ＋ `2D` 快捷切換（`#tour2dBtn`）**：手機第 6–8 段開啟 `#stage2d` 時，隱藏內部 5 排手動滑桿、工具列與表格（`#s2SplitBar`、`#bio2dBar`、`#bio2dPlayBar`、`.s2CtrlBar`、`.d2Head`、`#s3LiveLine`、`#s3TblDetails`），只保留 **`94 px` 2D 光路畫布**＋**單行截斷 `#s3ExamLine` 摘要**，透過 `syncMobileTourLayout()` 動態寫入 `--tour-mob-h`（`ov.offsetHeight + 14`）緊貼導覽卡上方；頂欄附手機專用 `#tour2dBtn` 可隨時收放 2D 帶狀條。
+  4. **3D 相機動態對位與邊緣標籤去雜訊**：`updateCameraOffset()` 納入 `#tourOverlay` 上緣與 `topClear = 8`，`framing()` 針對短螢幕（`< 680 px`）調整縮放比例確保第 1–8 段眼球完整置中於上方剩餘空間；`layoutOpticalLabels()` 在手機導覽隱藏外圍易切邊的長標籤（`2F`、`2F′`、`obj`、`specVirt`、`specNearObj`），保留核心 `F`、`N`、`F′`、`像點`、`bfZone` 與 $\Delta n$ 徽章，`layoutTourSpotlight()` 亦配合調整上下安全界線。
+
 ---
 
-## 三、歷次中過的錯誤總整理（Postmortem Catalog，共 24 項）
+## 三、歷次中過的錯誤總整理（Postmortem Catalog，共 27 項）
 
-以下全部條目均源自本專案 git 提交（`3ff296e` → `bde3daf`）與實測審查紀錄，依根因分為五大類：
+以下全部條目均源自本專案 git 提交（`3ff296e` → `0c56d1f`）與實測審查紀錄，依根因分為五大類：
 
 ### A. 光學模型與教學文案類
 | # | 問題現象 | 根本原因 | 已實施的修正解法 |
@@ -84,6 +99,7 @@
 | **A4** | $u < f$ 時橙色 Rule 3 光線錯亂、頂部延展方向錯置，且虛像時離焦條顯示「離焦 `-60 mm`」 | $u < f$（成正立放大虛像）時 $F$ 在物與透鏡之間，Rule 3 未切換為「過 $F$ 射向透鏡上緣／反向延展」，且離焦公式硬套 `v - L` | 依 `u < f` 分段重寫主光線斜率與虛擬反向延長線幾何；虛像或 $v \le 0$ 時改為顯示「虛像：無法聚焦於視網膜」而非 `v - L` 負值 |
 | **A5** | 生物「⚠ 未調節」模式（`u=250, A=0`）底部橫幅卻講「看遠物：睫狀肌舒張」；老花選單/側欄與遠視混淆 | 橫幅文案用 `state.A > 0.25` 判斷近／遠物，未先判斷 `curU`；文案曾同時將老花寫成「年老遠視」 | 先判斷 `curU === 'far'` 再判是否已調節；嚴格區分遠視（先天眼軸過短／屈光不足，無關年齡）與老花（年老晶狀體彈性下降），並更新「老花・看遠（清晰）」對應敘述 |
 | **A6** | 黃斑稱「位於光軸且只含視錐細胞」、3D Mesh 誤畫在鼻側（`-X`）、且全頁無醫療免責及左眼方向標記 | 解剖文字沿用過度簡化詞句，Blender GLB 原始 `Fovea_Macula` 誤偏 `-X`、未補免責聲明及左右眼方位註明 | 更正黃斑位於顳側 `5°` 視軸、區分中央凹與黃斑周邊；移動並放大顳側黃斑貼片實測角度；補全頁首/側欄/自測醫療免責及 `左眼（+X 顳側）` 標示 |
+| **A7** | 導覽第 7 段 $u=2f$ 示範凸透鏡 Rule 1–3 時，不透明全眼球令學生誤會「焦點落在視網膜後（$2F′$）也能看清」 | 導覽沿用一般解剖全不透明眼殼，焦點遠超眼軸 `24 mm` 時仍顯示實心眼球與失焦視覺背景 | 實作 **方案 B 眼球淡化（`eyeGhostOn`）**：逐條畫 Rule 1–3 時突顯晶狀體（`>=0.58`）並淡化視網膜／鞏膜至 `0.04–0.14` 且隱去散焦盤；三線交會時自動回顧全眼球，並補手動切換與跨段清除 |
 
 ### B. 3D 渲染、幾何與深度緩衝類
 | # | 問題現象 | 根本原因 | 已實施的修正解法 |
@@ -111,6 +127,8 @@
 | **D3** | 自測卡片標題列「📝 3D 情境選擇題」被截成 `...`；舊版 2D 物距區間按鈕亮燈失效 | 全局 `.segRow button { flex: 1 }` 強迫寬度懸殊的兩鈕平分空間觸發 ellipsis；HTML `data-reg` 用 `'2f'/'3f'` 而 JS `classifyImaging` 回傳 `'eq_2f'/'gt_2f'` | 為 `#quizTypeSeg button` 指定 `flex: 0 0 auto; white-space: nowrap`；統一 `data-reg` 鍵值映射，確保每個區間即時反白 |
 | **D4** | 由生物近視切往物理／完整版時殘留近視；自測時底部 `#examBanner` 直接劇透答案且多次重玩分數可破 10/10 | `switchMode` 未對離開隔離模式執行狀態重置；自測卡沒關掉 `#examBanner` 且僅靠單一 `qScore++` 累加、無「已作答表」 | 進入隔離或切換出 `biology`/`quiz` 時執行乾淨重置與 `quizSnapshot` 還原；加 `body.quiz-mode #examBanner { display: none!important }`；以每題陣列 `quizState` 重算總分並強制分母依題庫長度顯示 |
 | **D5** | iPad `1180×820` 下 `#stage2d` 底部被裁切需內捲；全頁 `range` 缺 `aria-label` 與小於 `44×44 px` 觸控目標 | 2D 區內距＋表格展開撐高 `scrollHeight > clientHeight`；無障礙標籤缺失 | 緊湊化 `1180px` 邊距保證 `scrollH === clientH`；補齊全部 `8` 條 slider 的雙語 `aria-label`，以 padding 擴大觸控熱區並統一所有 `zonules` 為 `suspensory ligaments` |
+| **D6** | 手機窄屏（`390×580`）導覽時字幕卡過高、第 6–8 段 `#stage2d` 連頂欄完全擠出 3D 眼球；`#tourOverlay` 不納入相機避讓 | `updateCameraOffset()` 手機分支未讀取 `#tourOverlay` 邊界；手機同時疊放 `#topBar`、`#dock`、`top-dock` 導覽卡與 5 排 `#stage2d` 控制列，且多行 pills 折 3 行 | 實作 **手機影院導覽模式（`≤ 767 px`）**：隱藏頂/底欄、底鎖單語預設與可摺疊卡（`--tour-mob-h` 動態頂起 `94 px` 純光路 2D 帶狀條）、橫向滾動條、`tourVis` 相機重對位與去雜訊邊緣 `.optTag` |
+| **D7** | `390 px` 窄屏導覽標題列出現單字截斷殘字「`視`」，且加入「`2D 圖`」鈕後「`<`」按鈕撞字蓋住「`6/8 · 視力缺陷`」尾字 | `#tourBadge` 與 8 個固定全寬按鈕（含「粵語旁白／雙語字幕／2D 圖」）寬度逼近 `374 px`，強壓 `.tourHeadL` 內的 `#tourTitle` 至只剩 1 字並令按鈕左溢重疊徽章 | 手機（`≤ 767 px`）隱藏重複 `#tourTitle`、右欄按鈕改用短標「`旁白`／`雙語`／`2D`」、設定 `.tourHeadL { min-width: 0 }` 配合 `#tourBadge` 截斷護欄，並於 `verify_v2.py` 加入 `badge.right <= headR.left - 1` 幾何斷言 |
 
 ### E. 資產、部署與測試工程類
 | # | 問題現象 | 根本原因 | 已實施的修正解法 |
@@ -140,6 +158,8 @@
 - [ ] **固定執行管線順序**：任何一幀的疊層定位必須嚴格遵循：
   `place()（更新相機） → layoutLabels()（解剖標籤） → layoutOpticalLabels()（計算所有 .optTag 螢幕矩形） → layoutTourSpotlight()（讀取最新 .optTag 進行避讓） → updateTourFx()（更新 3D 光環與呼吸脈衝）`
 - [ ] **Z-Index 與偏移留白分層**：聚光 SVG 線／點（`z-index: 4`）不可蓋過純文字參考標記 `#optLabLayer`（`z-index: 5`）；`F`/`F′`/`像點` 標籤垂直偏移 `dy` 須大於聚光光環半徑（`>= 26 px`）。
+- [ ] **暫態材質淡化必須以 `WeakMap` 備份與強制復位**：如眼球淡化（`eyeGhostOn`），不可直接寫死材質預設值，必須於 `WeakMap` 保存進入前 `{ transparent, opacity, depthWrite }`，並於切段／換模式／`resetAll()` 同步關閉旗標與復原。
+- [ ] **手機窄屏（`390×580`）邊界與觸控護欄**：手機橫向捲動條（`#tourActions`、`#tourPills`）必須在父容器 `pointerdown` 排除目標檢查，避免被整卡拖曳攔截；自動化測試必須實測標題徽章不壓鈕（`badge.right <= headR.left - 1`）、2D 區不壓導覽卡（`s2.bottom <= ov.top + 2`）與零橫向溢出（`scrollWidth <= innerWidth + 1`）。
 
 ### 4. 三層自動化驗收標準（缺一不可）
 每次改動發布前，必須在**最後一次編輯之後**按順序跑完以下三關並確認全過：
@@ -150,3 +170,65 @@
 ### 5. 多工具共用 Repo 部署守則
 - 測試期間禁止把兩個高併發 Playwright／`site-check` 腳本同時打在同一個單執行緒開發伺服器上，應使用 `concurrency: 1` 序列執行；完成驗收後立刻關閉 daemon。
 - 推送推廣庫 `UniPlusEducation/promotion-tools` 時，**永遠執行 `git pull --ff-only origin main`**、僅複製目標檔案至 `cross-topic/3d-eye-simulator/`，並核對 `git diff --stat` 確認未波及同 Repo 其他工具；禁止推送任何實驗檔案或舊 private repo。
+
+---
+
+## 五、對應開發技能與現有參考資料索引（Skills & Reference Matrix）
+
+為方便日後其他 AI Agent 接手維護本模擬器，或以此架構開發其他 **DSE 數理科 3D 互動模擬器**（如拋體運動、波與光譜、分子幾何、電路磁場等），以下整理本工作區現有的 **技術規格書** 與 **必讀 Agent 技能（Skills）**。
+
+### 5.1 本專案既有參考資料（`references/` 共 7 份＋根目錄指南）
+
+| 文件 | 核心內容 | 何時必須查閱 |
+|---|---|---|
+| **[3d-eye-simulator-playbook.md](./3d-eye-simulator-playbook.md)** | 全功能清單、27 項踩坑 Postmortem 與防錯規範（即本手冊） | **每次接手第一步**：掌握現有架構、`window.__v2` API 與已知地雷 |
+| **[README.md](./README.md)** | 參考包總覽與環境工具啟動清單（`.venv-3d`、Blender MCP、`gltf-transform`） | 檢查環境依賴、Blender 外掛路徑或 Tripo 金鑰設定時 |
+| **[ocular-anatomy-optics-spec.md](./ocular-anatomy-optics-spec.md)** | Gullstrand / Navarro 生物常數、解剖層級、雙病因屈光缺損、視錐光譜與薄透鏡／模糊圓公式 | 修改任何光學公式、眼球焦度（`55.67 D`）、雙焦鏡或生物解剖描述前 |
+| **[s3-lens-imaging-spec.md](./s3-lens-imaging-spec.md)** | 物理透鏡三條作圖定律、`u` 區間成像表、2D（$n=1$）與 3D 減光眼（$n'=1.336$）雙模型對接規範 | 調整 `#stage2d`、`#concaveStage` 或物理口訣／虛像標註邏輯前 |
+| **[threejs-eye-rendering-guide.md](./threejs-eye-rendering-guide.md)** | Three.js `MeshPhysicalMaterial` 角膜/晶狀體透射、`RoomEnvironment`、Stencil 剖面封口、虹膜/黑色素 Shader、Draco/KTX2 與 SVG/HTML 引線標籤 | 調整 3D 眼球光影、剖視材質、Z-fighting、淡化著色或標籤碰撞時 |
+| **[blender-tripo-asset-pipeline.md](./blender-tripo-asset-pipeline.md)** | Blender 5.3 ＋ Tripo3D API v3 ＋ `gltf-transform` 端到端資產管線、解剖拆網格、PBR 烘焙與 Windows `toktx` | 重製、修補或拆分 `assets/human_eye.glb` 部件與壓縮貼圖時 |
+| **[open-3d-anatomy-sources.md](./open-3d-anatomy-sources.md)** | 開源解剖庫（Z-Anatomy、NIH 3D、BodyParts3D）授權、Three.js 官方對照範例與科學互動標竿 | 為新器官／生物專題尋找授權乾淨的基礎網格來源時 |
+| **[ux-pedagogy-checklist.md](./ux-pedagogy-checklist.md)** | 教學互動 UX 檢查表（對標 Bartosz Ciechanowski 與 BioDigital Human，微調反饋／雙語／零遮擋原則） | 設計新導覽章節、手機版互動或浮動測驗卡介面時 |
+| **[../README.md](../README.md)** | 專案對外總覽、網址、URL 參數表與實際檔案規格指標 | 確認入口關係、離線開法與 `promotion-tools` 部署路徑時 |
+
+### 5.2 所需對應技能清單（Blender 5.x ／ Three.js ／ 品管工程）
+
+#### A. Blender 5.x 與 3D 模型資產管線（專案環境 Core）
+| 技能名稱 | 位置／類型 | 核心職責與對應專案任務 |
+|---|---|---|
+| **`blender-core`** | 全域技能 (`~/.gemini/config/skills/blender-core/SKILL.md`) | Blender 5.2+ 基礎操作：MCP 即時連線或 headless CLI `bpy`、Context override 與節點查表；**任何 `.blend`／`bpy` 任務首讀** |
+| **`blender-5-api`** | 全域技能 (`~/.gemini/config/skills/blender-5-api/SKILL.md`) | **Blender 4.5 / 5.3 API 避坑守則**：Principled BSDF v2 socket 名稱、Slotted Actions、EEVEE ID 變更、Cycles OPTIX/AgX 與無頭 `bmesh` 記憶體安全 |
+| **`scripting-blender-scenes`** | 全域技能 (`~/.gemini/config/skills/scripting-blender-scenes/SKILL.md`) | 以程式驅動場景、骨架／動畫／切割／接觸面精準度驗證（特別用於無 Viewport 時查核位置或修復共面穿插） |
+| **`blender-asset-qa`** | 全域技能 (`~/.gemini/config/skills/blender-asset-qa/SKILL.md`) | **資產匯出前強制 QA Gate**：自動掃描 Z-fighting、懸浮部件、法線翻轉、非流形邊、未套用縮放（`Apply Scale`）、UV／權重異常並輸出多角度審視表 |
+| **`blender-lighting-lookdev`** ／ **`blender-rendering`** | 全域技能 (`~/.gemini/config/skills/blender-lighting-lookdev/`, `blender-rendering/`) | 3 點布光、HDRI、Cycles/AgX 色彩管理與多視角靜幀／轉盤算圖（適合烘焙高質感預覽圖與驗證材質） |
+| **`capybala-bpy-qa`** | 全域技能 (`~/.gemini/config/skills/capybala-bpy-qa/SKILL.md`) | 自動化 `bpy` 穿插（clipping）／懸浮／間距定量掃描與校正曝光檢查 |
+| **`tripo-3d-pipeline`** | **工作區專屬技能** ([SKILL.md](../.agents/skills/tripo-3d-pipeline/SKILL.md)) | 串接 `.venv-3d` Tripo3D API v3 SDK（[generate_tripo_asset.py](../.agents/skills/tripo-3d-pipeline/scripts/generate_tripo_asset.py)）、Blender 5.3 多網格拆分（例如分離虹膜／角膜／視網膜）與 `gltf-transform` 網頁壓縮 |
+| **MCP 與 CLI 輔助工具** | `blender` MCP (`mcp-for-blender`) ＋ `@gltf-transform/cli` (`4.5.1`) | 即時操控開啟中的 Blender 5.3 場景，匯出後執行 `gltf-transform inspect` / `draco` / `webp` 壓縮與檢查 `assets/human_eye.glb` |
+
+#### B. Three.js 互動場景與 Web 光學呈現
+| 技能名稱 | 位置／類型 | 核心職責與對應專案任務 |
+|---|---|---|
+| **`threejs-fundamentals`** | 全域技能 (`~/.gemini/config/skills/threejs-fundamentals/SKILL.md`) | 場景、相機視角（含 `camera.setViewOffset` 偏置取景）、Renderer 色調映射、動畫迴圈與物件階層清理 |
+| **`threejs-geometry`** | 全域技能 (`~/.gemini/config/skills/threejs-geometry/SKILL.md`) | 程序幾何眼球（`modelMode = 'simple'` 降級模式）、光線線段、透鏡雙凹／雙凸輪廓、雙焦下區子片幾何 |
+| **`threejs-materials`** | 全域技能 (`~/.gemini/config/skills/threejs-materials/SKILL.md`) | 角膜／晶狀體半透明與光學反射設定（嚴防將 `MeshPhysicalMaterial` 的 `clearcoat` 誤加到 `MeshStandardMaterial`）、`eyeGhostOn` 淡化與 `polygonOffset` 分層 |
+| **`threejs-lighting`** ／ **`threejs-textures`** | 全域技能 (`~/.gemini/config/skills/threejs-lighting/`, `threejs-textures/`) | `RoomEnvironment` IBL 亮度調控、視盤血管紋理、色彩空間與 Canvas 貼圖（模糊清晰度模擬／石原氏色盲盤） |
+| **`threejs-loaders`** ／ **`threejs-asset-pipeline`** | 全域技能 (`~/.gemini/config/skills/threejs-loaders/`, `threejs-asset-pipeline/`) | `GLTFLoader` ＋ `DRACOLoader` 載入 `human_eye.glb`、離線 CommonJS `three.js` 包裝與資產大小／貼圖顯存控管 |
+| **`threejs-interaction`** ／ **`threejs-animation`** | 全域技能 (`~/.gemini/config/skills/threejs-interaction/`, `threejs-animation/`) | 軌道相機阻尼＋`setCustomCamera` 導覽軌道插值、Raycasting 23 個器官點擊識別與自測選取、多觸點捏合縮放 |
+| **`threejs-shaders`** ／ **`threejs-postprocessing`** | 全域技能 (`~/.gemini/config/skills/threejs-shaders/`, `threejs-postprocessing/`) | 自訂光學暈影、散焦模糊圓著色或進階色覚模擬 shader 擴充 |
+| **`threejs-performance`** ／ **`threejs-scene`** ／ **`exploded-view`** | 全域技能 (`threejs-performance/`, `threejs-scene/`, `exploded-view/`) | Draw calls 與貼圖記憶體最佳化、`render-on-demand`（`markDirty`）省電渲染、矢狀剖面展開與標線避讓設計 |
+
+#### C. UI/UX、無障礙、廣東話配音與自動化品管
+| 技能名稱 | 位置／類型 | 核心職責與對應專案任務 |
+|---|---|---|
+| **`site-check`** | 全域技能 (`~/.gemini/config/skills/site-check/SKILL.md`) | 同時以真實無頭 Chromium + WebKit 測試 `1440`、`1180`、`390` 與 `reduced-motion`，檢查 console/page error、溢位、WebGL 畫布與產出總覽圖表 `sheet.jpg` |
+| **`ui-ux-pro-max`** ／ **`a11y-debugging`** | 全域技能 (`ui-ux-pro-max/`, `a11y-debugging/`) | 浮動卡片對比色板、44×44 px 觸控熱區、`aria-label`／`aria-expanded`／滑桿無障礙語意查核 |
+| **`canton-voice-agent`** | 全域技能 (`~/.gemini/config/skills/canton-voice-agent/SKILL.md`) | 導覽廣東話配音詞庫標音與音準檢查（MiniMax `speech-2.8-hd` 為主力＋字錯率／人耳驗收標準），用於重錄或新增導覽段 `audio/tour_zh/*.mp3` |
+| **`debugging-and-error-recovery`** ／ **`code-review`** | 全域技能 (`debugging-and-error-recovery/`, `code-review/`) | 根因排查（如時間軸跨段播舊音、Z-fighting）與交付前雙軸代碼審查 |
+
+### 5.3 AI Agent 接手／二創標準執行流程
+1. **先讀基線**：閱讀本手冊 [3d-eye-simulator-playbook.md](./3d-eye-simulator-playbook.md) §1–§4，再依任務打開 §5.1 對應的數值／渲染規格書（如光學改 `ocular-anatomy-optics-spec.md`、模型改 `blender-tripo-asset-pipeline.md`）。
+2. **依模組載入對應 Skill**：
+   - 修改 Blender `.blend`/`.glb` 結構：先讀 `blender-core` → `blender-5-api` → `blender-asset-qa`（若有自動腳本加讀 `scripting-blender-scenes`）。
+   - 修改網頁 Three.js 光線與材質：先讀 `threejs-fundamentals`、`threejs-materials`、`threejs-interaction`。
+   - 增補或重錄廣東話導覽音軌：先讀 `canton-voice-agent`。
+3. **執行 §4 四步驟 ＋ 三層自動化驗收**：`cap_*.py` 子代理純文字 Visual QA → `site-check`（Chromium＋WebKit 全寬度）→ 完整 `scripts/verify_v2.py` 領域 E2E 全過後，方可在清潔工作樹下推送至目標發佈庫。

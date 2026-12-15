@@ -6,7 +6,7 @@ This folder holds curated offline specifications, rendering patterns, asset pipe
 
 | Document | Purpose |
 |---|---|
-| [3d-eye-simulator-playbook.md](./3d-eye-simulator-playbook.md) | **完整功能參考庫、24 項實戰踩坑 Postmortem 紀錄與 AI Agent 防錯開發規範**（對齊線上現行版本 `eye-v2.html`） |
+| [3d-eye-simulator-playbook.md](./3d-eye-simulator-playbook.md) | **完整功能參考庫、27 項實戰踩坑 Postmortem 紀錄、Stage 7 眼球淡化／手機影院導覽規格與 AI Agent 防錯／技能索引**（對齊線上現行版本 `eye-v2.html`） |
 | [ocular-anatomy-optics-spec.md](./ocular-anatomy-optics-spec.md) | Biometric constants (Navarro/Gullstrand), anatomical part hierarchy, refractive defects, photoreceptor spectral curves, and exact thin-lens / blur-circle formulas |
 | [threejs-eye-rendering-guide.md](./threejs-eye-rendering-guide.md) | Three.js `MeshPhysicalMaterial` cornea/lens transmission, `RoomEnvironment` reflections, stencil clipping caps, GLSL pupil/melanin/cataract shaders, Draco/KTX2 loaders, and HTML+SVG callouts |
 | [blender-tripo-asset-pipeline.md](./blender-tripo-asset-pipeline.md) | End-to-end Blender 5.3 + Tripo3D API v3 + `gltf-transform` asset workflow, multi-mesh eye structure, PBR map baking, and Windows `toktx` setup |
@@ -16,9 +16,10 @@ This folder holds curated offline specifications, rendering patterns, asset pipe
 
 ## Installed Skills & Tools in This Environment
 
-- **Global Three.js Skills (`~/.gemini/config/skills/`)**:
-  - `threejs-fundamentals`, `threejs-geometry`, `threejs-materials`, `threejs-lighting`, `threejs-textures`, `threejs-animation`, `threejs-loaders`, `threejs-shaders`, `threejs-postprocessing`, `threejs-interaction`, `threejs-asset-pipeline`, `threejs-performance`, `threejs-react-three-fiber`
-  - `threejs-scene`, `exploded-view`, `site-check`, `scroll-film`, `frame-capture`
+- **Global Blender 5.x & Three.js / QA Skills (`~/.gemini/config/skills/`)**:
+  - **Blender 5.x**: `blender-core`, `blender-5-api`, `scripting-blender-scenes`, `blender-asset-qa`, `blender-lighting-lookdev`, `blender-rendering`, `capybala-bpy-qa`
+  - **Three.js**: `threejs-fundamentals`, `threejs-geometry`, `threejs-materials`, `threejs-lighting`, `threejs-textures`, `threejs-animation`, `threejs-loaders`, `threejs-shaders`, `threejs-postprocessing`, `threejs-interaction`, `threejs-asset-pipeline`, `threejs-performance`, `threejs-react-three-fiber`, `threejs-scene`, `exploded-view`
+  - **QA, UI & Voice**: `site-check`, `ui-ux-pro-max`, `a11y-debugging`, `canton-voice-agent`, `debugging-and-error-recovery`, `scroll-film`, `frame-capture`
 - **Workspace Skill (`.agents/skills/`)**:
   - `tripo-3d-pipeline` — uses `.venv-3d` (`tripo3d==1.0.1` API v3 SDK) and [generate_tripo_asset.py](../.agents/skills/tripo-3d-pipeline/scripts/generate_tripo_asset.py)
 - **Global MCP (`~/.gemini/config/mcp_config.json`)**:
