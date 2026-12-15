@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23070d1a'/><ellipse cx='32' cy='32' rx='22' ry='14' fill='none' stroke='%2338bdf8' stroke-width='4'/><circle cx='32' cy='32' r='8' fill='%23fbbf24'/><circle cx='32' cy='32' r='3.5' fill='%23070d1a'/></svg>">
 <title>DSE 3D 眼球模擬器 · HKDSE Physics &amp; Biology</title>
 <style>
   :root{
@@ -625,8 +626,8 @@
     .tourSubPri{font-size:11px;line-height:1.36;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
     .tourSubSec{font-size:9.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .tourSubSec[hidden]{display:none}
-    #dock,body.side-hidden #dock{top:86px;bottom:auto;left:10px;right:10px;transform:none;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:3px;transition:none}
-    #dock button{padding:4px 7px;font-size:10px;flex:0 0 auto}
+    #dock,body.side-hidden #dock{top:86px;bottom:auto;left:10px;right:10px;transform:none;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:1px;padding:3px 2px;transition:none}
+    #dock button{padding:4px 4px;font-size:9.5px;flex:0 0 auto;white-space:nowrap}
     body.theater #dock{left:10px;top:auto;bottom:12px}
     #btnShowSideFloat{display:none!important}
     #sidePanel{left:10px;right:10px;top:auto;bottom:6px;width:auto;max-height:38vh;z-index:5}
@@ -668,6 +669,7 @@
     #anatPartList{max-height:170px}
     #explodeRayBanner{top:124px;font-size:10px;padding:3px 9px}
   }
+  @media (max-width:400px){#dock button{padding:4px 3px;font-size:9px}}
   @media (pointer:coarse) and (min-width:768px){
     .segRow button,.ctaBtn{min-height:42px}
     .xBtn{min-width:38px;min-height:38px}
@@ -6523,7 +6525,16 @@
     ctx.save(); ctx.strokeStyle = 'rgba(242,171,130,0.72)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(6 + irisTxtW + 3, irisLblY); ctx.lineTo(irisTargetX, irisLblY); ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = 'rgba(158,197,255,0.82)'; ctx.fillText(isBio ? t.pipGhostLblBio : t.pipGhostLbl, 6, H - 7);
+    {
+      // Caption on an opaque chip so lens/ciliary/iris lines never run through the text
+      const ghostTxt = isBio ? t.pipGhostLblBio : t.pipGhostLbl;
+      const gw = Math.min(W - 4, ctx.measureText(ghostTxt).width + 8);
+      ctx.save();
+      ctx.fillStyle = 'rgba(7,14,29,0.94)';
+      ctx.fillRect(2, H - 15, gw, 15);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(176,210,255,0.95)'; ctx.fillText(ghostTxt, 6, H - 7.5, Math.max(20, W - 12));
+    }
     positionLensPip();
   }
 
