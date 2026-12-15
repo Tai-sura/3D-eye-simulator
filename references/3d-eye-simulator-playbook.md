@@ -1,9 +1,10 @@
 # 3D 眼球模擬器（HKDSE Physics × Biology）完整功能參考庫與防錯指南
 
 > **用途**：本文件同時作為 **(1) 現有功能規格參考庫**、**(2) 歷次踩坑 Postmortem 紀錄** 與 **(3) AI Agent 開發／維護防錯守則**，可直接提供給任何接手開發、除錯或製作同類 3D STEM 互動模擬器的 AI Agent 閱讀。  
-> **正式主程式**：[eye-v2.html](../eye-v2.html)（實測 `588,014 B` / `8,953` 行；本地最新提交 `0c56d1f`）  
-> **自動化驗證腳本**：[verify_v2.py](../scripts/verify_v2.py)（實測 `91,060 B` / `1,142` 行）  
-> **推廣部署目標**：`UniPlusEducation/promotion-tools`（`main` 分支，最新推送 `3b04d2c`，目錄 `cross-topic/3d-eye-simulator/`；公開頁面：`https://www.unipluseducation.com/ai-learning/humaneyesoptics`）
+> **正式主程式**：[eye-v2.html](../eye-v2.html)（實測 `621,291 B` / `9,469` 行；本地與內測提交 `af6b226`）  
+> **自動化驗證腳本**：[verify_v2.py](../scripts/verify_v2.py)（實測 `96,424 B` / `1,214` 行）  
+> **推廣部署目標**：`UniPlusEducation/promotion-tools`（`main` 分支，最新推送 `edf7415`，目錄 `cross-topic/3d-eye-simulator/`；正式公開頁面：`https://www.unipluseducation.com/ai-learning/humaneyesoptics`）  
+> **內測預覽環境（Staging）**：`Tai-sura/3D-eye-simulator`（`main` 分支，測試頁面：`https://tai-sura.github.io/3D-eye-simulator/eye-v2.html`）
 
 ---
 
@@ -11,24 +12,25 @@
 
 | 項目 | 實測規格 / 路徑 | 說明 |
 |---|---|---|
-| **單檔前端應用** | [eye-v2.html](../eye-v2.html)（`588,014 B`、`8,953` 行） | 原生 ES5/ES6 IIFE + Three.js，無構建步驟、可直接內嵌 Squarespace iframe 或 Cloudflare Pages |
+| **單檔前端應用** | [eye-v2.html](../eye-v2.html)（`621,291 B`、`9,469` 行） | 原生 ES5/ES6 IIFE + Three.js，內嵌 SVG favicon（0 個 `/favicon.ico` 404），無構建步驟、可直接內嵌 Squarespace iframe 或 Cloudflare Pages |
 | **3D 解剖模型** | `assets/human_eye.glb`（`864,112 B`，Draco 壓縮） | 16 部件解剖級左眼 GLB（`+X` 為顳側、沿 `x=0` 矢狀剖視）；透過 `file://` 開啟時自動降級為程序幾何眼（`modelMode = 'simple'`） |
 | **雙語導覽音訊** | `audio/tour_zh/*.mp3` + `audio/tour_en/*.mp3`（16 檔、合計 `2,874,898 B`） | 第 1–8 段獨立 MP3（粵語女聲／英語男聲），支援 HTTP `Range` 拖放跳秒與 `speechSynthesis` 離線退場 |
 | **3D 引擎與擴充** | `vendor/three/three.js`（r169 CommonJS、`1,315,715 B`）、`vendor/three/three-addons.js` | 由 `three.cjs` 更名為 `.js` 以確保 `application/javascript` MIME 與壓縮；離線零外部 CDN |
 | **預設首屏狀態** | 250 mm 近物 + `A = 4.0 D` + 視網膜清晰對焦 | 開啟呈現左側「晶狀體放大 / 瞳孔肌 / 成像清晰度」PiP 視窗、置中剖視 3D 眼球及下方 2D 光線圖，右側控制面板預設隱藏，角落附醫療免責聲明 |
-| **URL 深連結參數** | `?lang=zh\|en`、`?mode=full\|physics\|concave\|biology\|quiz`、`?eye=...`、`?pcase=only\|bifocal`、`?u=far\|inf\|near\|80`、`?u_mm=...`、`?ho=`、`?a=`、`?pupil=`、`?light=`、`?corr=1`、`?auto_acc=1`、`?raymode=`、`?labels=1`、`?panel=1\|0`、`?pip=1\|0`、`?pipmode=lens\|pupil\|view`、`?piporient=brain\|retina`、`?view=side\|iso\|lens\|front`、`?tour=1`、`?tstage=0..7` | 供 `site-check` 跨瀏覽器截圖、教師直接分享指定教案視角與 Playwright 自動化直達狀態 |
-| **自動化觀測 API** | `window.__ready`、`window.__app`（含 `renderer`）、`window.__v2` | 提供狀態唯讀屬性（含 `eyeGhostOn`、`tour.mobFolded`）、`setTourProgress`、`triggerTourAutoAdvance`、`simulateClick3d`、`getFoveaStats`、`getSpecDebug` 等供回歸驗證 |
+| **URL 深連結參數** | `?lang=zh\|en`、`?mode=full\|physics\|concave\|biology\|anatomy\|quiz`、`?explode=0..100`、`?xray=1`、`?eye=...`、`?pcase=only\|bifocal`、`?u=far\|inf\|near\|80`、`?u_mm=...`、`?ho=`、`?a=`、`?pupil=`、`?light=`、`?corr=1`、`?auto_acc=1`、`?raymode=`、`?labels=0\|1`、`?panel=1\|0`、`?pip=1\|0`、`?pipmode=lens\|pupil\|view`、`?piporient=brain\|retina`、`?view=side\|iso\|lens\|front`、`?tour=1`、`?tstage=0..7` | 供 `site-check` 跨瀏覽器截圖、教師直接分享指定教案視角／3D 拆解態與 Playwright 自動化直達狀態 |
+| **自動化觀測 API** | `window.__ready`、`window.__app`（含 `renderer`）、`window.__v2` | 提供狀態唯讀屬性（含 `eyeGhostOn`、`tour.mobFolded`、`anatomy`）、`setExplode`、`setAnatViewMode`、`setAnatEomVisible`、`toggleAnatPartHidden`、`setAnatIsolatedPart`、`selectAnatPart`、`getAnatDebug`、`setTourProgress`、`triggerTourAutoAdvance`、`simulateClick3d`、`getFoveaStats`、`getSpecDebug` 等供回歸驗證 |
 
 ---
 
 ## 二、現有全部功能與教學特色清單
 
-### 1. 五大互動教學模式（`#modeTabs`）
+### 1. 六大互動教學模式（`#modeTabs`）
 1. **完整版（Full）**：整合解剖、視覺調節、瞳孔反射、視力缺陷矯正與物理薄透鏡雙欄對照。
 2. **物理（Physics）**：聚焦物距 `u`、軸性眼模型（$n' = 1.336$、$L = 25 / 24 / 23\text{ mm}$）、`f` / `f′`、鏡片屈光度 $P = 1/f$、組合焦度 $1/f_l + 1/f_e$、未矯正遠近點虛像機制與雙焦眼鏡（Bifocal）。
 3. **凹透鏡（Concave）**：專用 2D 發散透鏡實驗室（無 3D 眼球干擾），支援 `∞`、`>2f`、`2f`、`1.5f`、`f`、`<f` 區間與「恆成正立、縮小、同側虛像（$|v| \le |f|$）」驗證。
 4. **生物（Biology）**：零計算直覺操作（`⚠ 未調節看近`、`看近 25 cm`、`看遠`、慢速 `0.5x–2.0x` 調節動畫）、雙病因切換（眼球過長/過短 vs 晶狀體過厚/過薄）、一鍵戴鏡動畫（`glassAnim`）、6 條眼外肌／23 個可點擊構造卡片及石原氏「74」色盲模擬。
-5. **自測（Quiz · 方案 A 浮動卡）**：見 §2.5。
+5. **3D 解剖（Anatomy · 方案 2）**：對標 3D 人耳的三階段軸向拆解、X-Ray 外殼穿透與 16 項分區構造檢測儀；見 §2.7。
+6. **自測（Quiz · 方案 A 浮動卡）**：見 §2.5。
 
 ### 2. 3D 解剖精細結構與光學系統
 - **解剖級左眼模型**：
@@ -42,7 +44,8 @@
 
 ### 3. 2D 互動光路畫布與自由縮放視窗
 - **互動 2D 畫布（`#stage2d`）**：HiDPI 像素清晰渲染（`setupHiDPICanvas` 乘 `devicePixelRatio`）、滑鼠滾輪縮放（雙擊重設）、直接拖曳綠色物箭咀改變物距 $u$ 與物高 $h_o$、`u` 區間按鈕（`∞`、`25 cm`、`>2f`、`2f`、`1.5f`、`f`、`<f`）＋ `cm/mm` 刻度、點物 O／箭咀物切換，以及 `Thin Lens` vs `Correction` 雙視角。
-- **三頁簽浮動放大窗（`#lensPip`）**：`Lens`（晶狀體剖面＋睫狀肌／懸韌帶／虹膜圖解）、`Pupil`（環狀與放射狀肌圓環儀表）、`View / Clarity`（即時模擬視網膜清晰度與模糊圓直徑 `blur_mm`，支援「大腦正立 ⇄ 視網膜 180° 倒立」與紅綠色盲疊加預覽）。
+- **三頁簽浮動放大窗（`#lensPip`）**：`Lens`（晶狀體剖面＋睫狀肌／懸韌帶／虹膜圖解；「虛線：看遠」底部說明繪於不透明深色膠囊上，杜絕與懸韌帶／虹膜線段交叉遮字）、`Pupil`（環狀與放射狀肌圓環儀表）、`View / Clarity`（即時模擬視網膜清晰度與模糊圓直徑 `blur_mm`，支援「大腦正立 ⇄ 視網膜 180° 倒立」與紅綠色盲疊加預覽）。
+- **手機工具列緊湊與零 404**：`@media (max-width:767px)` 與 `@media (max-width:400px)` 收緊 `#dock` 內距與字級，確保 `390 px` 下包含「重設」在內所有按鈕完整可觸；`eye-v2.html` 與 `index.html` 均內嵌 SVG favicon，零 404 請求。
 - **自由介面佈局**：側欄寬度（`#sideResizeBar`）、上下分割比例（`#s2SplitBar`）、放大窗尺寸與位置皆可自由拖曳與雙擊重設，三面板可獨立隱藏與還原。
 
 ### 4. 八段雙語 3D 電影導覽系統（`#tourOverlay`）
@@ -84,11 +87,27 @@
   3. **第 6–8 段純光路 2D 帶狀條 ＋ `2D` 快捷切換（`#tour2dBtn`）**：手機第 6–8 段開啟 `#stage2d` 時，隱藏內部 5 排手動滑桿、工具列與表格（`#s2SplitBar`、`#bio2dBar`、`#bio2dPlayBar`、`.s2CtrlBar`、`.d2Head`、`#s3LiveLine`、`#s3TblDetails`），只保留 **`94 px` 2D 光路畫布**＋**單行截斷 `#s3ExamLine` 摘要**，透過 `syncMobileTourLayout()` 動態寫入 `--tour-mob-h`（`ov.offsetHeight + 14`）緊貼導覽卡上方；頂欄附手機專用 `#tour2dBtn` 可隨時收放 2D 帶狀條。
   4. **3D 相機動態對位與邊緣標籤去雜訊**：`updateCameraOffset()` 納入 `#tourOverlay` 上緣與 `topClear = 8`，`framing()` 針對短螢幕（`< 680 px`）調整縮放比例確保第 1–8 段眼球完整置中於上方剩餘空間；`layoutOpticalLabels()` 在手機導覽隱藏外圍易切邊的長標籤（`2F`、`2F′`、`obj`、`specVirt`、`specNearObj`），保留核心 `F`、`N`、`F′`、`像點`、`bfZone` 與 $\Delta n$ 徽章，`layoutTourSpotlight()` 亦配合調整上下安全界線。
 
+### 7. 🧬 3D 解剖模式：三階段拆解、X-Ray 穿透與 16 項構造檢測儀（方案 2）
+- **三階段流暢拆解引擎（`ANAT_PARTS` ＋ `applyExplodePositions()`）**：
+  - **Stage 0（`0% → 42%`）**：6 條眼外肌（各自獨立徑向 vector：`sr/ir ±0.72`、`mr/lr ±1.0`、斜肌斜向散開）與結膜率先讓位。
+  - **Stage 1（`20% → 78%`）**：前段屈光構造沿主光軸 `+Z` 依入射次序分層拉開——**角膜 → 房水 → 虹膜／瞳孔 → 睫狀體 → 懸韌帶 → 晶狀體**（`syncGlbLens()` 疊加調節前移量與拆解位移，互不覆寫）。
+  - **Stage 2（`40% → 96%`）**：後房與眼球壁三層沿 `-Z` 向後剝離——**玻璃狀液 → 視網膜（`Retina_Cutaway`、`Fovea_Macula` 與 `blindSpotVessels` 強制共用相同 `-0.68` 偏移量保持共軸貼合）→ 脈絡膜 → 鞏膜 → 視神經**。
+  - **雙面殼體與相機自動拉遠**：所有剖面殼體（`Sclera/Choroid/Retina/Iris_Cutaway`、`Optic_Nerve`）啟用 `THREE.DoubleSide`；`loadHumanEyeGlb()` 與 `ensureProcEye()` 預存 `anatBasePos`；`place()` 乘以 `(1 + 0.62 * explodeAmount)` 並把縮放上限提升至 `240`，確保 100% 拆解仍全視野置中。
+- **底部 `#anatDockBar` 與 `WeakMap` X-Ray 穿透**：
+  - 提供 **`剖視`｜`外觀`｜`X-Ray`｜`眼外肌` 開關｜`拆解 0%–100%` 滑桿（`#anatExplodeSlider`）**；在「外觀」拖動拆解會自動切至「剖視」免被閉合外殼遮擋。
+  - `X-Ray` 與 Stage 7 `eyeGhostOn` 共用 `ghostMatOrig`（`WeakMap` 保存 `{ transparent, opacity, depthWrite, colorHex }`）：將外殼（鞏膜／角膜／結膜／脈絡膜／眼外肌）轉為青藍半透明（`#67e8f9`，`opacity 0.14–0.22`），核心晶狀體維持高亮（`>=0.72`）與內層實體清晰，切回剖視即完全無損還原。
+- **右側「3D 解剖構造檢測儀」（`#anatPartList`）**：
+  - 分 **外層與附屬（4 項）／中層與屈光前段（7 項）／內層感光與神經（5 項）** 共 16 個構造，支援篩選 **`全部 (16)`｜`跨科 (物+生)`（8 項）｜`生物`（8 項）**。
+  - 支援點擊飛鏡至對應 `focus` 視角＋展開考點詳解框（`#anatDetailBox`）、**👁 逐件隱藏／顯示**、**隔離單獨看（Isolate）** 及 **全部顯示（Reset Visibility）**，且畫布 3D 點擊與檢測儀列表雙向連動。
+- **光路防錯暫停、動態追蹤標籤與手機適配**：
+  - 於 `anatomy` 模式、`explodeAmount > 0.08` 或隔離模式時自動關閉 3D 光線群組與 `#optLabLayer`（非解剖模式拆解則顯示 `#explodeRayBanner` 提示），避免離軸／變距下的假光路誤導。
+  - `LAB_DEFS` 與 `getOrganAnchor()` 全數實時加上 `getPartExplodeWorldDelta(id)`，引線與 3D 標籤緊跟分離部件移動；拆解時自動調整前段錨點高低序防引線交叉，`<= 767 px` 手機版於拆解時自動隱藏密集雙欄標籤並於 `#dock` 顯示橫向捲動淡出漸層。
+
 ---
 
-## 三、歷次中過的錯誤總整理（Postmortem Catalog，共 27 項）
+## 三、歷次中過的錯誤總整理（Postmortem Catalog，共 31 項）
 
-以下全部條目均源自本專案 git 提交（`3ff296e` → `0c56d1f`）與實測審查紀錄，依根因分為五大類：
+以下全部條目均源自本專案 git 提交（`3ff296e` → `af6b226`）與實測審查紀錄，依根因分為五大類：
 
 ### A. 光學模型與教學文案類
 | # | 問題現象 | 根本原因 | 已實施的修正解法 |
@@ -109,6 +128,7 @@
 | **B3** | 主控台報 Three.js 警告 `clearcoat is not a property of MeshStandardMaterial` | 將 `MeshPhysicalMaterial` 專屬屬性誤寫在一般 `MeshStandardMaterial` 上 | 改用正確材質類型或移除多餘屬性，消除 console 警告 |
 | **B4** | 立體（iso）視角與側面視角下 `F′` 位置視覺錯位 | 計算 `F′` 3D 世界座標時 `rayX` 未同步考慮 GLB 左移／相機投影或立體視角投影差 | 將立體視角 `optLabLayer` 投影座標統一對齊實際 `rayX` 與光軸座標 |
 | **B5** | 2D 畫布畫面發糊；Full 模式下點擊 3D 標籤（`labelsOn`）沒反應 | 2D Canvas 只用 CSS 像素未乘 `devicePixelRatio`；事件過濾或 `mode` 條件誤阻擋 Full 模式 `labChips` | 封裝 `setupHiDPICanvas()` 並於所有 2D 重繪使用；解除 Full 模式 `labels` 的錯誤鎖定限制 |
+| **B6** | 3D 拆解時複合器官解體（黃斑與視網膜血管浮空）、晶狀體調節會重置拆解位移、且後層碗殼從背面看變隱形 | 器官網格散落 `glbRoot` 與 `glbPosteriorPivot`；`syncGlbLens()` 直接寫死 `position.z = 0.825`；部分 `*_Cutaway` 碗殼原為單面材質 | 建 `ANAT_PARTS` 統一偏移（`Retina`/`Fovea`/`Vessels` 共用 `-0.68`），載入時寫入 `anatBasePos`、`syncGlbLens()` 疊加 `getPartExplodeRawOffset('lens')[2]`，並全面啟用 `T.DoubleSide` |
 
 ### C. 導覽時間軸、音畫同步與狀態機類
 | # | 問題現象 | 根本原因 | 已實施的修正解法 |
@@ -129,6 +149,8 @@
 | **D5** | iPad `1180×820` 下 `#stage2d` 底部被裁切需內捲；全頁 `range` 缺 `aria-label` 與小於 `44×44 px` 觸控目標 | 2D 區內距＋表格展開撐高 `scrollHeight > clientHeight`；無障礙標籤缺失 | 緊湊化 `1180px` 邊距保證 `scrollH === clientH`；補齊全部 `8` 條 slider 的雙語 `aria-label`，以 padding 擴大觸控熱區並統一所有 `zonules` 為 `suspensory ligaments` |
 | **D6** | 手機窄屏（`390×580`）導覽時字幕卡過高、第 6–8 段 `#stage2d` 連頂欄完全擠出 3D 眼球；`#tourOverlay` 不納入相機避讓 | `updateCameraOffset()` 手機分支未讀取 `#tourOverlay` 邊界；手機同時疊放 `#topBar`、`#dock`、`top-dock` 導覽卡與 5 排 `#stage2d` 控制列，且多行 pills 折 3 行 | 實作 **手機影院導覽模式（`≤ 767 px`）**：隱藏頂/底欄、底鎖單語預設與可摺疊卡（`--tour-mob-h` 動態頂起 `94 px` 純光路 2D 帶狀條）、橫向滾動條、`tourVis` 相機重對位與去雜訊邊緣 `.optTag` |
 | **D7** | `390 px` 窄屏導覽標題列出現單字截斷殘字「`視`」，且加入「`2D 圖`」鈕後「`<`」按鈕撞字蓋住「`6/8 · 視力缺陷`」尾字 | `#tourBadge` 與 8 個固定全寬按鈕（含「粵語旁白／雙語字幕／2D 圖」）寬度逼近 `374 px`，強壓 `.tourHeadL` 內的 `#tourTitle` 至只剩 1 字並令按鈕左溢重疊徽章 | 手機（`≤ 767 px`）隱藏重複 `#tourTitle`、右欄按鈕改用短標「`旁白`／`雙語`／`2D`」、設定 `.tourHeadL { min-width: 0 }` 配合 `#tourBadge` 截斷護欄，並於 `verify_v2.py` 加入 `badge.right <= headR.left - 1` 幾何斷言 |
+| **D8** | 3D 解剖模式底部 `#anatViewSeg` 的「`X-Ray`」被截成「`X-...`」、上直肌與 `6 條眼外肌` 標籤貼到頂欄 `#modeTabs`、且 `1180 px` 拆解時前段標籤交叉撞邊 | `.segRow button` 全域設有 `flex: 1`＋`text-overflow: ellipsis` 強壓寬字；60% 拆解時機位較近、上直肌上抬 `+1.05` 且 `+Z` 投影透視令角膜低於晶狀體 | `#anatViewSeg button` 改用 `flex: 0 0 auto; min-width: max-content`（寫入 `scrollWidth <= clientWidth` 斷言）、上調相機拉遠係數 `0.62`＋減輕上抬 `0.72`＋`topLim = 84` 並調整前段拆解錨點上下次序 |
+| **D9** | 新增第 9 條拆解滑桿與 `3D 解剖` 後，舊測試預期 8 slider／6 跨科失敗；手機 `390 px` `#dock` 曾裁到「重設」鈕且 `lensPip`「虛線：看遠」文字被圖線穿過 | 擴充滑桿未同步更新無障礙總數預期；上游審計亦發現手機 `#dock` padding 偏寬及 PiP 底字無背板 | 更新 `verify_v2.py` 為 `9 sliders`／`8` 跨科構造；合入上游緊湊 `#dock button`（`<= 400 px` 降至 `9 px`）、解剖橫滑漸層 mask 與 `drawLensPip()` 深色不透明字幕底襯 |
 
 ### E. 資產、部署與測試工程類
 | # | 問題現象 | 根本原因 | 已實施的修正解法 |
@@ -136,6 +158,7 @@
 | **E1** | 本機部分伺服器回傳 `three.cjs` 為 `Content-Type: application/node` 且不壓縮 | 非標準 `.cjs` 副檔名未能命中靜態伺服器的 `.js` MIME 與 gzip 規則 | 原樣更名為 `vendor/three/three.js`（零內容改動），實測位元組與載入正常 |
 | **E2** | 自動化測試「全過卻假安心」，漏掉雙 `v` 一致性與時間軸 MP3 實播驗證；或 16 次 HEAD `fetch` 拖過 Stage 1 長度導致偶發失敗 | 早期測試只檢查 console/DOM 存有，未驗證數值語意與 `tourAudioMeta` 實際音軌；`verify_v2.py` 在啟動導覽計時後才跑 16 個網路請求而超時跳至第 2 段 | 於 `verify_v2.py` 補齊光學數值、雙模型、Spotlight ID 與 `audioActualSrc` 斷言；在 Stage 1 測試前顯式點擊 `#tourPills [data-tidx="0"]` 重定段位 |
 | **E3** | 共用 Repo 推送風險／無意覆寫同 Repo 的其他專案（如 `3d-projectile-lab`）或把暫存工具／舊 private repo 推上線 | `promotion-tools` 同時託管多個學科工具，且工作區內有 `archive-private` 舊遠端與 `/tmp`/`scratch` 產物 | 永遠先在 `promotion-tools` 執行 `git pull --ff-only origin main`、只定向複製 `eye-v2.html`、推送前檢查 `git diff --stat` 確認唯一異動檔後才 commit/push |
+| **E4** | 外部／團隊成員直接提交 `promotion-tools` 修復（如 `453b161`），若從本地直接覆蓋推送會回退線上剛修好的問題 | `promotion-tools` 若有領先本地的新提交，單向 `Copy-Item` 會洗掉上游 diff；大改版直接直推正式站風險亦高 | 建立 **雙階段流程**：新大功能先推至 `Tai-sura/3D-eye-simulator` 內測；推 `promotion-tools` 時必先 `git pull --ff-only` 並以 `git log -p <old>..HEAD -- cross-topic/3d-eye-simulator/` 審查上游異動、整合本地並重跑全套測試才推送 |
 
 ---
 
@@ -158,7 +181,8 @@
 - [ ] **固定執行管線順序**：任何一幀的疊層定位必須嚴格遵循：
   `place()（更新相機） → layoutLabels()（解剖標籤） → layoutOpticalLabels()（計算所有 .optTag 螢幕矩形） → layoutTourSpotlight()（讀取最新 .optTag 進行避讓） → updateTourFx()（更新 3D 光環與呼吸脈衝）`
 - [ ] **Z-Index 與偏移留白分層**：聚光 SVG 線／點（`z-index: 4`）不可蓋過純文字參考標記 `#optLabLayer`（`z-index: 5`）；`F`/`F′`/`像點` 標籤垂直偏移 `dy` 須大於聚光光環半徑（`>= 26 px`）。
-- [ ] **暫態材質淡化必須以 `WeakMap` 備份與強制復位**：如眼球淡化（`eyeGhostOn`），不可直接寫死材質預設值，必須於 `WeakMap` 保存進入前 `{ transparent, opacity, depthWrite }`，並於切段／換模式／`resetAll()` 同步關閉旗標與復原。
+- [ ] **暫態材質淡化必須以 `WeakMap` 備份與強制復位**：如眼球淡化（`eyeGhostOn`）與 `X-Ray`（`anatViewMode === 'xray'`），不可直接寫死材質預設值，必須於 `WeakMap` 保存進入前 `{ transparent, opacity, depthWrite, colorHex }`，並於切段／換模式／`resetAll()` 同步關閉旗標與復原。
+- [ ] **拆解基準位置、雙面殼體與按鈕不截斷檢查**：GLB 拆解位移必相對預先擷取的 `anatBasePos` 計算（複合構造共用一致位移如視網膜＋黃斑＋血管），動態變形函式如 `syncGlbLens()` 須疊加拆解偏移；中英混合按鈕組如 `#anatViewSeg` 應關閉 `flex: 1` 並以 `scrollWidth <= clientWidth + 1` 防「`X-...`」截斷。
 - [ ] **手機窄屏（`390×580`）邊界與觸控護欄**：手機橫向捲動條（`#tourActions`、`#tourPills`）必須在父容器 `pointerdown` 排除目標檢查，避免被整卡拖曳攔截；自動化測試必須實測標題徽章不壓鈕（`badge.right <= headR.left - 1`）、2D 區不壓導覽卡（`s2.bottom <= ov.top + 2`）與零橫向溢出（`scrollWidth <= innerWidth + 1`）。
 
 ### 4. 三層自動化驗收標準（缺一不可）
@@ -169,7 +193,7 @@
 
 ### 5. 多工具共用 Repo 部署守則
 - 測試期間禁止把兩個高併發 Playwright／`site-check` 腳本同時打在同一個單執行緒開發伺服器上，應使用 `concurrency: 1` 序列執行；完成驗收後立刻關閉 daemon。
-- 推送推廣庫 `UniPlusEducation/promotion-tools` 時，**永遠執行 `git pull --ff-only origin main`**、僅複製目標檔案至 `cross-topic/3d-eye-simulator/`，並核對 `git diff --stat` 確認未波及同 Repo 其他工具；禁止推送任何實驗檔案或舊 private repo。
+- 推送推廣庫 `UniPlusEducation/promotion-tools` 時，**永遠執行 `git pull --ff-only origin main`**；若遠端有新提交，必先以 `git log -p <prev>..HEAD -- cross-topic/3d-eye-simulator/` 核對並把上游修復整合回本機重測後，再僅複製目標檔案至 `cross-topic/3d-eye-simulator/` 與核對 `git diff --stat` 後 commit/push（大型功能優先推送 `Tai-sura/3D-eye-simulator` 內測驗證）。禁止推送任何實驗檔案。
 
 ---
 
@@ -181,7 +205,7 @@
 
 | 文件 | 核心內容 | 何時必須查閱 |
 |---|---|---|
-| **[3d-eye-simulator-playbook.md](./3d-eye-simulator-playbook.md)** | 全功能清單、27 項踩坑 Postmortem 與防錯規範（即本手冊） | **每次接手第一步**：掌握現有架構、`window.__v2` API 與已知地雷 |
+| **[3d-eye-simulator-playbook.md](./3d-eye-simulator-playbook.md)** | 全功能清單、31 項踩坑 Postmortem 與防錯規範（即本手冊） | **每次接手第一步**：掌握現有架構、`window.__v2` API 與已知地雷 |
 | **[README.md](./README.md)** | 參考包總覽與環境工具啟動清單（`.venv-3d`、Blender MCP、`gltf-transform`） | 檢查環境依賴、Blender 外掛路徑或 Tripo 金鑰設定時 |
 | **[ocular-anatomy-optics-spec.md](./ocular-anatomy-optics-spec.md)** | Gullstrand / Navarro 生物常數、解剖層級、雙病因屈光缺損、視錐光譜與薄透鏡／模糊圓公式 | 修改任何光學公式、眼球焦度（`55.67 D`）、雙焦鏡或生物解剖描述前 |
 | **[s3-lens-imaging-spec.md](./s3-lens-imaging-spec.md)** | 物理透鏡三條作圖定律、`u` 區間成像表、2D（$n=1$）與 3D 減光眼（$n'=1.336$）雙模型對接規範 | 調整 `#stage2d`、`#concaveStage` 或物理口訣／虛像標註邏輯前 |
